@@ -94,3 +94,6 @@ venv/
 
 # target files
 target
+
+# generated documents, mounted into the container by scripts/run_docker.sh
+generated_data

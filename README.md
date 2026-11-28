@@ -31,25 +31,27 @@ Generate semi-structured documents **(invoices, payslips, and receipts)**. This 
 
 ### Download resources
 
-Download [common.zip](https://drive.google.com/file/d/1h6h5fSmRbCjMfanVFDWY03GOq-R4NZJS/view?usp=sharing), unzip and place under `src/main/resources`
+Download [common.zip](https://drive.google.com/file/d/1swPUBaaiJ6Yvy8ygjR48ZDW1aKhTIljD/view), unzip and place under `src/main/resources` so that the resources are in `src/main/resources/common`
 
 Or download using `gdown` then unzip into the required path.
 
 ```shell
 pip install gdown  # inside a python virtual or conda environment
-gdown 1S9FNmSMYmNOJElW0lrBsX-TrBQpJfM6C
-unzip common.zip -d src/main/resources/
+gdown 1swPUBaaiJ6Yvy8ygjR48ZDW1aKhTIljD
+unzip common.zip -x "__MACOSX/*" -d src/main/resources/
 rm common.zip
 ```
 
 ### Docker (Recommended)
 
-Setup docker in the local system.
+Setup docker in the local system. Download the resources above before building, as they are copied into the docker image.
 
 ```shell
 bash scripts/build_docker.sh
-bash scripts/run_docker.sh -p EXPOSED_HTTP_PORT
+bash scripts/run_docker.sh -p EXPOSED_HTTP_PORT  # optionally set the container name with -n CONTAINER_NAME (default: sdd_gen_cont)
 ```
+
+Re-running `run_docker.sh` replaces any existing container with the same name.
 
 ### Generating SSDs
 
@@ -57,7 +59,7 @@ The API will be hosted at <http://localhost:EXPOSED_HTTP_PORT/api/ws/> that can 
 
 Generate the desired SSD with the `Generate Content` button and refresh the page after a while. The generated documents will appear on the page.
 
-The documents are also bulk saved in the `generated_data/classes/invoices/sample` directory which is created after running the docker container.
+The documents are also saved on the host in `generated_data/<username>/` (e.g. `generated_data/admin/`), which is created in the directory `run_docker.sh` is run from. This folder is mounted into the container, so the documents persist after the container stops. All documents can also be downloaded as a zip from the page with `Download All` > `Format zip`.
 
 ### Local build
 

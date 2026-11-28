@@ -2,16 +2,16 @@
 helpFunction()
 {
    echo ""
-   echo "Usage: $0 -p port -n container_name(default: sdd_gen_cont)"
-   echo -e "\t-p port"
-   echo -e "\t-n container_name"
+   echo "Usage: $0 -p port [-n container_name]"
+   echo -e "\t-p host port to expose the SSD gen api on"
+   echo -e "\t-n container_name (default: sdd_gen_cont)"
    exit 1 # Exit script after printing help
 }
 
 image_name="ssd_gen:latest"  # image name, check build_docker.sh for details
 container_name="sdd_gen_cont"  # default container name
 
-while getopts "p:" opt
+while getopts "p:n:" opt
 do
    case "$opt" in
       p ) port="$OPTARG" ;;
@@ -27,20 +27,21 @@ then
    helpFunction
 fi
 
-echo "Stopping docker container '${container_name}' if it is running"
-
-if [ ! "$(docker ps -q -f name=$container_name)" ]; then
-    if [ "$(docker ps -aq -f status=exited -f name=$container_name)" ]; then
-        # cleanup
-        docker stop "$container_name" || true
-        docker rm "$container_name" || true
-    fi
+# Remove any existing container with this exact name, whether it is running or stopped
+if docker ps -a --format '{{.Names}}' | grep -Fxq "$container_name"; then
+    echo "Stopping and removing existing docker container '${container_name}'"
+    docker rm -f "$container_name" > /dev/null
 fi
 
+# Generated documents are written to <fs.generator.home>/workspaces/<username> inside the container
+# (see src/main/resources/application.properties). Mount it so the documents persist on the host
+mkdir -p "$PWD/generated_data"
+
 echo "Check http://localhost:$port/api/ws/ to access SSD gen api. Use username and password admin/admin to login"
+echo "Generated documents will be saved under $PWD/generated_data/<username>"
 
 docker run --rm -d \
       --name "$container_name" \
-      -p $port:9080 \
-      -v $PWD/generated_data:/ssd_gen/target \
+      -p "$port":9080 \
+      -v "$PWD/generated_data":/root/.deeptech/generator/workspaces \
       "$image_name"

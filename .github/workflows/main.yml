@@ -27,8 +27,8 @@ jobs:
 
       - name: Download resources with gdown
         run: |
-          gdown 1S9FNmSMYmNOJElW0lrBsX-TrBQpJfM6C -O common.zip
-          unzip common.zip -d src/main/resources/
+          gdown 1swPUBaaiJ6Yvy8ygjR48ZDW1aKhTIljD -O common.zip
+          unzip common.zip -x "__MACOSX/*" -d src/main/resources/
           rm common.zip
 
       - name: Cache Maven packages

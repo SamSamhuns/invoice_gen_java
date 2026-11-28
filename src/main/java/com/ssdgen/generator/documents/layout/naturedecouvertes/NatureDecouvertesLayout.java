@@ -38,6 +38,7 @@ import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
 
+import javax.enterprise.context.ApplicationScoped;
 import javax.xml.stream.XMLStreamWriter;
 import java.awt.image.BufferedImage;
 import java.util.Random;
@@ -48,6 +49,7 @@ import java.util.ArrayList;
 import java.util.stream.Collectors;
 
 
+@ApplicationScoped
 public class NatureDecouvertesLayout implements InvoiceLayout {
 
     @Override
