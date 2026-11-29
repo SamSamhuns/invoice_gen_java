@@ -2,7 +2,7 @@ package com.ssdgen.generator.documents.data.model;
 
 import com.ssdgen.generator.documents.data.generator.ModelGenerator;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
-import com.mifmif.common.regex.Generex;
+import com.ssdgen.generator.documents.data.helper.HelperRegex;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -75,13 +75,13 @@ public class ContactNumber {
         {
             phoneFormats.put("0[0-9]{1}[.][0-9]{2}[.][0-9]{2}[.]", "FR");
             phoneFormats.put("0[0-9]{1}[-][0-9]{2}[-][0-9]{2}[-]", "FR");
-            phoneFormats.put("+33 (0) [0-9]{3} [0-9]{3} ", "FR");
-            phoneFormats.put("+33 [(]0[)] [0-9]{1} [0-9]{2} [0-9]{2} ", "FR");
+            phoneFormats.put("[+]33 [(]0[)] [0-9]{3} [0-9]{3} ", "FR");
+            phoneFormats.put("[+]33 [(]0[)] [0-9]{1} [0-9]{2} [0-9]{2} ", "FR");
 
-            phoneFormats.put("+1 [(]0[)] [0-9]{1} [0-9]{2} [0-9]{2} ", "US_west");
+            phoneFormats.put("[+]1 [(]0[)] [0-9]{1} [0-9]{2} [0-9]{2} ", "US_west");
 
-            phoneFormats.put("+971 [(]0[)] [0-9]{2} [0-9]{3} [0-9]{4} ", "AE_en");
-            phoneFormats.put("+971 0[0-9]{2} [0-9]{3} [0-9]{4} ", "AE_en");
+            phoneFormats.put("[+]971 [(]0[)] [0-9]{2} [0-9]{3} [0-9]{4} ", "AE_en");
+            phoneFormats.put("[+]971 0[0-9]{2} [0-9]{3} [0-9]{4} ", "AE_en");
         }
         {
             faxFormats.put("[0-9]{2}[.][0-9]{2}", "FR");
@@ -124,8 +124,8 @@ public class ContactNumber {
                     .collect(Collectors.toList());
             int idx1 = ctx.getRandom().nextInt(phoneFormat.size());
             int idx2 = ctx.getRandom().nextInt(faxFormat.size());
-            String phoneNumber = new Generex(phoneFormat.get(idx1)).random();
-            String faxNumber = new Generex(faxFormat.get(idx2)).random();
+            String phoneNumber = HelperRegex.generate(phoneFormat.get(idx1), ctx.getRandom());
+            String faxNumber = HelperRegex.generate(faxFormat.get(idx2), ctx.getRandom());
 
             List<String> locPLabels = phoneLabels.entrySet().stream()
                     .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)

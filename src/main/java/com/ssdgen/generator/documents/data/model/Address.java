@@ -108,7 +108,8 @@ public class Address {
             for (String addressFile : addressFiles) {
                 try (InputStream inputStream = this.getClass().getClassLoader().getResourceAsStream(addressFile)) {
                     Reader in = new InputStreamReader(inputStream);
-                    Iterable<CSVRecord> records = CSVFormat.newFormat(',').withFirstRecordAsHeader().parse(in);
+                    Iterable<CSVRecord> records = CSVFormat.newFormat(',').builder()
+                            .setHeader().setSkipHeaderRecord(true).get().parse(in);
                     for (CSVRecord record : records) {
                         String number = record.get("NUMBER");
                         String street = record.get("STREET");

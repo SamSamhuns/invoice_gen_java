@@ -2,7 +2,8 @@ package com.ssdgen.generator.documents.data.model;
 
 import com.ssdgen.generator.documents.data.generator.ModelGenerator;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
-import com.mifmif.common.regex.Generex;
+import com.ssdgen.generator.documents.data.helper.Helper;
+import com.ssdgen.generator.documents.data.helper.HelperRegex;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVRecord;
 
@@ -458,8 +459,8 @@ public class PaymentInfo {
                 String bankLang = banksCsvCountryLangList.get(i).get(2);
                 try {
                     Reader in = new InputStreamReader(Logo.class.getClassLoader().getResourceAsStream(banksFile));
-                    Iterable<CSVRecord> records = CSVFormat.newFormat(';').withQuote('"').withFirstRecordAsHeader()
-                            .parse(in);
+                    Iterable<CSVRecord> records = CSVFormat.newFormat(';').builder().setQuote('"')
+                            .setHeader().setSkipHeaderRecord(true).get().parse(in);
                     for (CSVRecord record : records) {
                         String bankName = record.get("name");
                         String address = record.get("address");
@@ -469,7 +470,8 @@ public class PaymentInfo {
                         bankCompany.setName(bankName);
                         bankCompany.setIndustry("banking");
                         bankCompany.setAddress(
-                                new Address(address, "", "", new Generex("[0-9]{5}").random(), address, country));
+                                new Address(address, "", "", HelperRegex.generate("[0-9]{5}", Helper.getRandom()),
+                                        address, country));
 
                         banksInfo.put(bankCompany, bankLang);
                     }
@@ -544,10 +546,12 @@ public class PaymentInfo {
             String filteredAddressHeader = filteredAddressHeaders
                     .get(ctx.getRandom().nextInt(filteredAddressHeaders.size()));
 
-            String filteredLabelPaymentTerm = new Generex(
-                    filteredLabelsPaymentTerm.get(ctx.getRandom().nextInt(filteredLabelsPaymentTerm.size()))).random();
-            String filteredValuePaymentTerm = new Generex(
-                    filteredValuesPaymentTerm.get(ctx.getRandom().nextInt(filteredValuesPaymentTerm.size()))).random();
+            String filteredLabelPaymentTerm = HelperRegex.generate(
+                    filteredLabelsPaymentTerm.get(ctx.getRandom().nextInt(filteredLabelsPaymentTerm.size())),
+                    ctx.getRandom());
+            String filteredValuePaymentTerm = HelperRegex.generate(
+                    filteredValuesPaymentTerm.get(ctx.getRandom().nextInt(filteredValuesPaymentTerm.size())),
+                    ctx.getRandom());
 
             String filteredLabelPaymentType = filteredLabelsPaymentType
                     .get(ctx.getRandom().nextInt(filteredLabelsPaymentType.size()));
@@ -564,9 +568,9 @@ public class PaymentInfo {
 
             String filteredLabelAccountNumber = filteredLabelsAccountNumber
                     .get(ctx.getRandom().nextInt(filteredLabelsAccountNumber.size()));
-            String filteredValueAccountNumber = new Generex(
-                    filteredValuesAccountNumber.get(ctx.getRandom().nextInt(filteredValuesAccountNumber.size())))
-                    .random();
+            String filteredValueAccountNumber = HelperRegex.generate(
+                    filteredValuesAccountNumber.get(ctx.getRandom().nextInt(filteredValuesAccountNumber.size())),
+                    ctx.getRandom());
 
             String filteredLabelBranchName = filteredLabelsBranchName
                     .get(ctx.getRandom().nextInt(filteredLabelsBranchName.size()));
@@ -574,20 +578,22 @@ public class PaymentInfo {
 
             String filteredLabelIBANNumber = filteredLabelsIBANNumber
                     .get(ctx.getRandom().nextInt(filteredLabelsIBANNumber.size()));
-            String filteredValueIBANNumber = new Generex(
-                    filteredValuesIBANNumber.get(ctx.getRandom().nextInt(filteredValuesIBANNumber.size()))).random()
+            String filteredValueIBANNumber = HelperRegex.generate(
+                    filteredValuesIBANNumber.get(ctx.getRandom().nextInt(filteredValuesIBANNumber.size())),
+                    ctx.getRandom())
                     + filteredValueAccountNumber; // IBAN number uses the Account Number as a suffix
 
             String filteredLabelRoutingNumber = filteredLabelsRoutingNumber
                     .get(ctx.getRandom().nextInt(filteredLabelsRoutingNumber.size()));
-            String filteredValueRoutingNumber = new Generex(
-                    filteredValuesRoutingNumber.get(ctx.getRandom().nextInt(filteredValuesRoutingNumber.size())))
-                    .random();
+            String filteredValueRoutingNumber = HelperRegex.generate(
+                    filteredValuesRoutingNumber.get(ctx.getRandom().nextInt(filteredValuesRoutingNumber.size())),
+                    ctx.getRandom());
 
             String filteredLabelSwiftCode = filteredLabelsSwiftCode
                     .get(ctx.getRandom().nextInt(filteredLabelsSwiftCode.size()));
-            String filteredValueSwiftCode = new Generex(
-                    filteredValuesSwiftCode.get(ctx.getRandom().nextInt(filteredValuesSwiftCode.size()))).random();
+            String filteredValueSwiftCode = HelperRegex.generate(
+                    filteredValuesSwiftCode.get(ctx.getRandom().nextInt(filteredValuesSwiftCode.size())),
+                    ctx.getRandom());
 
             String filteredLabelAccountCurrency = filteredLabelsAccountCurrency
                     .get(ctx.getRandom().nextInt(filteredLabelsAccountCurrency.size()));

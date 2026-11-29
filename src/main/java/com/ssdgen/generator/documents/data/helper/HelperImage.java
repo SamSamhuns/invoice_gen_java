@@ -11,8 +11,8 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.util.Matrix;
 
-import org.krysalis.barcode4j.output.bitmap.BitmapCanvasProvider;
-import org.krysalis.barcode4j.impl.upcean.EAN13Bean;
+import uk.org.okapibarcode.backend.Ean;
+import uk.org.okapibarcode.output.Java2DRenderer;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
@@ -26,12 +26,27 @@ public class HelperImage extends Helper {
     public HelperImage() {
     }
 
-    public static BufferedImage generateEAN13BarcodeImage(String barcodeText) throws Exception {
-        // generates a barcode based on the String barcodeText
-        EAN13Bean barcodeGenerator = new EAN13Bean();
-        BitmapCanvasProvider canvas = new BitmapCanvasProvider(160, BufferedImage.TYPE_BYTE_BINARY, false, 0);
-        barcodeGenerator.generateBarcode(canvas, barcodeText);
-        return canvas.getBufferedImage();
+    /**
+     * Draws an EAN-13 barcode for 12 digits and adds the check digit. The image has 1 bit per pixel and is
+     * 238 x 112 px, 2 px for each module. This is almost the size of the barcode4j image at 160 dpi that it replaces
+     * (239 x 112 px). The digits are below the bars, and the first digit is at the left of the guard bars.
+     */
+    public static BufferedImage generateEAN13BarcodeImage(String barcodeText) {
+        Ean ean = new Ean(Ean.Mode.EAN13);
+        ean.setModuleWidth(2);
+        ean.setBarHeight(90);
+        ean.setGuardPatternExtraHeight(9);
+        ean.setFontSize(18);
+        ean.setQuietZoneHorizontal(24); // space for the first digit
+        ean.setContent(barcodeText);
+
+        BufferedImage image = new BufferedImage(ean.getWidth(), ean.getHeight(), BufferedImage.TYPE_BYTE_BINARY);
+        Graphics2D g2d = image.createGraphics();
+        g2d.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON); // as barcode4j
+        new Java2DRenderer(g2d, 1, uk.org.okapibarcode.graphics.Color.WHITE,
+                uk.org.okapibarcode.graphics.Color.BLACK).render(ean);
+        g2d.dispose();
+        return image;
     }
 
     public static void drawLine(PDPageContentStream stream, float x1, float y1, float x2, float y2) throws Exception {

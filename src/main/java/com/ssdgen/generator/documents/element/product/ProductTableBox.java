@@ -1,6 +1,7 @@
 package com.ssdgen.generator.documents.element.product;
 
 import com.ssdgen.generator.documents.data.helper.HelperCommon;
+import com.ssdgen.generator.documents.data.helper.HelperRegex;
 
 import com.ssdgen.generator.documents.data.model.InvoiceAnnotModel;
 import com.ssdgen.generator.documents.data.model.InvoiceModel;
@@ -17,8 +18,6 @@ import com.ssdgen.generator.documents.element.border.BorderBox;
 import com.ssdgen.generator.documents.element.table.TableRowBox;
 import com.ssdgen.generator.documents.element.line.HorizontalLineBox;
 import com.ssdgen.generator.documents.element.line.VerticalLineBox;
-
-import com.mifmif.common.regex.Generex;
 
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.font.PDFont;
@@ -328,7 +327,7 @@ public class ProductTableBox extends ElementBox {
 
         // table top info, randomly select tableTopInfo based on lang
         List<String> tableTopTexts = candidateTableTopInfo.get(model.getLang());
-        String tableTopText = new Generex(tableTopTexts.get(rnd.nextInt(tableTopTexts.size()))).random();
+        String tableTopText = HelperRegex.generate(tableTopTexts.get(rnd.nextInt(tableTopTexts.size())), rnd);
         tableTopText = tableTopText.equals("All prices are in") ? tableTopText + " " + cur : tableTopText;
         tableTopText = (hdrBgColor == white) ? "" : tableTopText;
 

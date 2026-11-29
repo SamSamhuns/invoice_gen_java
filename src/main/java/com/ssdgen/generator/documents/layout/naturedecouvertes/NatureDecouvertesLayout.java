@@ -3,6 +3,7 @@ package com.ssdgen.generator.documents.layout.naturedecouvertes;
 import com.ssdgen.generator.documents.common.StandardFonts;
 import com.ssdgen.generator.documents.data.helper.HelperCommon;
 import com.ssdgen.generator.documents.data.helper.HelperImage;
+import com.ssdgen.generator.documents.data.helper.HelperRegex;
 
 import com.ssdgen.generator.documents.layout.InvoiceLayout;
 import com.ssdgen.generator.documents.data.model.InvoiceModel;
@@ -27,8 +28,6 @@ import com.ssdgen.generator.documents.element.image.ImageBox;
 import com.ssdgen.generator.documents.element.table.TableRowBox;
 import com.ssdgen.generator.documents.element.footer.StampBox;
 import com.ssdgen.generator.documents.element.footer.FootCompanyBox;
-
-import com.mifmif.common.regex.Generex;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -283,7 +282,7 @@ public class NatureDecouvertesLayout implements InvoiceLayout {
 
         // tax+total value heads
         TableRowBox taxValueRow = new TableRowBox(footerConfigRow,0,0);
-        taxValueRow.addElement(new SimpleTextBox(fontN,8,0,0, new Generex("[0-9]{5}").random(), black,null,taxAlign), false);
+        taxValueRow.addElement(new SimpleTextBox(fontN,8,0,0, HelperRegex.generate("[0-9]{5}", rnd), black,null,taxAlign), false);
         taxValueRow.addElement(new SimpleTextBox(fontN,8,0,0, pc.getFmtTotal(), black,null,taxAlign), false);
         taxValueRow.addElement(new SimpleTextBox(fontN,8,0,0, pc.getFmtTotalTaxRate(), black,null,taxAlign), false);
         taxValueRow.addElement(new SimpleTextBox(fontN,8,0,0, pc.getFmtTotalTax(), black,null,taxAlign), false);

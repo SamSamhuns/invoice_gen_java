@@ -2,7 +2,7 @@ package com.ssdgen.generator.documents.data.model;
 
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.generator.ModelGenerator;
-import com.github.javafaker.Faker;
+import net.datafaker.Faker;
 
 import java.util.LinkedHashMap;
 import java.util.Locale;
@@ -172,7 +172,7 @@ public class Client {
 
         @Override
         public Client generate(GenerationContext ctx) {
-            Faker faker = Faker.instance(Locale.forLanguageTag(ctx.getLocale()));
+            Faker faker = new Faker(Locale.forLanguageTag(ctx.getLocale()), ctx.getRandom());
             String billingName = faker.name().fullName();
             String shippingName = billingName;
             Address billingAddress = new Address.Generator().generate(ctx);

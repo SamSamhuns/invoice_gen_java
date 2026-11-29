@@ -2,7 +2,7 @@ package com.ssdgen.generator.documents.data.model;
 
 import com.ssdgen.generator.documents.data.generator.ModelGenerator;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
-import com.mifmif.common.regex.Generex;
+import com.ssdgen.generator.documents.data.helper.HelperRegex;
 
 import java.io.FileReader;
 import java.io.BufferedReader;
@@ -113,7 +113,7 @@ public class IDNumbers {
             // specific to french invoices
             toaLabels.put("Code APE", "fr");
             toaLabels.put("NAF", "fr");
-            toaLabels.put("N.A.F.", "fr");
+            toaLabels.put("N\\.A\\.F\\.", "fr");
 
             toaLabels.put("APE", "en");
             toaLabels.put("NAF", "en");
@@ -130,8 +130,8 @@ public class IDNumbers {
             vatLabels.put("N° TVA Intracommunautaire", "fr");
             vatLabels.put("TVA intracommunautaire", "fr");
             vatLabels.put("N° intracommunautaire", "fr");
-            vatLabels.put("TVA Intracomm.", "fr");
-            vatLabels.put("No identif. Intracomm.", "fr");
+            vatLabels.put("TVA Intracomm\\.", "fr");
+            vatLabels.put("No identif\\. Intracomm\\.", "fr");
             vatLabels.put("N° Identification TVA", "fr");
             vatLabels.put("TVA numéro ", "fr");
             vatLabels.put("N° TVA Intracom", "fr");
@@ -166,7 +166,8 @@ public class IDNumbers {
                 List<String> filteredVatValue = vatValues.entrySet().stream()
                         .filter(entry -> entry.getValue().equals(ctx.getCountry())).map(Map.Entry::getKey)
                         .collect(Collectors.toList());
-                vatValue = new Generex(filteredVatValue.get(ctx.getRandom().nextInt(filteredVatValue.size()))).random();
+                vatValue = HelperRegex.generate(
+                        filteredVatValue.get(ctx.getRandom().nextInt(filteredVatValue.size())), ctx.getRandom());
             } else {
                 // French Specific System
                 String space = "";
@@ -176,14 +177,12 @@ public class IDNumbers {
                     space = " ";
                 }
 
-                Generex gensiren = new Generex("[0-9]{9}"); // For Siren Number
-                cidValue = gensiren.random();
+                cidValue = HelperRegex.generate("[0-9]{9}", ctx.getRandom()); // For Siren Number
                 int siren = Integer.parseInt(cidValue);
                 String[] cidVal = cidValue.split("(?<=\\G...)"); // For breaking string at every 3rd position
                 cidValue = cidVal[0] + space + cidVal[1] + space + cidVal[2];
 
-                Generex gennic = new Generex("[0-9]{5}");
-                siretValue = cidValue + space + gennic.random();
+                siretValue = cidValue + space + HelperRegex.generate("[0-9]{5}", ctx.getRandom());
 
                 int key = (12 + 3 * (siren % 97)) % 97; // To calculate key for VAT from SIREN
                 vatValue = "FR" + space + key + space + cidValue; // VAT number
@@ -198,26 +197,26 @@ public class IDNumbers {
             List<String> filteredvatLabel = vatLabels.entrySet().stream()
                     .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
                     .collect(Collectors.toList());
-            String vatLabel = new Generex(filteredvatLabel.get(ctx.getRandom().nextInt(filteredvatLabel.size())))
-                    .random();
+            String vatLabel = HelperRegex.generate(
+                    filteredvatLabel.get(ctx.getRandom().nextInt(filteredvatLabel.size())), ctx.getRandom());
 
             List<String> filteredcidLabel = cidLabels.entrySet().stream()
                     .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
                     .collect(Collectors.toList());
-            String cidLabel = new Generex(filteredcidLabel.get(ctx.getRandom().nextInt(filteredcidLabel.size())))
-                    .random();
+            String cidLabel = HelperRegex.generate(
+                    filteredcidLabel.get(ctx.getRandom().nextInt(filteredcidLabel.size())), ctx.getRandom());
 
             List<String> filteredsiretLabel = siretLabels.entrySet().stream()
                     .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
                     .collect(Collectors.toList());
-            String siretLabel = new Generex(filteredsiretLabel.get(ctx.getRandom().nextInt(filteredsiretLabel.size())))
-                    .random();
+            String siretLabel = HelperRegex.generate(
+                    filteredsiretLabel.get(ctx.getRandom().nextInt(filteredsiretLabel.size())), ctx.getRandom());
 
             List<String> filteredtoaLabel = toaLabels.entrySet().stream()
                     .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
                     .collect(Collectors.toList());
-            String toaLabel = new Generex(filteredtoaLabel.get(ctx.getRandom().nextInt(filteredtoaLabel.size())))
-                    .random();
+            String toaLabel = HelperRegex.generate(
+                    filteredtoaLabel.get(ctx.getRandom().nextInt(filteredtoaLabel.size())), ctx.getRandom());
 
             return new IDNumbers(vatValue, vatLabel, cidValue, cidLabel, siretValue, siretLabel, toaValue, toaLabel);
         }

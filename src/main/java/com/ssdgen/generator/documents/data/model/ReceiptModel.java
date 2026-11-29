@@ -2,7 +2,7 @@ package com.ssdgen.generator.documents.data.model;
 
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.generator.ModelGenerator;
-import com.mifmif.common.regex.Generex;
+import com.ssdgen.generator.documents.data.helper.HelperRegex;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -137,14 +137,12 @@ public class ReceiptModel extends Model {
                     .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
                     .collect(Collectors.toList());
             int idxvL = new Random().nextInt(localizedHeaderLabel.size());
-            Generex generex = new Generex(localizedHeaderLabel.get(idxvL));
-            model.setHeadTitle(generex.random());
+            model.setHeadTitle(HelperRegex.generate(localizedHeaderLabel.get(idxvL), ctx.getRandom()));
             List<String> localizedCashierLabels = cashierLabels.entrySet().stream()
                     .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
                     .collect(Collectors.toList());
             int idxCL = new Random().nextInt(localizedCashierLabels.size());
-            Generex generex1 = new Generex(localizedCashierLabels.get(idxCL));
-            model.setCashierLabel(generex1.random());
+            model.setCashierLabel(HelperRegex.generate(localizedCashierLabels.get(idxCL), ctx.getRandom()));
             List<List<String>> localizedFootNotes = footnotesLabels.entrySet().stream()
                     .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
                     .collect(Collectors.toList());

@@ -1,12 +1,12 @@
 package com.ssdgen.generator.documents.data.model;
 
 import com.ssdgen.generator.documents.data.helper.HelperCommon;
+import com.ssdgen.generator.documents.data.helper.HelperRegex;
 import com.ssdgen.generator.documents.data.generator.ModelGenerator;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
 
 import com.google.gson.reflect.TypeToken;
 import com.google.gson.Gson;
-import com.mifmif.common.regex.Generex;
 
 import java.io.InputStreamReader;
 import java.io.Reader;
@@ -504,7 +504,7 @@ public class ProductContainer {
         }
         // total, total+tax, total+discount, total+tax+discount heads //
         {
-            totalHeads.put("Montant H.T.", "fr");
+            totalHeads.put("Montant H\\.T\\.", "fr");
             totalHeads.put("Montant HT", "fr");
 
             totalHeads.put("(Total|Amt|Amount|Gross)", "en");
@@ -638,25 +638,18 @@ public class ProductContainer {
                     localUPHeads.get(ctx.getRandom().nextInt(localUPHeads.size())),
                     localLineTotalHeads.get(ctx.getRandom().nextInt(localLineTotalHeads.size())),
                     localSNHeads.get(ctx.getRandom().nextInt(localSNHeads.size())),
-                    new Generex(localTaxHeads.get(ctx.getRandom().nextInt(localTaxHeads.size()))).random(),
-                    new Generex(localTaxRateHeads.get(ctx.getRandom().nextInt(localTaxRateHeads.size()))).random(),
-                    new Generex(localTaxRateTotalHeads.get(ctx.getRandom().nextInt(localTaxRateTotalHeads.size())))
-                            .random(),
-                    new Generex(localTaxTotalHeads.get(ctx.getRandom().nextInt(localTaxTotalHeads.size()))).random(),
-                    new Generex(localDiscountHeads.get(ctx.getRandom().nextInt(localDiscountHeads.size()))).random(),
-                    new Generex(localDiscountRateHeads.get(ctx.getRandom().nextInt(localDiscountRateHeads.size())))
-                            .random(),
-                    new Generex(localDiscountRateTotalHeads
-                            .get(ctx.getRandom().nextInt(localDiscountRateTotalHeads.size()))).random(),
-                    new Generex(localDiscountTotalHeads.get(ctx.getRandom().nextInt(localDiscountTotalHeads.size())))
-                            .random(),
-                    new Generex(localTotalHeads.get(ctx.getRandom().nextInt(localTotalHeads.size()))).random(),
-                    new Generex(localWithTaxTotalHeads.get(ctx.getRandom().nextInt(localWithTaxTotalHeads.size())))
-                            .random(),
-                    new Generex(localWithDiscountTotalHeads
-                            .get(ctx.getRandom().nextInt(localWithDiscountTotalHeads.size()))).random(),
-                    new Generex(localWithTaxAndDiscountTotalHeads
-                            .get(ctx.getRandom().nextInt(localWithTaxAndDiscountTotalHeads.size()))).random());
+                    randomHead(localTaxHeads, ctx),
+                    randomHead(localTaxRateHeads, ctx),
+                    randomHead(localTaxRateTotalHeads, ctx),
+                    randomHead(localTaxTotalHeads, ctx),
+                    randomHead(localDiscountHeads, ctx),
+                    randomHead(localDiscountRateHeads, ctx),
+                    randomHead(localDiscountRateTotalHeads, ctx),
+                    randomHead(localDiscountTotalHeads, ctx),
+                    randomHead(localTotalHeads, ctx),
+                    randomHead(localWithTaxTotalHeads, ctx),
+                    randomHead(localWithDiscountTotalHeads, ctx),
+                    randomHead(localWithTaxAndDiscountTotalHeads, ctx));
 
             Boolean discountAvailable = false; // ctx.getRandom().nextInt(100) < 10; TODO uncomment
             productContainer.setDiscountAvailable(discountAvailable);
@@ -672,7 +665,8 @@ public class ProductContainer {
             float priceWithTax = 0;
             float priceWithDiscount = 0;
             float priceWithTaxAndDiscount = 0;
-            Generex codeGenerex = new Generex("[A-Z0-9]" + "{" + new Generex("[4-9]").random() + "}"); // [A-Z0-9]
+            // All the product codes in a document have the same length
+            String codePattern = "[A-Z0-9]{" + HelperRegex.generate("[4-9]", ctx.getRandom()) + "}";
 
             for (int i = 0; i < ctx.getRandom().nextInt(maxProductNum - 1) + 1; i++) {
                 Product product = productsLangFiltered.get(ctx.getRandom().nextInt(productsLangFiltered.size()));
@@ -703,7 +697,7 @@ public class ProductContainer {
                 product.setPriceWithTax(priceWithTax);
                 product.setPriceWithDiscount(priceWithDiscount);
                 product.setPriceWithTaxAndDiscount(priceWithTaxAndDiscount);
-                product.setCode(codeGenerex.random());
+                product.setCode(HelperRegex.generate(codePattern, ctx.getRandom()));
 
                 productContainer.addProduct(product);
             }
@@ -729,6 +723,11 @@ public class ProductContainer {
             }
 
             return productContainer;
+        }
+
+        // Selects one head pattern and makes its text
+        private static String randomHead(List<String> heads, GenerationContext ctx) {
+            return HelperRegex.generate(heads.get(ctx.getRandom().nextInt(heads.size())), ctx.getRandom());
         }
 
     }

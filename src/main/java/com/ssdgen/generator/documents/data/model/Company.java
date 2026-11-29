@@ -167,8 +167,8 @@ public class Company {
                 String companiesCountry = companiesCountryList.get(i);
                 try {
                     Reader in = new InputStreamReader(Logo.class.getClassLoader().getResourceAsStream(companiesFile));
-                    Iterable<CSVRecord> records = CSVFormat.newFormat(';').withQuote('"').withFirstRecordAsHeader()
-                            .parse(in);
+                    Iterable<CSVRecord> records = CSVFormat.newFormat(';').builder().setQuote('"')
+                            .setHeader().setSkipHeaderRecord(true).get().parse(in);
                     for (CSVRecord record : records) {
                         String name = record.get("name");
                         String website = record.get("domain");

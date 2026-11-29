@@ -2,7 +2,7 @@ package com.ssdgen.generator.documents.data.model;
 
 import com.ssdgen.generator.documents.data.generator.ModelGenerator;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
-import com.mifmif.common.regex.Generex;
+import com.ssdgen.generator.documents.data.helper.HelperRegex;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -209,14 +209,14 @@ public class InvoiceNumber {
         @Override
         public InvoiceNumber generate(GenerationContext ctx) {
 
-            String generatedInvoiceFmt = new Generex(valuesInvoice.get(ctx.getRandom().nextInt(valuesInvoice.size())))
-                    .random();
-            String generatedOrderFmt = new Generex(valuesOrder.get(ctx.getRandom().nextInt(valuesOrder.size())))
-                    .random();
-            String generatedClientFmt = new Generex(valuesClient.get(ctx.getRandom().nextInt(valuesClient.size())))
-                    .random();
-            String generatedBarcodeFmt = new Generex(valuesBarcode.get(ctx.getRandom().nextInt(valuesBarcode.size())))
-                    .random();
+            String generatedInvoiceFmt = HelperRegex.generate(
+                    valuesInvoice.get(ctx.getRandom().nextInt(valuesInvoice.size())), ctx.getRandom());
+            String generatedOrderFmt = HelperRegex.generate(
+                    valuesOrder.get(ctx.getRandom().nextInt(valuesOrder.size())), ctx.getRandom());
+            String generatedClientFmt = HelperRegex.generate(
+                    valuesClient.get(ctx.getRandom().nextInt(valuesClient.size())), ctx.getRandom());
+            String generatedBarcodeFmt = HelperRegex.generate(
+                    valuesBarcode.get(ctx.getRandom().nextInt(valuesBarcode.size())), ctx.getRandom());
 
             List<String> filteredLabelsInvoice = labelsInvoice.entrySet().stream()
                     .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)

@@ -17,7 +17,7 @@ import com.ssdgen.generator.documents.element.table.TableRowBox;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBox;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBoxForEvaluation;
 import com.ssdgen.generator.documents.layout.SSDLayout;
-import com.mifmif.common.regex.Generex;
+import com.ssdgen.generator.documents.data.helper.HelperRegex;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
@@ -390,9 +390,7 @@ public class GenericPayslipLayout implements SSDLayout {
         }
         List<String> localizedHeaderLabel = headerLabels.entrySet().stream().filter(entry -> entry.getValue().equals(lang)).map(Map.Entry::getKey).collect(Collectors.toList());
         int idxvL = new Random().nextInt(localizedHeaderLabel.size());
-        Generex generex2 = new Generex(localizedHeaderLabel.get(idxvL));
-        String label = generex2.random();
-        return label;
+        return HelperRegex.generate(localizedHeaderLabel.get(idxvL), model.getRandom());
     }
 
     private int[] getRandomList(int n){
