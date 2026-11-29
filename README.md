@@ -93,6 +93,8 @@ mvn quarkus:dev -Dmaven.test.skip=true
 
 `-Dmaven.test.skip=true` keeps dev mode from compiling the test sources: it ignores the test exclusions in `pom.xml`, and the excluded launchers don't compile.
 
+If you ran a version of this project from before the Quarkus 3 upgrade on this machine, delete its database file `~/.deeptech/generator/db.mv.db` once: the newer H2 can't open the old file format. The Docker image is unaffected, because it creates a fresh database at every start.
+
 The API will be hosted at <http://localhost:9080/api/ws/> which can be accessed with a default username: `admin` and password: `admin`.
 
 ### Testing and Generating SSDs
