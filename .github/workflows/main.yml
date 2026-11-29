@@ -29,6 +29,9 @@ jobs:
         with:
           python-version: '3.x'
 
+      - name: Run the Python tests
+        run: python -m unittest discover -s scripts/utility -p "test_*.py"
+
       - name: Install gdown
         run: pip install gdown
 

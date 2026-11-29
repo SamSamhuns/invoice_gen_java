@@ -21,6 +21,7 @@ Generate semi-structured documents **(invoices, payslips, and receipts)**. This 
     - [Web API Generation](#web-api-generation)
     - [Testing and Generating SSDs](#testing-and-generating-ssds)
       - [Maven Test](#maven-test)
+      - [Output validator](#output-validator)
       - [Diversity evaluation (Currently Disabled)](#diversity-evaluation-currently-disabled)
       - [Annotations in Invoices GEDI File](#annotations-in-invoices-gedi-file)
       - [Development Support](#development-support)
@@ -121,6 +122,21 @@ mvn test -Dntests=2  # Only run two tests and generate two examples for each lay
 mvn test -Dtest=TestAmazonLayout -Dntests=2  # generate two examples for Amazon Layout
 ```
 
+#### Output validator
+
+`OutputValidatorTest` checks generated documents with the rules of item TEST-1 in `TODO.md`. The rules check the files, the image size, the XML zones, the JSON text, the amounts, the tags, the dates and the barcodes. `mvn test` and `mvn verify` generate 12 invoices, 6 payslips and 6 receipts with fixed seeds in `target/validator` and validate them. Each run validates the same documents.
+
+A large random batch finds more bugs. To validate a directory, for example the output of a Docker run, give the directory in `validate.dir`:
+
+```shell
+mvn test -Dtest='OutputValidatorTest#directoryPassesTheEnforcedRules' -Dvalidate.dir=generated_data/admin
+```
+
+The test prints a report with each rule, its status and its violations. `OutputValidator.Rule` has the status of each rule for each document type:
+
+- `enforced`: a violation fails the test.
+- A `TODO.md` item: the rule finds a known bug. The report shows the violations, but the test does not fail. When you fix the item, change the status to `enforced`.
+
 #### Diversity evaluation (Currently Disabled)
 
 We can evaluate the diversity of the locally generated SSD datasets using 4 metrics:
@@ -160,6 +176,8 @@ Alignment, overlapping, SCR_score, and SELF-BLEU:
   - Order Number - ONUM
   - Payment Mode - PMODE
   - Rest words - undefined
+
+Validator rule 6 has a copy of this list (`OutputValidator.README_TAGS`). If you change the list, change the copy.
 
 #### Development Support
 

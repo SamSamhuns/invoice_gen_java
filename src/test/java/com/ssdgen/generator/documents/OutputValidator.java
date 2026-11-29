@@ -1,0 +1,814 @@
+package com.ssdgen.generator.documents;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.BinaryBitmap;
+import com.google.zxing.DecodeHintType;
+import com.google.zxing.MultiFormatReader;
+import com.google.zxing.NotFoundException;
+import com.google.zxing.client.j2se.BufferedImageLuminanceSource;
+import com.google.zxing.common.HybridBinarizer;
+import com.ibm.icu.text.RuleBasedNumberFormat;
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.font.PDFontDescriptor;
+import org.apache.pdfbox.text.PDFTextStripper;
+import org.apache.pdfbox.text.TextPosition;
+import org.w3c.dom.Element;
+import org.w3c.dom.NodeList;
+
+import javax.imageio.ImageIO;
+import javax.xml.parsers.DocumentBuilderFactory;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.text.Normalizer;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeFormatterBuilder;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
+import java.time.temporal.ChronoField;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+/**
+ * Checks generated documents with the rules of TODO.md item TEST-1.
+ *
+ * <p>The validator reads one directory and groups the files by name stem: invoice_Amazon_3.pdf, .jpg, .xml and .json
+ * are one document. The first part of the stem gives the document type: invoice, payslip or receipt. The validator
+ * accepts the two name styles, for example payslip-1 and payslip_1. It ignores files of other types.
+ */
+final class OutputValidator {
+
+    /** Status of a rule that fails the test when it finds a violation. */
+    static final String ENFORCED = "enforced";
+
+    /**
+     * The rules and their status for invoices, payslips and receipts. ENFORCED: a violation fails the test. Other
+     * values: the TODO.md items of known bugs. The report shows their violations, but the test does not fail. When
+     * you fix an item, change its status here to ENFORCED.
+     */
+    enum Rule {
+        // id, title, status for invoices, status for payslips, status for receipts
+        FILES("1", "pdf, jpg, xml and json exist and can be read", "STAB-6", "DATA-1", "RCPT-2 DATA-1"),
+        IMAGE_SIZE("2", "the JPG size is the XML page size", "ANN-7", "ANN-7", ENFORCED),
+        IN_PAGE("3a", "each XML zone is in the page", "VAL-10", "PAY-1", "RCPT-4"),
+        WORD_BOXES("3b", "each word box is at the position of its PDF text", "ANN-1", ENFORCED, ENFORCED),
+        NO_OVERLAP("3c", "XML zones do not overlap", "VAL-7", "PAY-1", "RCPT-4"),
+        JSON_ON_PAGE("4", "each JSON string is on the page", "ANN-8", ENFORCED, ENFORCED),
+        MONEY("5", "amounts agree to the cent, and the total in words is the total", "VAL-1 VAL-2 VAL-8", ENFORCED,
+                "RCPT-1"),
+        TAGS("6", "each word tag is in the README list", "ANN-3", "ANN-3", "ANN-3"),
+        DATES("7", "dates parse and are in order", ENFORCED, "PAY-1", "RCPT-3"),
+        BARCODE("8", "the barcode annotation is the value that ZXing reads from the image", ENFORCED, ENFORCED,
+                ENFORCED);
+
+        final String id;
+        final String title;
+        private final Map<String, String> status;
+
+        Rule(String id, String title, String invoice, String payslip, String receipt) {
+            this.id = id;
+            this.title = title;
+            this.status = Map.of("invoice", invoice, "payslip", payslip, "receipt", receipt);
+        }
+
+        String status(String type) {
+            return status.get(type);
+        }
+    }
+
+    /** One violation of one rule in one document. */
+    record Violation(Rule rule, String type, String stem, String detail) {
+
+        boolean enforced() {
+            return rule.status(type).equals(ENFORCED);
+        }
+
+        @Override
+        public String toString() {
+            return "rule " + rule.id + " " + stem + ": " + detail;
+        }
+    }
+
+    static final List<String> TYPES = List.of("invoice", "payslip", "receipt");
+
+    /**
+     * Largest difference in pixels between an edge of an XML word box and the same edge of its PDF text. The
+     * generator truncates each XML value to whole pixels, thus a correct edge can be up to 2 pixels off (largest
+     * difference on 10,796 correct words: 1.97 pixels). The errors that the rule must find are larger: the space
+     * width error of ANN-1 moved words by up to 220 pixels, and a ligature moves the words after it by 3 to 5 pixels.
+     */
+    static final int BOX_TOLERANCE_PX = 3;
+
+    /**
+     * Two zones overlap when they share more than this part of the smaller zone height, in both directions. A word
+     * box has the height of the font bounding box, and the glyphs use about 80 % of that height. Thus two lines can
+     * share up to 20 % of their box height, and no glyph touches a glyph of the other line.
+     */
+    static final double OVERLAP_PART = 0.25;
+
+    /** The word tags in the README section "Annotations in Invoices GEDI File". ANN-3 replaces this list. */
+    static final Set<String> README_TAGS = Set.of("IN", "SN", "SA", "SVAT", "SCID", "SSIRET", "STOA", "SRCS", "SWEB",
+            "SEMAIL", "SCN", "SFAX", "EN", "EWEB", "EOID", "IDATE", "TPDATE", "BN", "BA", "BCN", "SHN", "SHA", "SHCN",
+            "TBL", "CNUM", "ONUM", "PMODE", "undefined");
+
+    /**
+     * Date formats of the generators, with the calendar year (u) in place of the week year (Y) of VAL-3. In dd/MM/yy,
+     * a two-digit year is a year from 1950 to 2049.
+     */
+    private static final List<DateTimeFormatter> DATE_FORMATS = List.of(formatter("MMM d, uuuu"),
+            formatter("d MMM, uuuu"), formatter("uuuu-MM-dd"), formatter("uuuu, MMM d"), formatter("uuuu, d MMM"),
+            formatter("d MMM uuuu"), formatter("d/MM/uuuu"), new DateTimeFormatterBuilder().appendPattern("dd/MM/")
+                    .appendValueReduced(ChronoField.YEAR, 2, 2, 1950).toFormatter(Locale.ENGLISH)
+                    .withResolverStyle(ResolverStyle.STRICT));
+
+    /** Pay period formats of payslips. A period gives the first day of its month. */
+    private static final List<DateTimeFormatter> PERIOD_FORMATS = Stream.of("MMM uuuu", "MM/uuuu")
+            .map(p -> new DateTimeFormatterBuilder().parseCaseInsensitive().appendPattern(p)
+                    .parseDefaulting(ChronoField.DAY_OF_MONTH, 1).toFormatter(Locale.ENGLISH)
+                    .withResolverStyle(ResolverStyle.STRICT))
+            .toList();
+
+    /** The format that the XML header must use for its date attribute (VAL-3). */
+    private static final DateTimeFormatter HEADER_DATE_FORMAT = formatter("MM/dd/uuuu HH:mm");
+
+    private static final Pattern AMOUNT = Pattern.compile("-?\\d+(\\.\\d+)?");
+    private static final Pattern BARCODE_CONTENTS = Pattern.compile("(?:barcode:)?(\\d{8,})");
+
+    private OutputValidator() {
+    }
+
+    private static DateTimeFormatter formatter(String pattern) {
+        return new DateTimeFormatterBuilder().parseCaseInsensitive().appendPattern(pattern)
+                .toFormatter(Locale.ENGLISH).withResolverStyle(ResolverStyle.STRICT);
+    }
+
+    /** Validates all documents in a directory. */
+    static Report validate(Path dir) throws IOException {
+        Map<String, Doc> docs = new TreeMap<>();
+        try (Stream<Path> files = Files.list(dir)) {
+            for (Path file : files.filter(Files::isRegularFile).toList()) {
+                String name = file.getFileName().toString();
+                int dot = name.lastIndexOf('.');
+                String stem = dot < 0 ? name : name.substring(0, dot);
+                String ext = dot < 0 ? "" : name.substring(dot + 1);
+                String type = stem.split("[_-]", 2)[0];
+                if (TYPES.contains(type) && List.of("pdf", "jpg", "xml", "json").contains(ext)) {
+                    docs.computeIfAbsent(stem, s -> new Doc(s, type)).files.put(ext, file);
+                }
+            }
+        }
+        Report report = new Report(dir);
+        for (Doc doc : docs.values()) {
+            report.add(doc, check(doc));
+        }
+        return report;
+    }
+
+    /** The data of one document. */
+    private static final class Doc {
+        final String stem;
+        final String type;
+        final String layout;
+        final Map<String, Path> files = new TreeMap<>();
+        int pageWidth;
+        int pageHeight;
+        String headerDate;
+        final List<Zone> zones = new ArrayList<>();
+        JsonObject json;
+        PDRectangle mediaBox;
+        final List<PdfWord> pdfWords = new ArrayList<>();
+        String pageText;
+
+        Doc(String stem, String type) {
+            this.stem = stem;
+            this.type = type;
+            // invoice_<layout>_<number>; payslips and receipts have one layout
+            int first = stem.indexOf('_');
+            int last = stem.lastIndexOf('_');
+            this.layout = type.equals("invoice") && first < last ? stem.substring(first + 1, last) : type;
+        }
+    }
+
+    /** One DL_ZONE of the XML, in pixels. */
+    private record Zone(String gediType, int col, int row, int width, int height, String contents, String tag) {
+
+        boolean isWord() {
+            return gediType.equals("ocrx_word");
+        }
+
+        int right() {
+            return col + width;
+        }
+
+        int bottom() {
+            return row + height;
+        }
+
+        String name() {
+            return isWord() ? "'" + contents + "'" : contents;
+        }
+    }
+
+    /** One word of the PDF text, in points from the top left page corner. Top and bottom are the font box. */
+    private record PdfWord(String text, float left, float right, float top, float bottom, float baseline) {
+    }
+
+    /** Collects the glyphs of page 1 in the order of the content stream. Each text operation starts a new run. */
+    private static final class GlyphCollector extends PDFTextStripper {
+        final List<TextPosition> glyphs = new ArrayList<>();
+        final List<Integer> runs = new ArrayList<>();
+        private int run;
+
+        GlyphCollector() throws IOException {
+            setEndPage(1);
+        }
+
+        @Override
+        protected void showText(byte[] string) throws IOException {
+            run++;
+            super.showText(string);
+        }
+
+        @Override
+        protected void processTextPosition(TextPosition text) {
+            glyphs.add(text);
+            runs.add(run);
+        }
+    }
+
+    /** Reads the files of one document and applies all rules. */
+    private static List<Violation> check(Doc d) {
+        List<Violation> out = new ArrayList<>();
+        Checker c = new Checker(d, out);
+        for (String ext : List.of("pdf", "jpg", "xml", "json")) {
+            if (!d.files.containsKey(ext)) {
+                c.add(Rule.FILES, "no ." + ext + " file");
+            }
+        }
+        boolean xml = c.read(() -> readXml(d), "xml");
+        boolean json = c.read(() -> d.json = JsonParser.parseString(Files.readString(d.files.get("json")))
+                .getAsJsonObject(), "json");
+        boolean pdf = c.read(() -> readPdf(d), "pdf");
+        BufferedImage image = d.files.containsKey("jpg") ? readImage(c, d.files.get("jpg")) : null;
+        if (xml) {
+            if (image != null) {
+                checkImageSize(c, image);
+                checkBarcodes(c, image);
+            }
+            checkInPage(c);
+            checkOverlaps(c);
+            checkTags(c);
+            checkDates(c);
+            if (pdf) {
+                checkWordBoxes(c);
+            }
+        }
+        if (json && pdf) {
+            checkJsonOnPage(c);
+            checkMoney(c);
+        } else if (xml && d.type.equals("receipt")) {
+            checkAmountToPay(c);
+        }
+        return out;
+    }
+
+    /** Adds the violations of one document. */
+    private record Checker(Doc d, List<Violation> out) {
+
+        void add(Rule rule, String detail) {
+            out.add(new Violation(rule, d.type, d.stem, detail));
+        }
+
+        interface Reader {
+            void read() throws Exception;
+        }
+
+        /** Reads one file. Returns false if the file is missing or cannot be read. */
+        boolean read(Reader reader, String ext) {
+            if (!d.files.containsKey(ext)) {
+                return false;
+            }
+            try {
+                reader.read();
+                return true;
+            } catch (Exception e) {
+                add(Rule.FILES, "the ." + ext + " file cannot be read: " + e);
+                return false;
+            }
+        }
+    }
+
+    /** The page image, or null if it cannot be read. The document does not keep the image, because it is large. */
+    private static BufferedImage readImage(Checker c, Path jpg) {
+        try {
+            BufferedImage image = ImageIO.read(jpg.toFile());
+            if (image == null) {
+                c.add(Rule.FILES, "the .jpg file is not an image");
+            }
+            return image;
+        } catch (IOException e) {
+            c.add(Rule.FILES, "the .jpg file cannot be read: " + e);
+            return null;
+        }
+    }
+
+    private static void readXml(Doc d) throws Exception {
+        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+        factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+        org.w3c.dom.Document xml = factory.newDocumentBuilder().parse(d.files.get("xml").toFile());
+        Element page = (Element) xml.getElementsByTagName("DL_PAGE").item(0);
+        d.pageWidth = Integer.parseInt(page.getAttribute("width"));
+        d.pageHeight = Integer.parseInt(page.getAttribute("height"));
+        d.headerDate = ((Element) xml.getElementsByTagName("USER").item(0)).getAttribute("date");
+        NodeList zones = xml.getElementsByTagName("DL_ZONE");
+        for (int i = 0; i < zones.getLength(); i++) {
+            Element z = (Element) zones.item(i);
+            d.zones.add(new Zone(z.getAttribute("gedi_type"), Integer.parseInt(z.getAttribute("col")),
+                    Integer.parseInt(z.getAttribute("row")), Integer.parseInt(z.getAttribute("width")),
+                    Integer.parseInt(z.getAttribute("height")), z.getAttribute("contents"),
+                    z.getAttribute("correctclass")));
+        }
+    }
+
+    private static void readPdf(Doc d) throws IOException {
+        try (PDDocument document = Loader.loadPDF(d.files.get("pdf").toFile())) {
+            d.mediaBox = document.getPage(0).getMediaBox();
+            GlyphCollector collector = new GlyphCollector();
+            collector.getText(document);
+            StringBuilder text = new StringBuilder();
+            StringBuilder word = new StringBuilder();
+            TextPosition first = null;
+            TextPosition last = null;
+            int run = -1;
+            for (int i = 0; i <= collector.glyphs.size(); i++) {
+                TextPosition g = i < collector.glyphs.size() ? collector.glyphs.get(i) : null;
+                boolean newRun = g == null || collector.runs.get(i) != run;
+                boolean space = g != null && g.getUnicode().isBlank();
+                if ((newRun || space) && first != null) {
+                    PDFontDescriptor font = first.getFont().getFontDescriptor();
+                    float size = first.getFontSizeInPt() / 1000;
+                    float baseline = first.getYDirAdj();
+                    d.pdfWords.add(new PdfWord(word.toString(), first.getXDirAdj(),
+                            last.getXDirAdj() + last.getWidthDirAdj(),
+                            baseline - font.getFontBoundingBox().getUpperRightY() * size,
+                            baseline - font.getFontBoundingBox().getLowerLeftY() * size, baseline));
+                    word.setLength(0);
+                    first = null;
+                }
+                if (g == null) {
+                    break;
+                }
+                if (newRun) {
+                    run = collector.runs.get(i);
+                    text.append(' ');
+                }
+                String unicode = unicode(g);
+                text.append(unicode);
+                if (!space) {
+                    first = first == null ? g : first;
+                    last = g;
+                    word.append(unicode);
+                }
+            }
+            d.pageText = text.toString();
+        }
+    }
+
+    /**
+     * The text of a glyph. PDFBox 3 draws ligatures (fi, fl, ...) from the GSUB table of a font. A ligature glyph
+     * gives one character such as U+FB01, thus this method changes it back to its letters.
+     */
+    private static String unicode(TextPosition glyph) {
+        String s = glyph.getUnicode();
+        return s.chars().anyMatch(ch -> ch >= 0xFB00 && ch <= 0xFB4F) ? Normalizer.normalize(s, Normalizer.Form.NFKC)
+                : s;
+    }
+
+    // Rule 2
+    private static void checkImageSize(Checker c, BufferedImage image) {
+        Doc d = c.d();
+        if (image.getWidth() != d.pageWidth || image.getHeight() != d.pageHeight) {
+            c.add(Rule.IMAGE_SIZE, "JPG " + image.getWidth() + "x" + image.getHeight() + ", XML page " + d.pageWidth
+                    + "x" + d.pageHeight);
+        }
+    }
+
+    // Rule 3a
+    private static void checkInPage(Checker c) {
+        Doc d = c.d();
+        for (Zone z : d.zones) {
+            if (z.col() < 0 || z.row() < 0 || z.right() > d.pageWidth || z.bottom() > d.pageHeight) {
+                c.add(Rule.IN_PAGE, z.name() + " at col " + z.col() + ", row " + z.row() + ", size " + z.width()
+                        + "x" + z.height() + " is not in the page " + d.pageWidth + "x" + d.pageHeight);
+            }
+        }
+    }
+
+    // Rule 3b. The scale comes from the XML page size and the PDF media box.
+    private static void checkWordBoxes(Checker c) {
+        Doc d = c.d();
+        float sx = d.pageWidth / d.mediaBox.getWidth();
+        float sy = d.pageHeight / d.mediaBox.getHeight();
+        Map<String, List<PdfWord>> byText = d.pdfWords.stream().collect(Collectors.groupingBy(PdfWord::text));
+        for (Zone z : d.zones) {
+            if (!z.isWord() || z.contents().isEmpty()) {
+                continue;
+            }
+            // the PDF word with the same text, a baseline in the box, and the nearest box
+            List<float[]> diffs = byText.getOrDefault(z.contents(), List.of()).stream()
+                    .filter(p -> p.baseline() * sy >= z.row() - BOX_TOLERANCE_PX
+                            && p.baseline() * sy <= z.bottom() + BOX_TOLERANCE_PX)
+                    .map(p -> new float[] {z.col() - p.left() * sx, z.right() - p.right() * sx,
+                            z.row() - p.top() * sy, z.bottom() - p.bottom() * sy})
+                    .toList();
+            if (diffs.isEmpty()) {
+                c.add(Rule.WORD_BOXES, "no PDF text " + z.name() + " on the line at row " + z.row());
+                continue;
+            }
+            float[] diff = diffs.stream().min(Comparator.comparingDouble(OutputValidator::largest)).orElseThrow();
+            if (largest(diff) > BOX_TOLERANCE_PX) {
+                c.add(Rule.WORD_BOXES, String.format(Locale.ROOT, "box of %s at col %d, row %d is off by"
+                        + " %.1f (left), %.1f (right), %.1f (top), %.1f (bottom) px", z.name(), z.col(), z.row(),
+                        diff[0], diff[1], diff[2], diff[3]));
+            }
+        }
+    }
+
+    private static double largest(float[] values) {
+        double largest = 0;
+        for (float v : values) {
+            largest = Math.max(largest, Math.abs(v));
+        }
+        return largest;
+    }
+
+    // Rule 3c. A stamp on its signature is part of the layout design.
+    private static void checkOverlaps(Checker c) {
+        List<Zone> zones = c.d().zones.stream().filter(z -> z.width() > 0 && z.height() > 0).toList();
+        for (int i = 0; i < zones.size(); i++) {
+            Zone a = zones.get(i);
+            for (int j = i + 1; j < zones.size(); j++) {
+                Zone b = zones.get(j);
+                String pair = a.contents() + "+" + b.contents();
+                if (pair.equals("signature+stamp") || pair.equals("stamp+signature")) {
+                    continue;
+                }
+                int x = Math.min(a.right(), b.right()) - Math.max(a.col(), b.col());
+                int y = Math.min(a.bottom(), b.bottom()) - Math.max(a.row(), b.row());
+                double limit = OVERLAP_PART * Math.min(a.height(), b.height());
+                if (x > limit && y > limit) {
+                    c.add(Rule.NO_OVERLAP, a.name() + " (row " + a.row() + ") and " + b.name() + " (row " + b.row()
+                            + ") overlap by " + x + "x" + y + " px");
+                }
+            }
+        }
+    }
+
+    // Rule 4. The check ignores spaces and hyphens, because text can wrap, and wrapping adds hyphens.
+    private static void checkJsonOnPage(Checker c) {
+        String page = compact(c.d().pageText);
+        Map<String, String> strings = new LinkedHashMap<>();
+        collectStrings("", c.d().json, strings);
+        strings.forEach((path, value) -> {
+            if (!compact(value).isEmpty() && !page.contains(compact(value))) {
+                c.add(Rule.JSON_ON_PAGE, path + " '" + value + "' is not on the page");
+            }
+        });
+    }
+
+    private static void collectStrings(String path, JsonElement e, Map<String, String> out) {
+        if (e.isJsonObject()) {
+            e.getAsJsonObject().entrySet().forEach(en -> collectStrings(
+                    path.isEmpty() ? en.getKey() : path + "." + en.getKey(), en.getValue(), out));
+        } else if (e.isJsonArray()) {
+            JsonArray a = e.getAsJsonArray();
+            for (int i = 0; i < a.size(); i++) {
+                collectStrings(path + "[" + i + "]", a.get(i), out);
+            }
+        } else if (e.isJsonPrimitive()) {
+            out.put(path, e.getAsString());
+        }
+    }
+
+    /** Removes white space and hyphens. */
+    private static String compact(String s) {
+        StringBuilder b = new StringBuilder();
+        s.codePoints().filter(cp -> !Character.isWhitespace(cp) && !Character.isSpaceChar(cp) && cp != '-')
+                .forEach(b::appendCodePoint);
+        return b.toString();
+    }
+
+    // Rule 5 for documents with JSON. The rule checks a sum only when the JSON has all of its values.
+    private static void checkMoney(Checker c) {
+        JsonObject total = c.d().json.getAsJsonObject("total");
+        JsonArray items = c.d().json.getAsJsonArray("items");
+        if (total == null) {
+            return;
+        }
+        if (items != null && !items.isEmpty()) {
+            checkSum(c, items, "total", total, "total_price");
+            checkSum(c, items, "sub_total", total, "subtotal_price");
+            checkSum(c, items, "tax", total, "tax_price");
+            checkSum(c, items, "discount", total, "discount_price");
+        }
+        BigDecimal subtotal = amount(c, total, "subtotal_price");
+        BigDecimal tax = amount(c, total, "tax_price");
+        BigDecimal sum = amount(c, total, "total_price");
+        if (subtotal != null && tax != null && sum != null && subtotal.add(tax).compareTo(sum) != 0) {
+            c.add(Rule.MONEY, "subtotal " + subtotal + " + tax " + tax + " = " + subtotal.add(tax) + ", but total is "
+                    + sum);
+        }
+        checkTotalInWords(c, total, sum);
+    }
+
+    private static void checkSum(Checker c, JsonArray items, String itemKey, JsonObject total, String totalKey) {
+        BigDecimal expected = amount(c, total, totalKey);
+        BigDecimal sum = BigDecimal.ZERO;
+        for (JsonElement item : items) {
+            BigDecimal value = amount(c, item.getAsJsonObject(), itemKey);
+            if (value == null || expected == null) {
+                return;
+            }
+            sum = sum.add(value);
+        }
+        if (sum.compareTo(expected) != 0) {
+            c.add(Rule.MONEY, "items " + itemKey + " add up to " + sum + ", but total." + totalKey + " is "
+                    + expected);
+        }
+    }
+
+    /** The amount in a JSON field, for example 12.50 in "12.50 Dhs", or null if the field is not set. */
+    private static BigDecimal amount(Checker c, JsonObject o, String key) {
+        if (!o.has(key) || o.get(key).isJsonNull()) {
+            return null;
+        }
+        Matcher m = AMOUNT.matcher(o.get(key).getAsString());
+        if (!m.find()) {
+            c.add(Rule.MONEY, key + " '" + o.get(key).getAsString() + "' has no amount");
+            return null;
+        }
+        return new BigDecimal(m.group());
+    }
+
+    /**
+     * The page text "Total in Words: ... CUR" must spell the total of the JSON. The generators use the ICU spellout
+     * rules, which are the same for all English locales.
+     */
+    private static void checkTotalInWords(Checker c, JsonObject total, BigDecimal sum) {
+        String page = c.d().pageText;
+        int at = page.toLowerCase(Locale.ROOT).indexOf("total in words:");
+        if (at < 0) {
+            return;
+        }
+        String printed = page.substring(at, Math.min(page.length(), at + 140)).trim();
+        if (sum == null) {
+            c.add(Rule.MONEY, "the page has '" + printed + "', but the JSON has no total_price");
+            return;
+        }
+        String words = new RuleBasedNumberFormat(Locale.ENGLISH, RuleBasedNumberFormat.SPELLOUT).format(sum);
+        String currency = total.has("currency") ? total.get("currency").getAsString() : "";
+        String expected = compact("total in words: " + words + " " + currency).toLowerCase(Locale.ROOT);
+        if (!compact(page).toLowerCase(Locale.ROOT).contains(expected)) {
+            c.add(Rule.MONEY, "the total " + sum + " is '" + words + "', but the page has '" + printed + "'");
+        }
+    }
+
+    // Rule 5 for receipts with no JSON (DATA-1): the amount to pay (tag TA) is more than zero.
+    private static void checkAmountToPay(Checker c) {
+        List<String> amounts = c.d().zones.stream().filter(z -> z.tag().equals("TA"))
+                .map(Zone::contents).filter(s -> AMOUNT.matcher(s).matches()).toList();
+        if (amounts.isEmpty()) {
+            c.add(Rule.MONEY, "no amount to pay (tag TA)");
+        }
+        for (String a : amounts) {
+            if (new BigDecimal(a).signum() <= 0) {
+                c.add(Rule.MONEY, "the amount to pay (tag TA) is " + a);
+            }
+        }
+    }
+
+    // Rule 6
+    private static void checkTags(Checker c) {
+        Map<String, Integer> words = new TreeMap<>();
+        c.d().zones.stream().filter(Zone::isWord).forEach(z -> words.merge(z.tag(), 1, Integer::sum));
+        words.forEach((tag, n) -> {
+            if (!README_TAGS.contains(tag)) {
+                c.add(Rule.TAGS, "tag '" + tag + "' (" + n + " words) is not in the README list");
+            }
+        });
+    }
+
+    // Rule 7
+    private static void checkDates(Checker c) {
+        Doc d = c.d();
+        try {
+            LocalDateTime.parse(d.headerDate, HEADER_DATE_FORMAT);
+        } catch (DateTimeParseException e) {
+            c.add(Rule.DATES, "the XML header date '" + d.headerDate + "' is not MM/dd/yyyy HH:mm");
+        }
+        switch (d.type) {
+            case "invoice" -> checkInvoiceDates(c);
+            case "payslip" -> {
+                checkTaggedDates(c, "PD", true, DATE_FORMATS);
+                checkTaggedDates(c, "DS", false, DATE_FORMATS);
+                checkTaggedDates(c, "PP", false, PERIOD_FORMATS);
+            }
+            default -> checkTaggedDates(c, "IDATE", true, DATE_FORMATS);
+        }
+    }
+
+    // Rule 7 for invoices. Some layouts do not always show the invoice date or the due date. Thus both are optional.
+    private static void checkInvoiceDates(Checker c) {
+        JsonObject invoice = c.d().json == null ? null : c.d().json.getAsJsonObject("invoice");
+        if (invoice == null) {
+            return;
+        }
+        LocalDate issued = null;
+        LocalDate due = null;
+        if (invoice.has("invoice_date")) {
+            issued = parseDate(c, "invoice.invoice_date", invoice.get("invoice_date").getAsString(), DATE_FORMATS);
+        }
+        if (invoice.has("invoice_due_date")) {
+            due = parseDate(c, "invoice.invoice_due_date", invoice.get("invoice_due_date").getAsString(),
+                    DATE_FORMATS);
+        }
+        if (issued != null && due != null && due.isBefore(issued)) {
+            c.add(Rule.DATES, "the due date '" + invoice.get("invoice_due_date").getAsString()
+                    + "' is before the invoice date '" + invoice.get("invoice_date").getAsString() + "'");
+        }
+    }
+
+    /**
+     * Dates in the XML: each group of words with the tag on one line is one date. Groups on two lines are two dates
+     * that do not parse, which is the expected result when a date wraps (PAY-1).
+     */
+    private static void checkTaggedDates(Checker c, String tag, boolean required, List<DateTimeFormatter> formats) {
+        List<String> dates = new ArrayList<>();
+        Zone previous = null;
+        for (Zone z : c.d().zones) {
+            if (z.isWord() && z.tag().equals(tag)) {
+                if (previous != null && previous.row() == z.row()) {
+                    dates.set(dates.size() - 1, dates.getLast() + " " + z.contents());
+                } else {
+                    dates.add(z.contents());
+                }
+                previous = z;
+            } else {
+                previous = null;
+            }
+        }
+        if (required && dates.isEmpty()) {
+            c.add(Rule.DATES, "no date with the tag " + tag);
+        }
+        for (String date : dates) {
+            parseDate(c, "tag " + tag, date, formats);
+        }
+    }
+
+    /** Parses a date with the first format that fits, or adds a violation and returns null. */
+    private static LocalDate parseDate(Checker c, String field, String text, List<DateTimeFormatter> formats) {
+        for (DateTimeFormatter f : formats) {
+            try {
+                return LocalDate.parse(text.trim(), f);
+            } catch (DateTimeParseException e) {
+                // try the next format
+            }
+        }
+        c.add(Rule.DATES, field + " '" + text + "' does not parse");
+        return null;
+    }
+
+    // Rule 8 (ANN-6). An image zone with digits is a barcode: Amazon writes barcode:<digits>, Nature&Decouvertes
+    // writes the digits only.
+    private static void checkBarcodes(Checker c, BufferedImage image) {
+        for (Zone z : c.d().zones) {
+            Matcher m = BARCODE_CONTENTS.matcher(z.contents());
+            if (z.isWord() || !m.matches()) {
+                continue;
+            }
+            int margin = 20;
+            int x = Math.max(0, z.col() - margin);
+            int y = Math.max(0, z.row() - margin);
+            BufferedImage crop = image.getSubimage(x, y, Math.min(image.getWidth(), z.right() + margin) - x,
+                    Math.min(image.getHeight(), z.bottom() + margin) - y);
+            Map<DecodeHintType, Object> hints = new EnumMap<>(DecodeHintType.class);
+            hints.put(DecodeHintType.POSSIBLE_FORMATS, List.of(BarcodeFormat.EAN_13));
+            hints.put(DecodeHintType.TRY_HARDER, Boolean.TRUE);
+            try {
+                String read = new MultiFormatReader().decode(new BinaryBitmap(new HybridBinarizer(
+                        new BufferedImageLuminanceSource(crop))), hints).getText();
+                if (!read.equals(m.group(1))) {
+                    c.add(Rule.BARCODE, "the annotation is " + m.group(1) + ", the barcode is " + read);
+                }
+            } catch (NotFoundException e) {
+                c.add(Rule.BARCODE, "ZXing finds no barcode in the zone of " + z.contents());
+            }
+        }
+    }
+
+    /** The result of a validation, and its text report. */
+    static final class Report {
+        private final Path dir;
+        private final Map<String, Integer> docsByType = new TreeMap<>();
+        private final Map<String, Set<String>> layoutsByType = new TreeMap<>();
+        private final List<Violation> violations = new ArrayList<>();
+        // tag -> type -> words; tag -> layouts
+        private final Map<String, Map<String, Integer>> tagWords = new TreeMap<>();
+        private final Map<String, Set<String>> tagLayouts = new HashMap<>();
+
+        private Report(Path dir) {
+            this.dir = dir;
+        }
+
+        private void add(Doc d, List<Violation> found) {
+            docsByType.merge(d.type, 1, Integer::sum);
+            layoutsByType.computeIfAbsent(d.type, t -> new TreeSet<>()).add(d.layout);
+            violations.addAll(found);
+            for (Zone z : d.zones) {
+                if (z.isWord()) {
+                    tagWords.computeIfAbsent(z.tag(), t -> new TreeMap<>()).merge(d.type, 1, Integer::sum);
+                    tagLayouts.computeIfAbsent(z.tag(), t -> new TreeSet<>()).add(d.layout);
+                }
+            }
+        }
+
+        int documents() {
+            return docsByType.values().stream().mapToInt(Integer::intValue).sum();
+        }
+
+        List<Violation> enforcedViolations() {
+            return violations.stream().filter(Violation::enforced).toList();
+        }
+
+        List<Violation> violations(Rule rule, String type) {
+            return violations.stream().filter(v -> v.rule() == rule && v.type().equals(type)).toList();
+        }
+
+        String text() {
+            StringBuilder b = new StringBuilder();
+            b.append("TEST-1 output validation of ").append(dir).append(": ").append(documents())
+                    .append(" documents\n");
+            docsByType.forEach((type, n) -> b.append(String.format(Locale.ROOT, "  %-8s %3d  %s%n", type, n,
+                    String.join(", ", layoutsByType.get(type)))));
+            b.append(String.format(Locale.ROOT, "%n%-5s %-8s %-28s %10s %9s  %s%n", "Rule", "Type", "Status",
+                    "Violations", "Documents", "Rule title"));
+            List<String> notices = new ArrayList<>();
+            for (Rule rule : Rule.values()) {
+                for (String type : docsByType.keySet()) {
+                    List<Violation> found = violations(rule, type);
+                    String status = rule.status(type);
+                    long docs = found.stream().map(Violation::stem).distinct().count();
+                    b.append(String.format(Locale.ROOT, "%-5s %-8s %-28s %10d %5d/%-3d  %s%n", rule.id, type,
+                            status.equals(ENFORCED) ? ENFORCED : "known bug " + status, found.size(), docs,
+                            docsByType.get(type), rule.title));
+                    if (!status.equals(ENFORCED) && found.isEmpty()) {
+                        notices.add("Rule " + rule.id + " for " + type + "s is a known bug (" + status
+                                + ") but has no violations here. A small batch can miss a bug. If " + status
+                                + " is fixed, set the status to enforced.");
+                    }
+                }
+            }
+            b.append("\nKnown bugs, first 3 violations of each rule and type:\n");
+            for (Rule rule : Rule.values()) {
+                for (String type : docsByType.keySet()) {
+                    if (!rule.status(type).equals(ENFORCED)) {
+                        violations(rule, type).stream().limit(3).forEach(v -> b.append("  ")
+                                .append(rule.status(type)).append(", ").append(v).append('\n'));
+                    }
+                }
+            }
+            List<Violation> enforced = enforcedViolations();
+            b.append("\nViolations of enforced rules: ").append(enforced.size()).append('\n');
+            enforced.forEach(v -> b.append("  ").append(v).append('\n'));
+            b.append("\nNotices:").append(notices.isEmpty() ? " none\n" : "\n");
+            notices.forEach(n -> b.append("  ").append(n).append('\n'));
+            b.append("\nTag inventory for ANN-3 (rule 6): tag, words by type, layouts\n");
+            tagWords.forEach((tag, byType) -> b.append(String.format(Locale.ROOT, "  %-28s %-38s %s%n",
+                    tag.replace("\n", "\\n"), byType, String.join(", ", tagLayouts.get(tag)))));
+            return b.toString();
+        }
+    }
+}
