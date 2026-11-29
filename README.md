@@ -39,9 +39,13 @@ Or download using `gdown` then unzip into the required path.
 ```shell
 pip install gdown  # inside a python virtual or conda environment
 gdown 1swPUBaaiJ6Yvy8ygjR48ZDW1aKhTIljD
+# Check the download. On macOS, use "shasum -a 256 -c" instead of "sha256sum -c".
+echo "3dc90470fba58aa2365f48a3264019536c2011ad005983cd7b6c8e8510ff28f4  common.zip" | sha256sum -c
 unzip common.zip -x "__MACOSX/*" -d src/main/resources/
 rm common.zip
 ```
+
+The file has 60,455,176 bytes. If the check fails, the download is not complete or the file on Google Drive changed.
 
 ### Docker (Recommended)
 

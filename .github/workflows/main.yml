@@ -36,8 +36,12 @@ jobs:
         run: pip install gdown
 
       - name: Download resources with gdown
+        env:
+          COMMON_ZIP_SHA256: 3dc90470fba58aa2365f48a3264019536c2011ad005983cd7b6c8e8510ff28f4
         run: |
           gdown 1swPUBaaiJ6Yvy8ygjR48ZDW1aKhTIljD -O common.zip
+          echo "$COMMON_ZIP_SHA256  common.zip" | sha256sum --check --strict \
+            || { echo "::error::common.zip does not have the expected SHA-256. The download changed or is not complete."; exit 1; }
           unzip common.zip -x "__MACOSX/*" -d src/main/resources/
           rm common.zip
 
