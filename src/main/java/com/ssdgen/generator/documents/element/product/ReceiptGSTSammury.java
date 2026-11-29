@@ -32,7 +32,7 @@ public class ReceiptGSTSammury extends ElementBox {
     private Color bodyBackgroundColor;
     private final VerticalContainer container;
     private final ProductReceiptContainer productContainer;
-    private static final Random rnd = new Random();
+    private final Random rnd;
     private String[] chosenFormatHeaders;
 
     private static final List<String[]> tableFormat = new ArrayList<>();
@@ -58,12 +58,13 @@ public class ReceiptGSTSammury extends ElementBox {
     }
 
     public ReceiptGSTSammury(float posX, float posY, ProductReceiptContainer productContainer, PDFont font,
-            PDFont fontB, float fontSize) throws Exception {
+            PDFont fontB, float fontSize, Random rnd) throws Exception {
         container = new VerticalContainer(posX, posY, 0);
         this.productContainer = productContainer;
         this.font = font;
         this.fontB = fontB;
         this.fontSize = fontSize;
+        this.rnd = rnd;
         this.init();
     }
 

@@ -34,7 +34,7 @@ public class ProductBoxSSD extends ElementBox {
     private final VerticalContainer container;
     private final ProductContainer productContainer;
     private String[] chosenFormatForEval;
-    private static final Random rnd = new Random();
+    private final Random rnd;
 
     private static final List<String[]> tableFormat = new ArrayList<>();
     static {
@@ -57,12 +57,13 @@ public class ProductBoxSSD extends ElementBox {
     }
 
     public ProductBoxSSD(float posX, float posY, ProductContainer productContainer, PDFont font, PDFont fontB,
-            float fontSize) throws Exception {
+            float fontSize, Random rnd) throws Exception {
         container = new VerticalContainer(posX, posY, 0);
         this.productContainer = productContainer;
         this.font = font;
         this.fontB = fontB;
         this.fontSize = fontSize;
+        this.rnd = rnd;
         this.init();
     }
 

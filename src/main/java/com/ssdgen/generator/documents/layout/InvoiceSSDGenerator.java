@@ -25,14 +25,15 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.text.SimpleDateFormat;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
 public class InvoiceSSDGenerator {
 
-    private static final String DATE_FORMAT = "mm/dd/yyyy hh:mm";
+    private static final String DATE_FORMAT = "MM/dd/yyyy HH:mm";
+    private static final DateTimeFormatter HEADER_DATE = DateTimeFormatter.ofPattern(DATE_FORMAT, Locale.ROOT);
 
     private static class InvoiceGeneratorHolder {
         private final static InvoiceSSDGenerator instance = new InvoiceSSDGenerator();
@@ -47,6 +48,7 @@ public class InvoiceSSDGenerator {
 
     public void generateInvoice(InvoiceSSDLayout layout, InvoiceModel model, Path pdf, Path xml, Path img, Path json, Path xmlForEvaluation) throws Exception {
 
+        GenerationContext ctx = model.getContext();
         OutputStream xmlos = Files.newOutputStream(xml);
         XMLStreamWriter xmlout = XMLOutputFactory.newInstance().createXMLStreamWriter(new OutputStreamWriter(xmlos, StandardCharsets.UTF_8));
         xmlout.writeStartDocument();
@@ -55,7 +57,7 @@ public class InvoiceSSDGenerator {
         xmlout.writeAttribute("GEDI_date", "07/29/2013");
         xmlout.writeStartElement("USER");
         xmlout.writeAttribute("name", "ssdgenGenerator");
-        xmlout.writeAttribute("date", new SimpleDateFormat(DATE_FORMAT).format(new Date()));
+        xmlout.writeAttribute("date", HEADER_DATE.format(ctx.getNow()));
         xmlout.writeAttribute("dateFormat", DATE_FORMAT);
         xmlout.writeEndElement();
         xmlout.writeStartElement("DL_DOCUMENT");
@@ -72,7 +74,7 @@ public class InvoiceSSDGenerator {
         xmloutEval.writeAttribute("GEDI_date", "07/29/2013");
         xmloutEval.writeStartElement("USER");
         xmloutEval.writeAttribute("name", "ssdgenGenerator");
-        xmloutEval.writeAttribute("date", new SimpleDateFormat(DATE_FORMAT).format(new Date()));
+        xmloutEval.writeAttribute("date", HEADER_DATE.format(ctx.getNow()));
         xmloutEval.writeAttribute("dateFormat", DATE_FORMAT);
         xmloutEval.writeEndElement();
         xmloutEval.writeStartElement("DL_DOCUMENT");
@@ -81,7 +83,7 @@ public class InvoiceSSDGenerator {
         xmloutEval.writeAttribute("docTag", "xml");
 
         PDDocument document = new PDDocument();
-        layout.builtSSD(model, document, xmlout,xmloutEval);
+        ctx.runLayout(() -> layout.builtSSD(model, document, xmlout, xmloutEval));
         document.save(pdf.toFile());
 
         //Export as img

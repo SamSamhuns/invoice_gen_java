@@ -31,14 +31,15 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.text.SimpleDateFormat;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
 public class InvoiceGenerator {
 
-    private static final String DATE_FORMAT = "mm/dd/yyyy hh:mm";
+    private static final String DATE_FORMAT = "MM/dd/yyyy HH:mm";
+    private static final DateTimeFormatter HEADER_DATE = DateTimeFormatter.ofPattern(DATE_FORMAT, Locale.ROOT);
 
     private static class InvoiceGeneratorHolder {
         private final static InvoiceGenerator instance = new InvoiceGenerator();
@@ -54,6 +55,7 @@ public class InvoiceGenerator {
     public void generateInvoice(InvoiceLayout layout, InvoiceModel model, Path pdf, Path xml, Path img, Path json)
             throws Exception {
 
+        GenerationContext ctx = model.getContext();
         OutputStream xmlos = Files.newOutputStream(xml);
         XMLStreamWriter xmlOut = XMLOutputFactory.newInstance()
                 .createXMLStreamWriter(new OutputStreamWriter(xmlos, StandardCharsets.UTF_8));
@@ -63,7 +65,7 @@ public class InvoiceGenerator {
         xmlOut.writeAttribute("GEDI_date", "07/29/2013");
         xmlOut.writeStartElement("USER");
         xmlOut.writeAttribute("name", "ssdgenGenerator");
-        xmlOut.writeAttribute("date", new SimpleDateFormat(DATE_FORMAT).format(new Date()));
+        xmlOut.writeAttribute("date", HEADER_DATE.format(ctx.getNow()));
         xmlOut.writeAttribute("dateFormat", DATE_FORMAT);
         xmlOut.writeEndElement();
         xmlOut.writeStartElement("DL_DOCUMENT");
@@ -77,7 +79,7 @@ public class InvoiceGenerator {
         InvoiceAnnotModel annot = new InvoiceAnnotModel(areInitFieldsNull);
 
         // Build invoice layout and populate pdf
-        layout.buildInvoice(model, document, xmlOut, annot);
+        ctx.runLayout(() -> layout.buildInvoice(model, document, xmlOut, annot));
 
         // Export as PDF
         document.save(pdf.toFile());

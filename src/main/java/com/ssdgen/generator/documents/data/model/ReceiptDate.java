@@ -3,11 +3,12 @@ package com.ssdgen.generator.documents.data.model;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.generator.ModelGenerator;
 
-import java.text.SimpleDateFormat;
-import java.util.Calendar;
-import java.util.Date;
+import java.time.Instant;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -70,9 +71,8 @@ public class ReceiptDate {
     public static class Generator implements ModelGenerator<ReceiptDate> {
 
         private static final long from = 252493200;
-        private static final long to = System.currentTimeMillis() / 1000;
-        private static final Map<SimpleDateFormat, String> formatsDate = new LinkedHashMap<>();
-        private static final Map<SimpleDateFormat, String> formatsTime = new LinkedHashMap<>();
+        private static final Map<DateTimeFormatter, String> formatsDate = new LinkedHashMap<>();
+        private static final Map<DateTimeFormatter, String> formatsTime = new LinkedHashMap<>();
         private static final Map<String, String> labels = new LinkedHashMap<>();
         private static final Map<String, String> labelsOrder = new LinkedHashMap<>();
         private static final Map<String, String> labelsShipping = new LinkedHashMap<>();
@@ -80,19 +80,19 @@ public class ReceiptDate {
         private static final Map<String, String> labelsTime = new LinkedHashMap<>();
         private static final Map<String, String> labelsPrintedDate = new LinkedHashMap<>();
         static {
-            formatsDate.put(new SimpleDateFormat("dd/MM/YY"), "fr");
-            formatsDate.put(new SimpleDateFormat("d MMM YYYY "), "fr");
+            formatsDate.put(DateTimeFormatter.ofPattern("dd/MM/yy", Locale.FRENCH), "fr");
+            formatsDate.put(DateTimeFormatter.ofPattern("d MMM yyyy ", Locale.FRENCH), "fr");
 
-            formatsDate.put(new SimpleDateFormat("MMM d, YYYY "), "en");
-            formatsDate.put(new SimpleDateFormat("YYYY-MM-dd"), "en");
-            formatsDate.put(new SimpleDateFormat("d MMM, YYYY "), "en");
+            formatsDate.put(DateTimeFormatter.ofPattern("MMM d, yyyy ", Locale.ENGLISH), "en");
+            formatsDate.put(DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.ENGLISH), "en");
+            formatsDate.put(DateTimeFormatter.ofPattern("d MMM, yyyy ", Locale.ENGLISH), "en");
         }
         static {
-            formatsTime.put(new SimpleDateFormat("HH:mm:ss"), "fr");
-            formatsTime.put(new SimpleDateFormat("HH:mm"), "fr");
+            formatsTime.put(DateTimeFormatter.ofPattern("HH:mm:ss", Locale.FRENCH), "fr");
+            formatsTime.put(DateTimeFormatter.ofPattern("HH:mm", Locale.FRENCH), "fr");
 
-            formatsTime.put(new SimpleDateFormat("hh:mm:ss aa"), "en");
-            formatsTime.put(new SimpleDateFormat("HH:mm:ss "), "en");
+            formatsTime.put(DateTimeFormatter.ofPattern("hh:mm:ss a", Locale.ENGLISH), "en");
+            formatsTime.put(DateTimeFormatter.ofPattern("HH:mm:ss ", Locale.ENGLISH), "en");
         }
         static {
             labels.put("Date de la facture", "fr");
@@ -135,14 +135,14 @@ public class ReceiptDate {
 
         @Override
         public ReceiptDate generate(GenerationContext ctx) {
-            long date = (ctx.getRandom().nextInt((int) (to - from)) + from) * 1000;
-            ctx.setDate(date);
-            List<SimpleDateFormat> localizedFormats = formatsDate.entrySet().stream()
+            long seconds = ctx.getRandom().nextInt((int) (ctx.getNow().toEpochSecond() - from)) + from;
+            ctx.setDate(seconds * 1000);
+            List<DateTimeFormatter> localizedFormats = formatsDate.entrySet().stream()
                     .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
                     .collect(Collectors.toList());
             int idxF = ctx.getRandom().nextInt(localizedFormats.size());
 
-            List<SimpleDateFormat> localizedFormatsTime = formatsTime.entrySet().stream()
+            List<DateTimeFormatter> localizedFormatsTime = formatsTime.entrySet().stream()
                     .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
                     .collect(Collectors.toList());
             int idxT = ctx.getRandom().nextInt(localizedFormatsTime.size());
@@ -172,11 +172,7 @@ public class ReceiptDate {
             int idxLP = ctx.getRandom().nextInt(localizedLabelsPayment.size());
             int idxLT = ctx.getRandom().nextInt(localizedLabelsTime.size());
             int idxLPR = ctx.getRandom().nextInt(localizedLabelPrintedDate.size());
-            Calendar calendar = Calendar.getInstance();
-            calendar.setTimeInMillis(date);
-            Date invoiceDate = calendar.getTime();
-
-            calendar.add(Calendar.DAY_OF_WEEK, -4);
+            ZonedDateTime invoiceDate = Instant.ofEpochSecond(seconds).atZone(ctx.getNow().getZone());
             return new ReceiptDate(localizedLabels.get(idxL), localizedLabelsTime.get(idxLT),
                     localizedLabelPrintedDate.get(idxLPR), localizedFormats.get(idxF).format(invoiceDate),
                     localizedFormatsTime.get(idxT).format(invoiceDate));

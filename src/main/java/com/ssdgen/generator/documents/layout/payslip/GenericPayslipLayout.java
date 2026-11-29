@@ -30,7 +30,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Random;
 import java.util.stream.Collectors;
 
 @ApplicationScoped
@@ -291,7 +290,7 @@ public class GenericPayslipLayout implements SSDLayout {
         this.ciDAvailable = -1;
         // table Third part
         thirdPart =  new TableRowBox(configRow1v1,0,0);
-        SalaryBox salaryTable = new SalaryBox(0, 0, this.model .getSalaryTable(),fonts[2], fonts[1], fontSize);
+        SalaryBox salaryTable = new SalaryBox(0, 0, this.model .getSalaryTable(),fonts[2], fonts[1], fontSize, model.getRandom());
         CompanyInfoBoxPayslip employeeInfotry = new CompanyInfoBoxPayslip(companyInfoBox.concatContainersVertically
                 (new ElementBox[]{emptyBox, emptyBox, salaryTable }));
 
@@ -389,7 +388,7 @@ public class GenericPayslipLayout implements SSDLayout {
             headerLabels.put("Bulletin de salaire", "fr");
         }
         List<String> localizedHeaderLabel = headerLabels.entrySet().stream().filter(entry -> entry.getValue().equals(lang)).map(Map.Entry::getKey).collect(Collectors.toList());
-        int idxvL = new Random().nextInt(localizedHeaderLabel.size());
+        int idxvL = model.getRandom().nextInt(localizedHeaderLabel.size());
         return HelperRegex.generate(localizedHeaderLabel.get(idxvL), model.getRandom());
     }
 
@@ -399,7 +398,7 @@ public class GenericPayslipLayout implements SSDLayout {
         {
             list.add(i);
         }
-        java.util.Collections.shuffle(list);
+        java.util.Collections.shuffle(list, model.getRandom());
         return list.stream().mapToInt(i->i).toArray();
     }
  }

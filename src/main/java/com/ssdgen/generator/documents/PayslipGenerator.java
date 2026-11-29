@@ -16,11 +16,12 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.text.SimpleDateFormat;
-import java.util.Date;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 
 public class PayslipGenerator {
-    private static final String DATE_FORMAT = "mm/dd/yyyy hh:mm";
+    private static final String DATE_FORMAT = "MM/dd/yyyy HH:mm";
+    private static final DateTimeFormatter HEADER_DATE = DateTimeFormatter.ofPattern(DATE_FORMAT, Locale.ROOT);
 
     private static class PayslipGeneratorHolder {
         private final static PayslipGenerator instance = new PayslipGenerator();
@@ -36,6 +37,7 @@ public class PayslipGenerator {
     public void generatePayslip(com.ssdgen.generator.documents.layout.payslip.GenericPayslipLayout layout,
             PayslipModel model, Path pdf, Path xml, Path img, Path xmlForEvaluation) throws Exception {
 
+        GenerationContext ctx = model.getContext();
         Boolean modeEval = true;
         if (xmlForEvaluation == null)
             modeEval = false;
@@ -48,7 +50,7 @@ public class PayslipGenerator {
         xmlout.writeAttribute("GEDI_date", "07/29/2013");
         xmlout.writeStartElement("USER");
         xmlout.writeAttribute("name", "ssdgenGenerator");
-        xmlout.writeAttribute("date", new SimpleDateFormat(DATE_FORMAT).format(new Date()));
+        xmlout.writeAttribute("date", HEADER_DATE.format(ctx.getNow()));
         xmlout.writeAttribute("dateFormat", DATE_FORMAT);
         xmlout.writeEndElement();
         xmlout.writeStartElement("DL_DOCUMENT");
@@ -69,7 +71,7 @@ public class PayslipGenerator {
             xmloutEval.writeAttribute("GEDI_date", "07/29/2013");
             xmloutEval.writeStartElement("USER");
             xmloutEval.writeAttribute("name", "ssdgenGenerator");
-            xmloutEval.writeAttribute("date", new SimpleDateFormat(DATE_FORMAT).format(new Date()));
+            xmloutEval.writeAttribute("date", HEADER_DATE.format(ctx.getNow()));
             xmloutEval.writeAttribute("dateFormat", DATE_FORMAT);
             xmloutEval.writeEndElement();
             xmloutEval.writeStartElement("DL_DOCUMENT");
@@ -79,7 +81,8 @@ public class PayslipGenerator {
         }
 
         PDDocument document = new PDDocument();
-        layout.builtSSD(model, document, xmlout, xmloutEval);
+        XMLStreamWriter evalWriter = xmloutEval;
+        ctx.runLayout(() -> layout.builtSSD(model, document, xmlout, evalWriter));
         document.save(pdf.toFile());
 
         // Export as img

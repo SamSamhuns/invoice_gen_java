@@ -3,11 +3,12 @@ package com.ssdgen.generator.documents.data.model;
 import com.ssdgen.generator.documents.data.generator.ModelGenerator;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
 
-import java.text.SimpleDateFormat;
-import java.util.Calendar;
-import java.util.Date;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -140,23 +141,22 @@ public class InvoiceDate {
     public static class Generator implements ModelGenerator<InvoiceDate> {
 
         private static final long from = 942493200; // from Nov 13, 1999
-        private static final long to = System.currentTimeMillis() / 1000;
-        private static final Map<SimpleDateFormat, String> dataFormats = new LinkedHashMap<>();
+        private static final Map<DateTimeFormatter, String> dataFormats = new LinkedHashMap<>();
         private static final Map<String, String> labelsInvoice = new LinkedHashMap<>();
         private static final Map<String, String> labelsOrder = new LinkedHashMap<>();
         private static final Map<String, String> labelsShipping = new LinkedHashMap<>();
         private static final Map<String, String> labelsPayment = new LinkedHashMap<>();
         private static final Map<String, String> labelsPaymentDue = new LinkedHashMap<>();
         static {
-            dataFormats.put(new SimpleDateFormat("MMM d, YYYY"), "en");
-            dataFormats.put(new SimpleDateFormat("d MMM, YYYY"), "en");
-            dataFormats.put(new SimpleDateFormat("dd/MM/YY"), "en");
-            dataFormats.put(new SimpleDateFormat("yyyy-MM-dd"), "en");
-            dataFormats.put(new SimpleDateFormat("YYYY, MMM d"), "en");
-            dataFormats.put(new SimpleDateFormat("YYYY, d MMM"), "en");
+            dataFormats.put(DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ENGLISH), "en");
+            dataFormats.put(DateTimeFormatter.ofPattern("d MMM, yyyy", Locale.ENGLISH), "en");
+            dataFormats.put(DateTimeFormatter.ofPattern("dd/MM/yy", Locale.ENGLISH), "en");
+            dataFormats.put(DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.ENGLISH), "en");
+            dataFormats.put(DateTimeFormatter.ofPattern("yyyy, MMM d", Locale.ENGLISH), "en");
+            dataFormats.put(DateTimeFormatter.ofPattern("yyyy, d MMM", Locale.ENGLISH), "en");
 
-            // dataFormats.put(new SimpleDateFormat("dd/MM/YY"), "fr");
-            dataFormats.put(new SimpleDateFormat("d MMM YYYY"), "fr");
+            // dataFormats.put(DateTimeFormatter.ofPattern("dd/MM/yy", Locale.FRENCH), "fr");
+            dataFormats.put(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.FRENCH), "fr");
         }
         static {
             labelsInvoice.put("Du", "fr");
@@ -207,9 +207,9 @@ public class InvoiceDate {
 
         @Override
         public InvoiceDate generate(GenerationContext ctx) {
-            long date = (ctx.getRandom().nextInt((int) (to - from)) + from) * 1000;
-            ctx.setDate(date);
-            List<SimpleDateFormat> filteredFormats = dataFormats.entrySet().stream()
+            long seconds = ctx.getRandom().nextInt((int) (ctx.getNow().toEpochSecond() - from)) + from;
+            ctx.setDate(seconds * 1000);
+            List<DateTimeFormatter> filteredFormats = dataFormats.entrySet().stream()
                     .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
                     .collect(Collectors.toList());
 
@@ -229,19 +229,14 @@ public class InvoiceDate {
                     .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
                     .collect(Collectors.toList());
 
-            Calendar calendar = Calendar.getInstance();
-            calendar.setTimeInMillis(date);
-
-            Date invoiceDate = calendar.getTime();
-            Date shippingDate = calendar.getTime();
+            LocalDate invoiceDate = Instant.ofEpochSecond(seconds).atZone(ctx.getNow().getZone()).toLocalDate();
+            LocalDate shippingDate = invoiceDate;
 
             int addedDays = 2 + ctx.getRandom().nextInt(30);
-            calendar.add(Calendar.DAY_OF_WEEK, addedDays);
-            Date paymentDueDate = calendar.getTime();
+            LocalDate paymentDueDate = invoiceDate.plusDays(addedDays);
 
-            calendar.add(Calendar.DAY_OF_WEEK, -(addedDays + 2 + ctx.getRandom().nextInt(30)));
-            Date orderDate = calendar.getTime();
-            Date paymentDate = calendar.getTime();
+            LocalDate orderDate = paymentDueDate.minusDays(addedDays + 2 + ctx.getRandom().nextInt(30));
+            LocalDate paymentDate = orderDate;
             return new InvoiceDate(
                     filteredLabels.get(ctx.getRandom().nextInt(filteredLabels.size())),
                     filteredFormats.get(ctx.getRandom().nextInt(filteredFormats.size())).format(invoiceDate),

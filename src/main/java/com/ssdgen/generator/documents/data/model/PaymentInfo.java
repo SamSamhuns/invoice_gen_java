@@ -2,7 +2,6 @@ package com.ssdgen.generator.documents.data.model;
 
 import com.ssdgen.generator.documents.data.generator.ModelGenerator;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
-import com.ssdgen.generator.documents.data.helper.Helper;
 import com.ssdgen.generator.documents.data.helper.HelperRegex;
 import com.ssdgen.generator.documents.data.helper.HelperCommon;
 import org.apache.commons.csv.CSVFormat;
@@ -433,9 +432,10 @@ public class PaymentInfo {
             labelsSwiftCode.put("Swift Number", "en");
         }
         static {
-            valuesSwiftCode.put("[A-Z]{8,12}", "FR");
+            // A SWIFT code (BIC) has 8 or 11 characters: bank, country, location and an optional branch
+            valuesSwiftCode.put("[A-Z]{4}FR[A-Z0-9]{2}([A-Z0-9]{3})?", "FR");
 
-            valuesSwiftCode.put("[A-Z]{8,13}", "AE_en");
+            valuesSwiftCode.put("[A-Z]{4}AE[A-Z0-9]{2}([A-Z0-9]{3})?", "AE_en");
         }
         static {
             labelsAccountCurrency.put("Devise", "fr");
@@ -466,9 +466,8 @@ public class PaymentInfo {
                     Company bankCompany = new Company();
                     bankCompany.setName(record.get("name"));
                     bankCompany.setIndustry("banking");
-                    bankCompany.setAddress(
-                            new Address(address, "", "", HelperRegex.generate("[0-9]{5}", Helper.getRandom()),
-                                    address, bankCountry));
+                    // The generator uses only the name and the first address line of a bank
+                    bankCompany.setAddress(new Address(address, "", "", "", address, bankCountry));
                     banks.add(bankCompany);
                 }
                 byLanguage.put(bankFile.get(2), HelperCommon.requireRows(banks, banksFile));

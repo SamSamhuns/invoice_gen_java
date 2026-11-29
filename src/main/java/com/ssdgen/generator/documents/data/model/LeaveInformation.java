@@ -13,23 +13,25 @@ import java.util.logging.Logger;
 public class LeaveInformation {
 
     private static final Logger LOGGER = Logger.getLogger(LeaveInformation.class.getName());
-    private final Random random = new Random();
+    private final Random random;
     private double amount;
     private Date date;
     private int[] cpNMinus1;
     private int[] cpN;
 
-    public LeaveInformation(double amount, Date date) {
+    public LeaveInformation(double amount, Date date, Random random) {
 
         this.amount = amount;
         this.date = date;
+        this.random = random;
     }
 
-    public LeaveInformation(double amount, Date date, int[] cpNMinus1, int[] cpN) {
+    public LeaveInformation(double amount, Date date, int[] cpNMinus1, int[] cpN, Random random) {
         this.amount = amount;
         this.date = date;
         this.cpNMinus1 = cpNMinus1;
         this.cpN = cpN;
+        this.random = random;
     }
 
     public String getMntLabel() {
@@ -94,8 +96,8 @@ public class LeaveInformation {
 
         @Override
         public LeaveInformation generate(GenerationContext ctx) {
-            Random rand = new Random();
-            Date date1 = new Date();
+            Random rand = ctx.getRandom();
+            Date date1 = Date.from(ctx.getNow().toInstant());
             double mnt = rand.nextDouble();
             int[] maxes = { 34, 30, 20 };
             int max = maxes[rand.nextInt(maxes.length - 1)];
@@ -108,7 +110,7 @@ public class LeaveInformation {
                 pris[1] = rand.nextInt(acq[1]);
             int[] cpNN = { acq[0], pris[0], acq[0] - pris[0] }; // + min
             int[] cpN = { acq[1], pris[1], acq[1] - pris[1] }; // + min
-            return new LeaveInformation(mnt, date1, cpNN, cpN);
+            return new LeaveInformation(mnt, date1, cpNN, cpN, rand);
         }
     }
 }

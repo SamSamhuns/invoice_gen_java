@@ -212,9 +212,9 @@ Under `src/main/java/com/ssdgen/generator`
       ├── documents
       │   ├── InvoiceGenerator.java      # Invoice SSD entry point, build invoice layout, save XML, save JSON, save image
       │   ├── common
-      │   │   └── VerifCharEncoding.java (For verifying ANSI Encoding & remove non ANSI chars)
+      │   │   └── VerifCharEncoding.java (Removes the chars that WinAnsi encoding or the font cannot show)
       │   ├── data (Data classes to populate the layouts)
-      │   │   ├── generator              # Master generation controls i.e. Country, Language, Locale, and Currency
+      │   │   ├── generator              # Context of each document: Country, Language, Locale, Currency, seeded Random, time, XML zone ids
       │   │   ├── helper                 # Utility classes
       │   │   └── model                  # Contains data classes for populating layouts
       │   │       ├── Address.java               # Stores address line1, line2, line3, zip, city & country
@@ -227,7 +227,7 @@ Under `src/main/java/com/ssdgen/generator`
       │   │       ├── InvoiceModel.java          # High-level container for invoices
       │   │       ├── InvoiceNumber.java         # Invoice number, Order number & Client number along with heads
       │   │       ├── Logo.java                  # Stores logo for each Company in the resources
-      │   │       ├── Model.java                 # Stores language, locale, payment info, company, configMaps, client, product container
+      │   │       ├── Model.java                 # Stores the generation context, language, locale, payment info, company, client, product container
       │   │       ├── PaymentInfo.java           # Payment term, type, bank details, account name, and number
       │   │       ├── Product.java               # Stores one Product item Quantity, Code, Price, Discount, Tax
       │   │       ├── ProductContainer.java      # Stores Table header labels: vat, disc & total labels

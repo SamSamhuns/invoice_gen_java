@@ -6,7 +6,6 @@ import com.ssdgen.generator.documents.data.helper.HelperCommon;
 import com.ssdgen.generator.documents.data.helper.HelperRegex;
 
 import java.nio.charset.StandardCharsets;
-import java.util.Random;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -176,8 +175,7 @@ public class IDNumbers {
             } else {
                 // French Specific System
                 String space = "";
-                Random random = new Random();
-                int random_space = random.nextInt(2);
+                int random_space = ctx.getRandom().nextInt(2);
                 if (random_space == 1) {
                     space = " ";
                 }

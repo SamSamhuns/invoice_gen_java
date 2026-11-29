@@ -3,11 +3,13 @@ package com.ssdgen.generator.documents.data.model;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.generator.ModelGenerator;
 
-import java.text.SimpleDateFormat;
-import java.util.Calendar;
-import java.util.Date;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.TemporalAdjusters;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -114,20 +116,19 @@ public class PayslipDate {
     public static class Generator implements ModelGenerator<PayslipDate> {
 
         private static final long from = 1483228800; // 252493200
-        private static final long to = System.currentTimeMillis() / 1000;
 
-        private static final SimpleDateFormat formatsPeriod = new SimpleDateFormat("MMM YYYY");
-        private static final Map<SimpleDateFormat, String> formatsDate = new LinkedHashMap<>();
+        private static final DateTimeFormatter formatsPeriod = DateTimeFormatter.ofPattern("MMM yyyy", Locale.ENGLISH);
+        private static final Map<DateTimeFormatter, String> formatsDate = new LinkedHashMap<>();
         private static final Map<String, String> labels = new LinkedHashMap<>();
         private static final Map<String, String> labelsStart = new LinkedHashMap<>();
         private static final Map<String, String> labelsEnd = new LinkedHashMap<>();
         private static final Map<String, String> labelsPayment = new LinkedHashMap<>();
         static {
-            formatsDate.put(new SimpleDateFormat("dd/MM/YY"), "fr");
-            formatsDate.put(new SimpleDateFormat("d MMM YYYY"), "fr");
+            formatsDate.put(DateTimeFormatter.ofPattern("dd/MM/yy", Locale.FRENCH), "fr");
+            formatsDate.put(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.FRENCH), "fr");
 
-            formatsDate.put(new SimpleDateFormat("MMM d, YYYY"), "en");
-            formatsDate.put(new SimpleDateFormat("d MMM, YYYY"), "en");
+            formatsDate.put(DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ENGLISH), "en");
+            formatsDate.put(DateTimeFormatter.ofPattern("d MMM, yyyy", Locale.ENGLISH), "en");
         }
         static {
             labels.put("Période", "fr");
@@ -155,9 +156,9 @@ public class PayslipDate {
 
         @Override
         public PayslipDate generate(GenerationContext ctx) {
-            long date = (ctx.getRandom().nextInt((int) (to - from)) + from) * 1000;
-            ctx.setDate(date);
-            List<SimpleDateFormat> localizedFormats = formatsDate.entrySet().stream()
+            long seconds = ctx.getRandom().nextInt((int) (ctx.getNow().toEpochSecond() - from)) + from;
+            ctx.setDate(seconds * 1000);
+            List<DateTimeFormatter> localizedFormats = formatsDate.entrySet().stream()
                     .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
                     .collect(Collectors.toList());
             int idxF = ctx.getRandom().nextInt(localizedFormats.size());
@@ -178,13 +179,9 @@ public class PayslipDate {
             int idxLS = ctx.getRandom().nextInt(localizedLabelsStart.size());
             int idxLP = ctx.getRandom().nextInt(localizedLabelsPayment.size());
 
-            Calendar calendar = Calendar.getInstance();
-            calendar.setTimeInMillis(date);
-            Date payslipDate = calendar.getTime();
-            calendar.set(Calendar.DAY_OF_MONTH, 1);
-            Date startDate = calendar.getTime();
-            calendar.set(Calendar.DATE, calendar.getActualMaximum(Calendar.DATE));
-            Date endDate = calendar.getTime();
+            LocalDate payslipDate = Instant.ofEpochSecond(seconds).atZone(ctx.getNow().getZone()).toLocalDate();
+            LocalDate startDate = payslipDate.withDayOfMonth(1);
+            LocalDate endDate = payslipDate.with(TemporalAdjusters.lastDayOfMonth());
 
             return new PayslipDate(localizedLabels.get(idxL), formatsPeriod.format(payslipDate),
                     localizedLabelsStart.get(idxLS), localizedFormats.get(idxF).format(startDate),

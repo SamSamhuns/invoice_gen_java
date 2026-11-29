@@ -215,8 +215,8 @@ public class InvoiceNumber {
                     valuesOrder.get(ctx.getRandom().nextInt(valuesOrder.size())), ctx.getRandom());
             String generatedClientFmt = HelperRegex.generate(
                     valuesClient.get(ctx.getRandom().nextInt(valuesClient.size())), ctx.getRandom());
-            String generatedBarcodeFmt = HelperRegex.generate(
-                    valuesBarcode.get(ctx.getRandom().nextInt(valuesBarcode.size())), ctx.getRandom());
+            String generatedBarcodeFmt = withEan13CheckDigit(HelperRegex.generate(
+                    valuesBarcode.get(ctx.getRandom().nextInt(valuesBarcode.size())), ctx.getRandom()));
 
             List<String> filteredLabelsInvoice = labelsInvoice.entrySet().stream()
                     .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
@@ -236,5 +236,18 @@ public class InvoiceNumber {
                     generatedClientFmt,
                     generatedBarcodeFmt);
         }
+    }
+
+    /**
+     * Adds the EAN-13 check digit to 12 digits. The barcode image, the printed digits and the annotations use the
+     * 13 digits.
+     */
+    public static String withEan13CheckDigit(String digits) {
+        int sum = 0;
+        for (int i = 0; i < digits.length(); i++) {
+            int digit = digits.charAt(i) - '0';
+            sum += (i % 2 == 0) ? digit : 3 * digit;
+        }
+        return digits + (10 - sum % 10) % 10;
     }
 }

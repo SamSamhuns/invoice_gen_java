@@ -19,14 +19,13 @@ import java.awt.Color;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 import java.util.logging.Logger;
-import java.text.DecimalFormat;
 
 public class SalaryBox extends ElementBox {
 
-    private static final DecimalFormat df = new DecimalFormat("0.00");
     private static final Logger LOGGER = Logger.getLogger(VerticalContainer.class.getName());
     private final PDFont font;
     private final PDFont fontB;
@@ -36,7 +35,7 @@ public class SalaryBox extends ElementBox {
     private final VerticalContainer container;
     private final SalaryCotisationTable salaryContainer;
     private String[] chosenFormatForEval;
-    private static final Random rnd = new Random();
+    private final Random rnd;
 
     private static final List<String[]> tableFormat = new ArrayList<>();
     static {
@@ -58,12 +57,13 @@ public class SalaryBox extends ElementBox {
     }
 
     public SalaryBox(float posX, float posY, SalaryCotisationTable salaryContainer, PDFont font, PDFont fontB,
-            float fontSize) throws Exception {
+            float fontSize, Random rnd) throws Exception {
         container = new VerticalContainer(posX, posY, 0);
         this.salaryContainer = salaryContainer;
         this.font = font;
         this.fontB = fontB;
         this.fontSize = fontSize;
+        this.rnd = rnd;
         this.init();
     }
 
@@ -84,35 +84,35 @@ public class SalaryBox extends ElementBox {
                 if (salaryLine.getBase() == 0)
                     salaryElement = "";
                 else {
-                    salaryElement = df.format(salaryLine.getBase());
+                    salaryElement = String.format(Locale.ROOT, "%.2f", salaryLine.getBase());
                 }
                 break;
             case "TxSalarial":
                 if (salaryLine.getSalaryRate() == 0)
                     salaryElement = "";
                 else {
-                    salaryElement = df.format(salaryLine.getSalaryRate());
+                    salaryElement = String.format(Locale.ROOT, "%.2f", salaryLine.getSalaryRate());
                 }
                 break;
             case "CtSalarial":
                 if (salaryLine.getEmployeeContributions() == 0)
                     salaryElement = "";
                 else {
-                    salaryElement = df.format(salaryLine.getEmployeeContributions());
+                    salaryElement = String.format(Locale.ROOT, "%.2f", salaryLine.getEmployeeContributions());
                 }
                 break;
             case "TxPatrnl":
                 if (salaryLine.getEmployerRate() == 0)
                     salaryElement = "";
                 else {
-                    salaryElement = df.format(salaryLine.getEmployerRate());
+                    salaryElement = String.format(Locale.ROOT, "%.2f", salaryLine.getEmployerRate());
                 }
                 break;
             case "CotPatrnl":
                 if (salaryLine.getEmployerContributions() == 0)
                     salaryElement = "";
                 else {
-                    salaryElement = df.format(salaryLine.getEmployerContributions());
+                    salaryElement = String.format(Locale.ROOT, "%.2f", salaryLine.getEmployerContributions());
                 }
                 break;
 

@@ -1,5 +1,6 @@
 package com.ssdgen.generator.documents.element.head;
 
+import com.ssdgen.generator.documents.common.VerifCharEncoding;
 import com.ssdgen.generator.documents.data.model.InvoiceAnnotModel;
 import com.ssdgen.generator.documents.data.model.InvoiceModel;
 import com.ssdgen.generator.documents.data.model.Company;
@@ -19,7 +20,6 @@ import org.apache.pdfbox.pdmodel.font.PDFont;
 import java.awt.Color;
 import javax.xml.stream.XMLStreamWriter;
 import java.util.Map;
-import java.util.Random;
 
 public class VendorInfoBox extends ElementBox {
 
@@ -36,7 +36,6 @@ public class VendorInfoBox extends ElementBox {
     private final Map<String, Boolean> proba;
 
     private VerticalContainer vContainer;
-    private final Random rnd = new Random();
 
     public void setBorderThickness(float thick) {
         vContainer.setBorderThickness(thick);
@@ -69,7 +68,7 @@ public class VendorInfoBox extends ElementBox {
     }
 
     private void init() throws Exception {
-        PDFont fontNB = rnd.nextBoolean() ? fontN : fontB;
+        PDFont fontNB = model.getRandom().nextBoolean() ? fontN : fontB;
 
         vContainer = new VerticalContainer(0, 0, width);
 
@@ -109,9 +108,9 @@ public class VendorInfoBox extends ElementBox {
             vContainer.setBorderColor(lineStrokeColor);
             vContainer.setBorderThickness(0.5f);
         }
-        annot.getVendor().setVendorName(compName);
-        annot.getVendor().setVendorAddr(compAddr);
-        annot.getVendor().setVendorPOBox(compZip);
+        annot.getVendor().setVendorName(VerifCharEncoding.shownText(compName, fontB));
+        annot.getVendor().setVendorAddr(VerifCharEncoding.shownText(compAddr, fontN));
+        annot.getVendor().setVendorPOBox(VerifCharEncoding.shownText(compZip, fontN));
     }
 
     @Override

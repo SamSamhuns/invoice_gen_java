@@ -20,14 +20,15 @@ import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 
 import java.io.IOException;
+import java.util.Random;
 
-public class HelperImage extends Helper {
+public class HelperImage {
 
     public HelperImage() {
     }
 
     /**
-     * Draws an EAN-13 barcode for 12 digits and adds the check digit. The image has 1 bit per pixel and is
+     * Draws an EAN-13 barcode for 13 digits: 12 digits and the check digit. The image has 1 bit per pixel and is
      * 238 x 112 px, 2 px for each module. This is almost the size of the barcode4j image at 160 dpi that it replaces
      * (239 x 112 px). The digits are below the bars, and the first digit is at the left of the guard bars.
      */
@@ -38,7 +39,7 @@ public class HelperImage extends Helper {
         ean.setGuardPatternExtraHeight(9);
         ean.setFontSize(18);
         ean.setQuietZoneHorizontal(24); // space for the first digit
-        ean.setContent(barcodeText);
+        ean.setContent(barcodeText.substring(0, 12)); // Okapi accepts only the 12 digits and adds the check digit
 
         BufferedImage image = new BufferedImage(ean.getWidth(), ean.getHeight(), BufferedImage.TYPE_BYTE_BINARY);
         Graphics2D g2d = image.createGraphics();
@@ -107,8 +108,8 @@ public class HelperImage extends Helper {
         return rotatedImage;
     }
 
-    public static void addWatermarkImagePDF(final PDDocument doc, final PDPage page, final PDImageXObject imgPDF)
-            throws IOException {
+    public static void addWatermarkImagePDF(final PDDocument doc, final PDPage page, final PDImageXObject imgPDF,
+            final Random rnd) throws IOException {
 
         float oImgW = imgPDF.getWidth();
         float oImgH = imgPDF.getHeight();
@@ -123,20 +124,20 @@ public class HelperImage extends Helper {
         float minImgAlpha = 0.08f;
         float maxImgAlpha = 0.18f;
         double rotAngle = 0;
-        addWatermarkImagePDF(doc, page, imgPDF, xoff, yoff, nImgW, nimgH, minImgAlpha, maxImgAlpha, rotAngle);
+        addWatermarkImagePDF(doc, page, imgPDF, xoff, yoff, nImgW, nimgH, minImgAlpha, maxImgAlpha, rotAngle, rnd);
     }
 
     public static void addWatermarkImagePDF(
             final PDDocument doc, final PDPage page, final PDImageXObject imgPDF,
             final float xPos, final float yPos, final float imgW, final float imgH,
-            final float minAlpha, final float maxAlpha, final double rotAngle) throws IOException {
+            final float minAlpha, final float maxAlpha, final double rotAngle, final Random rnd) throws IOException {
         try (PDPageContentStream stream = new PDPageContentStream(doc, page, PDPageContentStream.AppendMode.APPEND,
                 true,
                 true)) {
             stream.saveGraphicsState();
             final PDExtendedGraphicsState pdState = new PDExtendedGraphicsState();
             pdState.setBlendMode(BlendMode.MULTIPLY);
-            float alpha = HelperCommon.rand_uniform(minAlpha, maxAlpha);
+            float alpha = HelperCommon.rand_uniform(minAlpha, maxAlpha, rnd);
             pdState.setNonStrokingAlphaConstant(alpha);
             stream.setGraphicsStateParameters(pdState);
 
@@ -154,7 +155,7 @@ public class HelperImage extends Helper {
     }
 
     public static void addWatermarkTextPDF(final PDDocument doc, final PDPage page, final PDFont font,
-            final String text) throws IOException {
+            final String text, final Random rnd) throws IOException {
         try (PDPageContentStream stream = new PDPageContentStream(doc, page, PDPageContentStream.AppendMode.APPEND,
                 true,
                 true)) {
@@ -174,7 +175,7 @@ public class HelperImage extends Helper {
             }
             final PDExtendedGraphicsState gs = new PDExtendedGraphicsState();
 
-            float alpha = HelperCommon.rand_uniform(0.10f, 0.25f);
+            float alpha = HelperCommon.rand_uniform(0.10f, 0.25f, rnd);
             gs.setNonStrokingAlphaConstant(alpha);
             gs.setStrokingAlphaConstant(alpha);
             gs.setBlendMode(BlendMode.MULTIPLY);

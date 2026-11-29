@@ -75,7 +75,7 @@ public class RotatedTextBox extends ElementBox {
         if (text == null) {
             text = "";
         }
-        this.text = useANSIEncoding ? VerifCharEncoding.remove(text) : text;
+        this.text = useANSIEncoding ? VerifCharEncoding.shownText(text, font) : text;
         this.entityName = entityName;
 
         this.textWidth = font.getStringWidth(this.text) / 1000;

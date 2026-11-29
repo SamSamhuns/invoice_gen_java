@@ -13,14 +13,15 @@ import java.util.logging.Logger;
 public class SumUpSalary {
 
     private static final Logger LOGGER = Logger.getLogger(SumUpSalary.class.getName());
-    private final Random random = new Random();
+    private final Random random;
     private double netApayer;
     private double netImposable;
     private double brut;
 
-    public SumUpSalary(double netApayer, double netImposable) {
+    public SumUpSalary(double netApayer, double netImposable, Random random) {
         this.netApayer = netApayer;
         this.netImposable = netImposable;
+        this.random = random;
     }
 
     public double getNetApayer() {
@@ -75,12 +76,12 @@ public class SumUpSalary {
 
         @Override
         public SumUpSalary generate(GenerationContext ctx) {
-            Random rand = new Random();
+            Random rand = ctx.getRandom();
 
             double netApayer = rand.nextDouble();
             double netImpo = rand.nextDouble();
 
-            return new SumUpSalary(netApayer, netImpo);
+            return new SumUpSalary(netApayer, netImpo, rand);
         }
     }
 }

@@ -78,14 +78,14 @@ public class CdiscountLayout implements InvoiceLayout {
         String cur = pc.getCurrency();
 
         // Set fontFaces
-        HelperCommon.PDCustomFonts fontSet = HelperCommon.getRandomPDFontFamily(document);
+        HelperCommon.PDCustomFonts fontSet = HelperCommon.getRandomPDFontFamily(document, rnd);
         PDFont fontN = fontSet.getFontNormal();
         PDFont fontB = fontSet.getFontBold();
         PDFont fontI = fontSet.getFontItalic();
         PDFont fontNB = (rnd.nextBoolean()) ? fontN: fontB;
 
         // get gen config probability map loading from config json file, int value out of 100, 60 -> 60% proba
-        Map<String, Boolean> proba = HelperCommon.getMatchedConfigMap(model.getConfigMaps(), this.name());
+        Map<String, Boolean> proba = HelperCommon.getMatchedConfigMap(model.getConfigMaps(), this.name(), rnd);
 
         // Page coords
         float pageWidth = page.getMediaBox().getWidth();
@@ -101,7 +101,7 @@ public class CdiscountLayout implements InvoiceLayout {
         Color black = Color.BLACK;
         Color lgray = Color.LIGHT_GRAY;
         Color gray = new Color(239,239,239);
-        Color grayish = HelperCommon.getRandomGrayishColor();
+        Color grayish = HelperCommon.getRandomGrayishColor(rnd);
         List<Integer> themeRGB = company.getLogo().getThemeRGB();
         themeRGB = themeRGB.stream().map(v -> Math.max((int)(v*0.9f), 0)).collect(Collectors.toList()); // darken colors
         Color themeColor = new Color(themeRGB.get(0), themeRGB.get(1), themeRGB.get(2));
@@ -464,7 +464,7 @@ public class CdiscountLayout implements InvoiceLayout {
         }
         // Add company stamp watermark, 40% prob
         if (proba.get("stamp_bottom")) {
-            float alpha = HelperCommon.rand_uniform(0.6f, 0.8f);
+            float alpha = HelperCommon.rand_uniform(0.6f, 0.8f, rnd);
             float resDim = 105 + rnd.nextInt(20);
             float xPosStamp, yPosStamp;
             // draw to lower right if signature in bottom or lower left if signature in bottom left
@@ -483,11 +483,11 @@ public class CdiscountLayout implements InvoiceLayout {
         // Add bg logo watermark or confidential stamp, but not both at once
         if (proba.get("confidential_watermark")) {
             // Add confidential watermark
-            HelperImage.addWatermarkTextPDF(document, page, StandardFonts.HELVETICA, "confidential");
+            HelperImage.addWatermarkTextPDF(document, page, StandardFonts.HELVETICA, "confidential", rnd);
         }
         else if (proba.get("logo_watermark")) {
             // Add watermarked background logo
-            HelperImage.addWatermarkImagePDF(document, page, logoImg);
+            HelperImage.addWatermarkImagePDF(document, page, logoImg, rnd);
         }
 
         // footer website & addr info

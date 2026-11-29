@@ -17,11 +17,12 @@ import org.apache.pdfbox.pdmodel.font.PDFont;
 
 import javax.xml.stream.XMLStreamWriter;
 import java.awt.Color;
-import java.text.DateFormat;
-import java.text.SimpleDateFormat;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.List;
+import java.util.Locale;
 
 public class EmployeeInfoPayslipBox extends ElementBox {
 
@@ -35,6 +36,11 @@ public class EmployeeInfoPayslipBox extends ElementBox {
     private IDNumbers idnumObj;
     private String[] idNames;
     private List<String> listOptClasses;
+    // The formats of the pay period, and of the first and the last day of the period
+    private static final List<DateTimeFormatter> periodFormats = List.of(
+            DateTimeFormatter.ofPattern("MMM yyyy", Locale.ENGLISH),
+            DateTimeFormatter.ofPattern("MM/yyyy", Locale.ENGLISH));
+    private static final DateTimeFormatter periodDayFormat = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
     private static final List<String[]> idNumbersOrder = new ArrayList<>();
     static {
         // idNumbersOrder.add(new String[] {"Siret", "Toa", "Vat"} );
@@ -443,17 +449,7 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         // Label.setEntityName("PPH");
         Label.setPadding(0, 0, 2, 0);
         companyIDContainer.addElement(Label);
-        int rand = model.getRandom().nextInt(2);
-        String pattern = "";
-        switch (rand) {
-            case 0:
-                pattern = "MMM YYYY";
-                break;
-            case 1:
-                pattern = "MM/YYYY";
-                break;
-        }
-        DateFormat df = new SimpleDateFormat(pattern);
+        DateTimeFormatter df = periodFormats.get(model.getRandom().nextInt(periodFormats.size()));
         String dateAsString = df.format(model.getEmployeeInformation().getPeriode());
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, dateAsString);
         Value.setEntityName("PP");
@@ -495,12 +491,8 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         companyIDContainer0.addElement(Label);
         idContainer.addElement(companyIDContainer0);
 
-        Calendar cal = Calendar.getInstance();
-        cal.setTime(model.getEmployeeInformation().getPeriode());
-        cal.set(Calendar.DAY_OF_MONTH, cal.getActualMinimum(Calendar.DAY_OF_MONTH));
-        String pattern = "d MMM YYYY";
-        DateFormat df = new SimpleDateFormat(pattern);
-        String date1AsString = df.format(cal.getTime());
+        LocalDate periode = model.getEmployeeInformation().getPeriode();
+        String date1AsString = periodDayFormat.format(periode.withDayOfMonth(1));
 
         SimpleTextBox Label1 = new SimpleTextBox(font, fontSize, 0, 0, "Du");
         Label1.setPadding(0, 0, 2, 0);
@@ -514,9 +506,7 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         Label2.setPadding(0, 0, 2, 0);
         companyIDContainer.addElement(Label2);
 
-        cal.set(Calendar.DAY_OF_MONTH, cal.getActualMaximum(Calendar.DAY_OF_MONTH));
-
-        String date2AsString = df.format(cal.getTime());
+        String date2AsString = periodDayFormat.format(periode.with(TemporalAdjusters.lastDayOfMonth()));
         SimpleTextBox Value1 = new SimpleTextBox(font, fontSize, 0, 0, date2AsString);
         // Value.setEntityName("S" + idName.toUpperCase());
         Value1.setPadding(0, 0, 3, 0);

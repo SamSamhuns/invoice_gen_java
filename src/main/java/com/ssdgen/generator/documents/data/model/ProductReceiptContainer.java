@@ -607,7 +607,8 @@ public class ProductReceiptContainer {
                     localroundedHeads.get(idxRed), localroundingHeads.get(idxRing), localCashHeads.get(idxCsh),
                     localChangeHeads.get(idxCh),
                     localqtyTotalHeads.get(idxTQty), localitemsTotalHeads.get(idxTItm), localGSTHeads.get(idxGST));
-            for (int i = 0; i < ctx.getRandom().nextInt(maxProduct - 1) + 1; i++) {
+            int productCount = ctx.getRandom().nextInt(maxProduct) + 1;
+            for (int i = 0; i < productCount; i++) {
                 int maxQuantity = 5;
                 Product electibleProduct = products.get(ctx.getRandom().nextInt(products.size())).copy();
                 electibleProduct.setQuantity(ctx.getRandom().nextInt(maxQuantity - 1) + 1);

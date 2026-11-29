@@ -33,7 +33,7 @@ public class ReceiptProductBox extends ElementBox {
     private Color bodyBackgroundColor;
     private final VerticalContainer container;
     private final ProductReceiptContainer productContainer;
-    private static final Random rnd = new Random();
+    private final Random rnd;
     private boolean qtyTotalAvailabel;
     private boolean headersAvailable;
     private boolean itemsTotalAvailable;
@@ -60,12 +60,13 @@ public class ReceiptProductBox extends ElementBox {
     }
 
     public ReceiptProductBox(float posX, float posY, ProductReceiptContainer productContainer, PDFont font,
-            PDFont fontB, float fontSize) throws Exception {
+            PDFont fontB, float fontSize, Random rnd) throws Exception {
         container = new VerticalContainer(posX, posY, 0);
         this.productContainer = productContainer;
         this.font = font;
         this.fontB = fontB;
         this.fontSize = fontSize;
+        this.rnd = rnd;
         this.init();
     }
 

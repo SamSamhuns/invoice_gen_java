@@ -1,5 +1,6 @@
 package com.ssdgen.generator.documents.element.payment;
 
+import com.ssdgen.generator.documents.common.VerifCharEncoding;
 import com.ssdgen.generator.documents.data.model.InvoiceModel;
 import com.ssdgen.generator.documents.data.model.InvoiceAnnotModel;
 import com.ssdgen.generator.documents.data.model.PaymentInfo;
@@ -15,7 +16,6 @@ import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.font.PDFont;
 
 import java.awt.Color;
-import java.util.Random;
 import javax.xml.stream.XMLStreamWriter;
 import java.util.Map;
 import java.util.Arrays;
@@ -37,7 +37,6 @@ public class PaymentInfoBox extends ElementBox {
     private final Map<String, Boolean> proba;
 
     private VerticalContainer vContainer;
-    private final Random rnd = new Random();
 
     public PaymentInfoBox(PDFont fontN, PDFont fontB, PDFont fontI,
             float fontSizeSmall, float fontSizeBig,
@@ -58,7 +57,7 @@ public class PaymentInfoBox extends ElementBox {
     }
 
     private void init() throws Exception {
-        PDFont fontNB = rnd.nextBoolean() ? fontN : fontB;
+        PDFont fontNB = model.getRandom().nextBoolean() ? fontN : fontB;
         Company company = model.getCompany();
         PaymentInfo payment = model.getPaymentInfo();
         annot.setPaymentto(new InvoiceAnnotModel.Paymentto());
@@ -127,13 +126,13 @@ public class PaymentInfoBox extends ElementBox {
             bankNameCont.addElement(bankNameLabel);
             bankNameCont.addElement(bankNameValue);
             vContainer.addElement(bankNameCont);
-            annot.getPaymentto().setBankName(payment.getValueBankName());
+            annot.getPaymentto().setBankName(VerifCharEncoding.shownText(payment.getValueBankName(), fontN));
 
             TableRowBox accountNameCont = new TableRowBox(configRow, 0, 0);
             accountNameCont.addElement(accountNameLabel);
             accountNameCont.addElement(accountNameValue);
             vContainer.addElement(accountNameCont);
-            annot.getPaymentto().setAccountName(payment.getValueAccountName());
+            annot.getPaymentto().setAccountName(VerifCharEncoding.shownText(payment.getValueAccountName(), fontN));
 
             if (proba.get("payment_account_number")) {
                 TableRowBox accountNumberCont = new TableRowBox(configRow, 0, 0);
@@ -147,7 +146,7 @@ public class PaymentInfoBox extends ElementBox {
                 branchNameCont.addElement(branchNameLabel);
                 branchNameCont.addElement(branchNameValue);
                 vContainer.addElement(branchNameCont);
-                annot.getPaymentto().setBranchAddress(payment.getValueBranchName());
+                annot.getPaymentto().setBranchAddress(VerifCharEncoding.shownText(payment.getValueBranchName(), fontN));
             }
 
             TableRowBox ibanNumberCont = new TableRowBox(configRow, 0, 0);
@@ -189,13 +188,13 @@ public class PaymentInfoBox extends ElementBox {
             bankNameCont.addElement(bankNameLabel);
             bankNameCont.addElement(bankNameValue);
             vContainer.addElement(bankNameCont);
-            annot.getPaymentto().setBankName(payment.getValueBankName());
+            annot.getPaymentto().setBankName(VerifCharEncoding.shownText(payment.getValueBankName(), fontN));
 
             HorizontalContainer accountNameCont = new HorizontalContainer(0, 0);
             accountNameCont.addElement(accountNameLabel);
             accountNameCont.addElement(accountNameValue);
             vContainer.addElement(accountNameCont);
-            annot.getPaymentto().setAccountName(payment.getValueAccountName());
+            annot.getPaymentto().setAccountName(VerifCharEncoding.shownText(payment.getValueAccountName(), fontN));
 
             if (proba.get("payment_account_number")) {
                 HorizontalContainer accountNumberCont = new HorizontalContainer(0, 0);
@@ -209,7 +208,7 @@ public class PaymentInfoBox extends ElementBox {
                 branchNameCont.addElement(branchNameLabel);
                 branchNameCont.addElement(branchNameValue);
                 vContainer.addElement(branchNameCont);
-                annot.getPaymentto().setBranchAddress(payment.getValueBranchName());
+                annot.getPaymentto().setBranchAddress(VerifCharEncoding.shownText(payment.getValueBranchName(), fontN));
             }
 
             HorizontalContainer ibanNumberCont = new HorizontalContainer(0, 0);

@@ -6,15 +6,16 @@ import com.ssdgen.generator.documents.data.helper.HelperCommon;
 
 import com.google.gson.reflect.TypeToken;
 
-import java.text.DateFormat;
-import java.text.DecimalFormat;
-import java.text.SimpleDateFormat;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Calendar;
 import java.util.Collections;
-import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 import java.util.Random;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
@@ -22,8 +23,7 @@ import java.util.logging.Logger;
 public class EmployeeInformation {
 
     private static final Logger LOGGER = Logger.getLogger(EmployeeInformation.class.getName());
-    private static final DecimalFormat dfd = new DecimalFormat("0.00");
-    private final Random random = new Random();
+    private final Random random;
     private String employeCode;
     private String registrationNumber; // Matricule
     private String socialSecurityNumber;
@@ -47,7 +47,7 @@ public class EmployeeInformation {
     private String releaseDate; // dateSortie
     private String meansOfPayment; // moyenPaiement
     private String PaymentDate;
-    private Date periode;
+    private LocalDate periode;
     private String conv;
 
     public EmployeeInformation(String employeCode, String registrationNumber, String socialSecurityNumber,
@@ -56,7 +56,7 @@ public class EmployeeInformation {
             String arrivalDate, String socialSecurityCeiling, String timetable, String hourlyRate,
             String mincoef, String coef, String monthlyPay, String monthlyPayRef, String categoryLabel,
             String dateSeniority, String localisation, String releaseDate, String meansOfPayment, String PaymentDate,
-            Date periode, String conv) {
+            LocalDate periode, String conv, Random random) {
         this.employeCode = employeCode;
         this.registrationNumber = registrationNumber;
         this.socialSecurityNumber = socialSecurityNumber;
@@ -81,10 +81,11 @@ public class EmployeeInformation {
         this.PaymentDate = PaymentDate;
         this.periode = periode;
         this.conv = conv;
-
+        this.random = random;
     }
 
-    public EmployeeInformation() {
+    public EmployeeInformation(Random random) {
+        this.random = random;
     }
 
     public String getEmployeCode() {
@@ -263,11 +264,11 @@ public class EmployeeInformation {
         PaymentDate = paymentDate;
     }
 
-    public Date getPeriode() {
+    public LocalDate getPeriode() {
         return periode;
     }
 
-    public void setPeriode(Date periode) {
+    public void setPeriode(LocalDate periode) {
         this.periode = periode;
     }
 
@@ -419,6 +420,11 @@ public class EmployeeInformation {
     public static class Generator implements ModelGenerator<EmployeeInformation> {
         // TODO HEADS AND CONTENT LISTS
 
+        // The formats of the arrival date and of the payment date
+        private static final List<DateTimeFormatter> dateFormats = List.of(
+                DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH),
+                DateTimeFormatter.ofPattern("d/MM/yyyy", Locale.ENGLISH));
+
         // No code changes the rows of these files.
         private static final Supplier<List<DepartCommune>> departsCommData = HelperCommon.loadJsonRows(
                 "payslips/employee/commonCodeInsee.json", new TypeToken<List<DepartCommune>>() {
@@ -443,8 +449,8 @@ public class EmployeeInformation {
             List<CategorieCoef> CategorieCoef = categorieCoefData.get();
             List<ConventionCollec> ConvColl = convCollData.get();
             List<CoeffSalary> CoefSalary = coefSalaryData.get();
-            Random rand = new Random();
-            EmployeeInformation employeeInformation = new EmployeeInformation();
+            Random rand = ctx.getRandom();
+            EmployeeInformation employeeInformation = new EmployeeInformation(rand);
 
             String registrationNumber = String.format("%03d", rand.nextInt(100) + 1);
 
@@ -499,23 +505,11 @@ public class EmployeeInformation {
             /////////////////
             long from = 946684800;
             long to = 1483228800;
-            long date = (ctx.getRandom().nextInt((int) (to - from)) + from) * 1000;
-            Calendar calendar = Calendar.getInstance();
-            calendar.setTimeInMillis(date);
-            Date d1 = calendar.getTime();
+            long date = ctx.getRandom().nextInt((int) (to - from)) + from;
+            ZoneId zone = ctx.getNow().getZone();
+            LocalDate d1 = Instant.ofEpochSecond(date).atZone(zone).toLocalDate();
             ////////////////
-            // Date d1 = new Date();
-            String pattern = "";// ""d MMM YYYY"; // "D/MM/yyyy";
-            int rnd = ctx.getRandom().nextInt(2);
-            switch (rnd) {
-                case 0:
-                    pattern = "d MMM YYYY";
-                    break;
-                case 1:
-                    pattern = "d/MM/yyyy";
-                    break;
-            }
-            DateFormat df = new SimpleDateFormat(pattern);
+            DateTimeFormatter df = dateFormats.get(ctx.getRandom().nextInt(dateFormats.size()));
             String arrivalDate = df.format(d1);
             String mincoef = "120";
             String coef = " ";
@@ -544,16 +538,11 @@ public class EmployeeInformation {
 
             ///////////////
             long from1 = 1483228800;
-            long to1 = System.currentTimeMillis() / 1000;
-            long date1 = (ctx.getRandom().nextInt((int) (to1 - from1)) + from1) * 1000;
-            Calendar calendar1 = Calendar.getInstance();
-            calendar1.setTimeInMillis(date1);
-            Date periode = calendar1.getTime();
+            long to1 = ctx.getNow().toEpochSecond();
+            long date1 = ctx.getRandom().nextInt((int) (to1 - from1)) + from1;
+            LocalDate periode = Instant.ofEpochSecond(date1).atZone(zone).toLocalDate();
             //////////////
-            Calendar cal = Calendar.getInstance();
-            cal.setTime(periode);
-            cal.set(Calendar.DAY_OF_MONTH, cal.getActualMaximum(Calendar.DAY_OF_MONTH));
-            String PaymentDate = df.format(cal.getTime());
+            String PaymentDate = df.format(periode.with(TemporalAdjusters.lastDayOfMonth()));
 
             String meansOfPayment = null;
             int randPay = rand.nextInt(2);
@@ -578,7 +567,8 @@ public class EmployeeInformation {
                 }
             }
 
-            String monthlyPay = dfd.format(CoefSalary.get(indexCloser).getBaseMin() + (rand.nextDouble() * 200));
+            String monthlyPay = String.format(Locale.ROOT, "%.2f",
+                    CoefSalary.get(indexCloser).getBaseMin() + (rand.nextDouble() * 200));
             String monthlyPayRef = " ";
 
             String localisation = " ";
@@ -588,7 +578,7 @@ public class EmployeeInformation {
             return new EmployeeInformation(employeCode, registrationNumber, socialSecurityNumber, assignment,
                     employment, classification, echelon, contratType, arrivalDate, socialSecurityCeiling,
                     timetable, hourlyRate, mincoef, coef, monthlyPay, monthlyPayRef, categoryLabel,
-                    dateSeniority, localisation, releaseDate, meansOfPayment, PaymentDate, periode, convColl);
+                    dateSeniority, localisation, releaseDate, meansOfPayment, PaymentDate, periode, convColl, rand);
         }
     }
 }

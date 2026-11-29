@@ -1,6 +1,7 @@
 package com.ssdgen.generator.documents.layout.bdmobilier;
 
 import com.ssdgen.generator.documents.common.StandardFonts;
+import com.ssdgen.generator.documents.common.VerifCharEncoding;
 import com.ssdgen.generator.documents.data.helper.HelperCommon;
 import com.ssdgen.generator.documents.data.helper.HelperImage;
 
@@ -81,13 +82,13 @@ public class BDmobilierLayout implements InvoiceLayout {
         String cur = pc.getCurrency();
 
         // get gen config probability map loading from config json file, int value out of 100, 60 -> 60% proba
-        Map<String, Boolean> proba = HelperCommon.getMatchedConfigMap(model.getConfigMaps(), this.name());
+        Map<String, Boolean> proba = HelperCommon.getMatchedConfigMap(model.getConfigMaps(), this.name(), rnd);
 
         IDNumbers idNumbers = company.getIdNumbers();
         Address address = company.getAddress();
 
         // Set fontFaces
-        HelperCommon.PDCustomFonts fontSet = HelperCommon.getRandomPDFontFamily(document);
+        HelperCommon.PDCustomFonts fontSet = HelperCommon.getRandomPDFontFamily(document, rnd);
         PDFont fontN = fontSet.getFontNormal();
         PDFont fontB = fontSet.getFontBold();
         PDFont fontI = fontSet.getFontItalic();
@@ -105,7 +106,7 @@ public class BDmobilierLayout implements InvoiceLayout {
         Color themeColor = new Color(themeRGB.get(0), themeRGB.get(1), themeRGB.get(2));
         themeRGB = themeRGB.stream().map(v -> Math.max((int)(v*0.7f), 0)).collect(Collectors.toList()); // darken colors
         Color lineStrokeColor = proba.get("line_stroke_black") ? Color.BLACK: themeColor;
-        Color grayish = HelperCommon.getRandomGrayishColor();
+        Color grayish = HelperCommon.getRandomGrayishColor(rnd);
 
         // load logo img
         PDImageXObject logoImg = HelperCommon.loadImage(document, "common/logo/" + company.getLogo().getFullPath());
@@ -144,7 +145,7 @@ public class BDmobilierLayout implements InvoiceLayout {
         headerCont.addElement(new SimpleTextBox(fontNB,10,0,0,company.getName(),"SN"));
         // Invoice date
         headerCont.addElement(new SimpleTextBox(fontN,10,0,0,model.getDate().getValueInvoice(),grayish,Color.WHITE,"IDATE"));
-        annot.getVendor().setVendorName(company.getName());
+        annot.getVendor().setVendorName(VerifCharEncoding.shownText(company.getName(), fontNB));
         annot.getInvoice().setInvoiceDate(model.getDate().getValueInvoice());
 
         // Purchase Order Number
@@ -286,7 +287,7 @@ public class BDmobilierLayout implements InvoiceLayout {
 
         // Add company stamp watermark, 40% prob
         if (proba.get("stamp_bottom")) {
-            float alpha = HelperCommon.rand_uniform(0.6f, 0.8f);
+            float alpha = HelperCommon.rand_uniform(0.6f, 0.8f, rnd);
             float resDim = 105 + rnd.nextInt(20);
             float xPosStamp, yPosStamp;
             // draw to lower right if signature in bottom or lower left if signature in bottom left
@@ -314,11 +315,11 @@ public class BDmobilierLayout implements InvoiceLayout {
         // Add bg logo watermark or confidential stamp, but not both at once
         if (proba.get("confidential_watermark")) {
             // Add confidential watermark
-            HelperImage.addWatermarkTextPDF(document, page, StandardFonts.HELVETICA, "confidential");
+            HelperImage.addWatermarkTextPDF(document, page, StandardFonts.HELVETICA, "confidential", rnd);
         }
         else if (proba.get("logo_watermark")) {
             // Add watermarked background logo
-            HelperImage.addWatermarkImagePDF(document, page, logoImg);
+            HelperImage.addWatermarkImagePDF(document, page, logoImg, rnd);
         }
 
         // Footer company info

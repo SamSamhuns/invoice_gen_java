@@ -31,7 +31,7 @@ public class StampBox extends ElementBox {
     private final Company company;
     private final Map<String, Boolean> proba;
 
-    private final Random rnd = new Random();
+    private final Random rnd;
 
     private VerticalContainer vContainer;
 
@@ -39,6 +39,7 @@ public class StampBox extends ElementBox {
             InvoiceModel model, PDDocument document,
             Company company, Map<String, Boolean> proba) throws Exception {
 
+        this.rnd = model.getRandom();
         this.stampWidth = stampWidth;
         this.stampHeight = stampHeight;
         this.alpha = alpha;

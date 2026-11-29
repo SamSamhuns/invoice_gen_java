@@ -1,5 +1,6 @@
 package com.ssdgen.generator.documents.element.footer;
 
+import com.ssdgen.generator.documents.common.VerifCharEncoding;
 import com.ssdgen.generator.documents.data.model.InvoiceModel;
 import com.ssdgen.generator.documents.data.model.InvoiceAnnotModel;
 import com.ssdgen.generator.documents.data.model.Company;
@@ -20,7 +21,6 @@ import org.apache.pdfbox.pdmodel.font.PDFont;
 import javax.xml.stream.XMLStreamWriter;
 import java.awt.Color;
 import java.util.Map;
-import java.util.Random;
 
 public class FootCompanyBox extends ElementBox {
 
@@ -37,7 +37,6 @@ public class FootCompanyBox extends ElementBox {
     private final Map<String, Boolean> proba;
 
     private VerticalContainer vContainer;
-    private final Random rnd = new Random();
 
     public FootCompanyBox(PDFont fontN, PDFont fontB, PDFont fontI,
             float fontSizeSmall, float fontSizeBig, Color fontColor, float width,
@@ -57,7 +56,7 @@ public class FootCompanyBox extends ElementBox {
     }
 
     private void init() throws Exception {
-        PDFont fontNB = rnd.nextBoolean() ? fontN : fontB;
+        PDFont fontNB = model.getRandom().nextBoolean() ? fontN : fontB;
         vContainer = new VerticalContainer(0, 0, width);
 
         // footer company name, info, address & contact information
@@ -93,10 +92,11 @@ public class FootCompanyBox extends ElementBox {
         line3.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, contact.getPhoneLabel() + " : "));
         line3.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, contact.getPhoneValue(), "SCN"));
 
-        annot.getVendor().setVendorName(company.getName());
-        annot.getVendor().setVendorAddr(
-                address.getLine1() + " " + address.getZip() + " " + address.getCity() + " " + address.getCountry());
-        annot.getVendor().setVendorPOBox(address.getZip());
+        annot.getVendor().setVendorName(VerifCharEncoding.shownText(company.getName(), fontNB));
+        annot.getVendor().setVendorAddr(VerifCharEncoding.shownText(
+                address.getLine1() + " " + address.getZip() + " " + address.getCity() + " " + address.getCountry(),
+                fontN));
+        annot.getVendor().setVendorPOBox(VerifCharEncoding.shownText(address.getZip(), fontN));
 
         vContainer.addElement(line1);
         vContainer.addElement(line2);

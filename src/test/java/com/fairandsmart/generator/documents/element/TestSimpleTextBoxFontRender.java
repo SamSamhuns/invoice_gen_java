@@ -86,7 +86,7 @@ public class TestSimpleTextBoxFontRender implements InvoiceLayout {
         String ar_currency = "إ.د";
 
         String fontNonANSI = "A_Nefel_Sereke.ttf";
-        HelperCommon.PDCustomFonts nonAFont = HelperCommon.getNonANSIRandomPDFontFamily(document);
+        HelperCommon.PDCustomFonts nonAFont = HelperCommon.getNonANSIRandomPDFontFamily(document, model.getRandom());
         PDFont NFont = nonAFont.getFontNormal();
         PDFont BFont = nonAFont.getFontBold();
         PDFont IFont = nonAFont.getFontItalic();

@@ -14,7 +14,7 @@ import java.util.stream.Collectors;
 
 public class SalaryCotisationTable {
 
-    private final Random random = new Random();
+    private final Random random;
     private List<SalaryLine> salaryTableLines = new ArrayList<SalaryLine>();
     private float baseSalary = 1539.42f;
     private float brutSalary = 1539.42f;
@@ -33,7 +33,7 @@ public class SalaryCotisationTable {
 
     public SalaryCotisationTable(String codeElementHead, String headingHead, String baseHead, String salaryRateHead,
             String employeeContrHead,
-            String employerRateHead, String employerContrHead) {
+            String employerRateHead, String employerContrHead, Random random) {
         this.codeElementHead = codeElementHead;
         this.headingHead = headingHead;
         this.baseHead = baseHead;
@@ -41,6 +41,7 @@ public class SalaryCotisationTable {
         this.employeeContrHead = employeeContrHead;
         this.employerRateHead = employerRateHead;
         this.employerContrHead = employerContrHead;
+        this.random = random;
     }
 
     public void addLineSalary(SalaryLine sLine) {
@@ -352,7 +353,8 @@ public class SalaryCotisationTable {
                     localsalaryRateHead.get(ctx.getRandom().nextInt(localsalaryRateHead.size())),
                     localemployeeContrHead.get(ctx.getRandom().nextInt(localemployeeContrHead.size())),
                     localemployerRateHead.get(ctx.getRandom().nextInt(localemployerRateHead.size())),
-                    localemployerContrHead.get(ctx.getRandom().nextInt(localemployerContrHead.size())));
+                    localemployerContrHead.get(ctx.getRandom().nextInt(localemployerContrHead.size())),
+                    ctx.getRandom());
 
             // composantes remun
             List<SalaryLine> composantesRemunLines = randomGroup(composantesRenum, ctx);

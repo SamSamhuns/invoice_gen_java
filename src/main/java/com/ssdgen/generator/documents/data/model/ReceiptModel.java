@@ -9,7 +9,6 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Random;
 import java.util.stream.Collectors;
 
 public class ReceiptModel extends Model {
@@ -21,7 +20,8 @@ public class ReceiptModel extends Model {
     private String cashierLabel;
     private List<String> footnotes;
 
-    public ReceiptModel() {
+    public ReceiptModel(GenerationContext context) {
+        super(context);
     }
 
     public String getHeadTitle() {
@@ -126,7 +126,7 @@ public class ReceiptModel extends Model {
 
         @Override
         public ReceiptModel generate(GenerationContext ctx) {
-            ReceiptModel model = new ReceiptModel();
+            ReceiptModel model = new ReceiptModel(ctx);
             model.setDate(new ReceiptDate.Generator().generate(ctx));
             model.setLang(ctx.getLanguage());
             model.setCompany(new Company.Generator().generate(ctx));
@@ -136,17 +136,17 @@ public class ReceiptModel extends Model {
             List<String> localizedHeaderLabel = headerLabels.entrySet().stream()
                     .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
                     .collect(Collectors.toList());
-            int idxvL = new Random().nextInt(localizedHeaderLabel.size());
+            int idxvL = ctx.getRandom().nextInt(localizedHeaderLabel.size());
             model.setHeadTitle(HelperRegex.generate(localizedHeaderLabel.get(idxvL), ctx.getRandom()));
             List<String> localizedCashierLabels = cashierLabels.entrySet().stream()
                     .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
                     .collect(Collectors.toList());
-            int idxCL = new Random().nextInt(localizedCashierLabels.size());
+            int idxCL = ctx.getRandom().nextInt(localizedCashierLabels.size());
             model.setCashierLabel(HelperRegex.generate(localizedCashierLabels.get(idxCL), ctx.getRandom()));
             List<List<String>> localizedFootNotes = footnotesLabels.entrySet().stream()
                     .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
                     .collect(Collectors.toList());
-            int idxFL = new Random().nextInt(localizedFootNotes.size());
+            int idxFL = ctx.getRandom().nextInt(localizedFootNotes.size());
             model.setFootnotes(localizedFootNotes.get(idxFL));
             return model;
         }

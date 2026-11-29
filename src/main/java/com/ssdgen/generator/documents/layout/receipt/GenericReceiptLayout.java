@@ -305,7 +305,7 @@ public class GenericReceiptLayout implements SSDLayout {
                 infolist.add(cashH);
                 infolistForEval.add("cashier");
             }
-            long seed = System.nanoTime();
+            long seed = model.getRandom().nextLong(); // the two lists get the same order
             Collections.shuffle(infolist, new Random(seed));
             Collections.shuffle(infolistForEval, new Random(seed));
             /// find date if if
@@ -353,7 +353,7 @@ public class GenericReceiptLayout implements SSDLayout {
                 new SimpleTextBoxForEvaluation("title", pos_element).build(writerEval);
             }
         }
-        ReceiptProductBox receiptProductTableBox = new ReceiptProductBox(0, 0, this.model.getProductReceiptContainer(),fonts[2], fonts[1], fontSize);
+        ReceiptProductBox receiptProductTableBox = new ReceiptProductBox(0, 0, this.model.getProductReceiptContainer(),fonts[2], fonts[1], fontSize, model.getRandom());
         receiptPage.addElement(new BorderBox(Color.WHITE,Color.WHITE, 0,0, 0, 0, 10));
         receiptPage.addElement(receiptProductTableBox);
         if(modeEval) {
@@ -466,7 +466,7 @@ public class GenericReceiptLayout implements SSDLayout {
         receiptPage.addElement(sumup);
         if(sumUpAvailable) {
             VerticalContainer GST = new VerticalContainer(0, 0, 0);
-            ReceiptGSTSammury GSTTable = new ReceiptGSTSammury(0, 0, this.model.getProductReceiptContainer(), fonts[2], fonts[1], fontSize);
+            ReceiptGSTSammury GSTTable = new ReceiptGSTSammury(0, 0, this.model.getProductReceiptContainer(), fonts[2], fonts[1], fontSize, model.getRandom());
             GST.addElement(GSTTable);
             receiptPage.addElement(GSTTable);
             if(modeEval) {

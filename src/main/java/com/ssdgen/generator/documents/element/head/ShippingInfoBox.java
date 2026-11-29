@@ -1,5 +1,6 @@
 package com.ssdgen.generator.documents.element.head;
 
+import com.ssdgen.generator.documents.common.VerifCharEncoding;
 import com.ssdgen.generator.documents.data.model.InvoiceAnnotModel;
 import com.ssdgen.generator.documents.data.model.InvoiceModel;
 import com.ssdgen.generator.documents.data.model.Client;
@@ -100,10 +101,10 @@ public class ShippingInfoBox extends ElementBox {
         // add annotations for shipping address if these fields are not empty
         if (client.getShippingName().length() > 0) {
             annot.setShipto(new InvoiceAnnotModel.Shipto());
-            annot.getShipto().setShiptoName(clientName);
+            annot.getShipto().setShiptoName(VerifCharEncoding.shownText(clientName, fontN));
             if (contact.getPhoneLabel().length() > 0) {
-                annot.getShipto().setShiptoAddr(clientAddr);
-                annot.getShipto().setShiptoPOBox(clientZip);
+                annot.getShipto().setShiptoAddr(VerifCharEncoding.shownText(clientAddr, fontN));
+                annot.getShipto().setShiptoPOBox(VerifCharEncoding.shownText(clientZip, fontN));
             }
         }
     }

@@ -1,5 +1,6 @@
 package com.ssdgen.generator.documents.element.product;
 
+import com.ssdgen.generator.documents.common.VerifCharEncoding;
 import com.ssdgen.generator.documents.data.helper.HelperCommon;
 import com.ssdgen.generator.documents.data.helper.HelperRegex;
 
@@ -126,7 +127,7 @@ public class ProductTableBox extends ElementBox {
     private float[] configRow;
     private Map<String, ColItem> itemMap;
 
-    private final Random rnd = new Random();
+    private final Random rnd;
     private static final Collection<String> numericalHdrs = Arrays.asList("ItemRate", "Disc", "Tax", "SubTotal",
             "Total");
     // This list also order determins which fields to display in table
@@ -236,6 +237,7 @@ public class ProductTableBox extends ElementBox {
         this.model = model;
         this.annot = annot;
         this.proba = proba;
+        this.rnd = model.getRandom();
 
         this.init();
     }
@@ -395,7 +397,7 @@ public class ProductTableBox extends ElementBox {
                     case "Item":
                         cellFont = fontNB;
                         cellText = randomProduct.getName();
-                        randomItem.setDescription(cellText);
+                        randomItem.setDescription(VerifCharEncoding.shownText(cellText, cellFont));
                         break;
                     case "ItemRate":
                         cellText = randomProduct.getFmtPrice() + amtSuffix;
@@ -559,10 +561,11 @@ public class ProductTableBox extends ElementBox {
             vContainer.addElement(new BorderBox(white, white, 0, 0, 0, 0, 5));
             vContainer.addElement(new HorizontalLineBox(0, 0, tableRightPosX, 0, lineStrokeColor));
 
-            annot.getVendor().setVendorName(company.getName());
-            annot.getVendor().setVendorAddr(company.getAddress().getLine1() + " " + company.getAddress().getZip() + " "
-                    + company.getAddress().getCity() + " " + company.getAddress().getCountry());
-            annot.getVendor().setVendorPOBox(company.getAddress().getZip());
+            annot.getVendor().setVendorName(VerifCharEncoding.shownText(company.getName(), fontN));
+            annot.getVendor().setVendorAddr(VerifCharEncoding.shownText(company.getAddress().getLine1() + " "
+                    + company.getAddress().getZip() + " " + company.getAddress().getCity() + " "
+                    + company.getAddress().getCountry(), fontN));
+            annot.getVendor().setVendorPOBox(VerifCharEncoding.shownText(company.getAddress().getZip(), fontN));
         } else if (proba.get("total_in_words")) {
             vContainer.addElement(new HorizontalLineBox(0, 0, tableRightPosX, 0, lineStrokeColor));
             vContainer.addElement(new BorderBox(white, white, 0, 0, 0, 0, 5));

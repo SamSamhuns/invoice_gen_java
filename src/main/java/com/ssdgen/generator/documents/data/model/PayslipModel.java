@@ -7,7 +7,6 @@ import com.ssdgen.generator.documents.data.helper.HelperRegex;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Random;
 import java.util.stream.Collectors;
 
 public class PayslipModel extends Model {
@@ -20,7 +19,8 @@ public class PayslipModel extends Model {
     private SumUpSalary sumUpSalary;
     private String headTitle;
 
-    public PayslipModel() {
+    public PayslipModel(GenerationContext context) {
+        super(context);
     }
 
     public String getHeadTitle() {
@@ -113,7 +113,7 @@ public class PayslipModel extends Model {
 
         @Override
         public PayslipModel generate(GenerationContext ctx) {
-            PayslipModel model = new PayslipModel();
+            PayslipModel model = new PayslipModel(ctx);
             model.setDate(new PayslipDate.Generator().generate(ctx));
             model.setLang(ctx.getLanguagePayslip());
             model.setPaymentInfo(new PaymentInfo.Generator().generate(ctx));
@@ -127,7 +127,7 @@ public class PayslipModel extends Model {
             List<String> localizedHeaderLabel = headerLabels.entrySet().stream()
                     .filter(entry -> entry.getValue().equals(ctx.getLanguagePayslip())).map(Map.Entry::getKey)
                     .collect(Collectors.toList());
-            int idxvL = new Random().nextInt(localizedHeaderLabel.size());
+            int idxvL = ctx.getRandom().nextInt(localizedHeaderLabel.size());
             model.setHeadTitle(HelperRegex.generate(localizedHeaderLabel.get(idxvL), ctx.getRandom()));
             return model;
         }

@@ -666,7 +666,8 @@ public class ProductContainer {
             // All the product codes in a document have the same length
             String codePattern = "[A-Z0-9]{" + HelperRegex.generate("[4-9]", ctx.getRandom()) + "}";
 
-            for (int i = 0; i < ctx.getRandom().nextInt(maxProductNum - 1) + 1; i++) {
+            int productCount = ctx.getRandom().nextInt(maxProductNum) + 1;
+            for (int i = 0; i < productCount; i++) {
                 Product product = productsLangFiltered.get(ctx.getRandom().nextInt(productsLangFiltered.size())).copy();
                 int quantity = ctx.getRandom().nextInt(MAXQTYPERPRODUCT - 1) + 1;
                 quantity = (product.getPrice() < 250) ? quantity * 8 : quantity; // 8x qty if price < 250
@@ -678,14 +679,15 @@ public class ProductContainer {
                 priceWithTax = price;
                 // add tax for each item if taxAvailable
                 if (taxAvailable) {
-                    taxRate = HelperCommon.rand_uniform(0.0f, 0.2f); // taxRate from 0% to 20%
+                    taxRate = HelperCommon.rand_uniform(0.0f, 0.2f, ctx.getRandom()); // taxRate from 0% to 20%
                     priceWithTax = HelperCommon.round(price * (1 + taxRate), 2);
                 }
 
                 priceWithDiscount = price;
                 // add discounts for each item if discountAvailable
                 if (discountAvailable) {
-                    discountRate = HelperCommon.rand_uniform(0.05f, 0.15f); // discountRate from 5% to 15%
+                    // discountRate from 5% to 15%
+                    discountRate = HelperCommon.rand_uniform(0.05f, 0.15f, ctx.getRandom());
                     priceWithDiscount = HelperCommon.round(price * (1 - discountRate), 2);
                 }
                 priceWithTaxAndDiscount = price * (1 + taxRate - discountRate);

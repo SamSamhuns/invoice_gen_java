@@ -1,5 +1,6 @@
 package com.ssdgen.generator.documents.element;
 
+import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 
 import javax.xml.stream.XMLStreamException;
@@ -7,17 +8,10 @@ import javax.xml.stream.XMLStreamWriter;
 
 public abstract class ElementBox {
 
-    private static int cpt = 0;
     private static final float srcDpi = 72;
     private static final float destDpi = 300;
     private static final float maxX = 595;
     private static final float maxY = 842;
-
-
-    public int nextElementId() {
-        cpt++;
-        return cpt;
-    }
 
     protected BoundingBox convertBox(BoundingBox box) {
         float scale = destDpi / srcDpi;
@@ -32,7 +26,7 @@ public abstract class ElementBox {
     public String writeXMLZone(XMLStreamWriter writer, String type, String content, BoundingBox box, String cclass) throws XMLStreamException {
 
         BoundingBox tbox = convertBox(box);
-        String id = "" + nextElementId();
+        String id = "" + GenerationContext.current().nextZoneId();
         writer.writeStartElement("DL_ZONE");
         writer.writeAttribute("gedi_type", type);
         writer.writeAttribute("id", id);

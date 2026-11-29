@@ -17,11 +17,10 @@ import org.apache.pdfbox.pdmodel.font.PDFont;
 
 import javax.xml.stream.XMLStreamWriter;
 import java.awt.Color;
-import java.text.DecimalFormat;
+import java.util.Locale;
 
 public class SumUpSalaryPayslipBox extends ElementBox {
 
-    private static final DecimalFormat df = new DecimalFormat("0.00");
     private PDFont font;
     private PDFont fontB;
     private float fontSize;
@@ -73,7 +72,7 @@ public class SumUpSalaryPayslipBox extends ElementBox {
         Label.setWidth(configRow[0]);
         container.addElement(Label);
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0,
-                df.format(model.getSalaryTable().getNetImposabel()));
+                String.format(Locale.ROOT, "%.2f", model.getSalaryTable().getNetImposabel()));
         Value.setEntityName("NSI");
         Value.setPadding(0, 0, 3, 0);
         Value.setWidth(configRow[1]);
@@ -103,7 +102,8 @@ public class SumUpSalaryPayslipBox extends ElementBox {
         Label.setPadding(0, 0, 2, 0);
         Label.setWidth(configRow[0]);
         container.addElement(Label);
-        SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, df.format(model.getSalaryTable().getNetSalary()));
+        SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0,
+                String.format(Locale.ROOT, "%.2f", model.getSalaryTable().getNetSalary()));
         Value.setEntityName("NSB");
         Value.setPadding(0, 0, 3, 0);
         Value.setWidth(configRow[1]);
@@ -135,7 +135,7 @@ public class SumUpSalaryPayslipBox extends ElementBox {
         Label.setWidth(configRow[0]);
         container.addElement(Label);
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0,
-                df.format(model.getSalaryTable().getNetSalary() - impot));
+                String.format(Locale.ROOT, "%.2f", model.getSalaryTable().getNetSalary() - impot));
         Value.setEntityName("NS");
         Value.setPadding(0, 0, 3, 0);
         Value.setWidth(configRow[1]);
@@ -194,21 +194,21 @@ public class SumUpSalaryPayslipBox extends ElementBox {
         acquis.addElement(Label4);
 
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0,
-                df.format(model.getSalaryTable().getNetImposabel()));
+                String.format(Locale.ROOT, "%.2f", model.getSalaryTable().getNetImposabel()));
         Value.setEntityName("NSI");
         Value.setPadding(0, 0, 3, 0);
         Value.setWidth(configRow[1]);
         acquis.addElement(Value);
 
         float taux = 10 + model.getRandom().nextFloat() * 10;
-        SimpleTextBox Value1 = new SimpleTextBox(font, fontSize, 0, 0, df.format(taux));
+        SimpleTextBox Value1 = new SimpleTextBox(font, fontSize, 0, 0, String.format(Locale.ROOT, "%.2f", taux));
         // Value.setEntityName("S" + idName.toUpperCase());
         Value1.setPadding(0, 0, 3, 0);
         Value1.setWidth(configRow[2]);
         acquis.addElement(Value1);
 
         float impot = model.getSalaryTable().getNetImposabel() * taux / 100;
-        SimpleTextBox Value2 = new SimpleTextBox(font, fontSize, 0, 0, df.format(impot));
+        SimpleTextBox Value2 = new SimpleTextBox(font, fontSize, 0, 0, String.format(Locale.ROOT, "%.2f", impot));
         // Value.setEntityName("S" + idName.toUpperCase());
         Value2.setPadding(0, 0, 3, 0);
         Value2.setWidth(configRow[3]);
@@ -273,21 +273,21 @@ public class SumUpSalaryPayslipBox extends ElementBox {
         acquis.addElement(Label4);
 
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0,
-                df.format(model.getSalaryTable().getNetImposabel()));
+                String.format(Locale.ROOT, "%.2f", model.getSalaryTable().getNetImposabel()));
         Value.setEntityName("NSI");
         Value.setPadding(0, 0, 3, 0);
         Value.setWidth(configRow[1]);
         acquis.addElement(Value);
 
         float taux = 10 + model.getRandom().nextFloat() * 10;
-        SimpleTextBox Value1 = new SimpleTextBox(font, fontSize, 0, 0, df.format(taux));
+        SimpleTextBox Value1 = new SimpleTextBox(font, fontSize, 0, 0, String.format(Locale.ROOT, "%.2f", taux));
         // Value.setEntityName("S" + idName.toUpperCase());
         Value1.setPadding(0, 0, 3, 0);
         Value1.setWidth(configRow[2]);
         acquis.addElement(Value1);
 
         float impot = model.getSalaryTable().getNetImposabel() * taux / 100;
-        SimpleTextBox Value2 = new SimpleTextBox(font, fontSize, 0, 0, df.format(impot));
+        SimpleTextBox Value2 = new SimpleTextBox(font, fontSize, 0, 0, String.format(Locale.ROOT, "%.2f", impot));
         // Value.setEntityName("S" + idName.toUpperCase());
         Value2.setPadding(0, 0, 3, 0);
         Value2.setWidth(configRow[3]);

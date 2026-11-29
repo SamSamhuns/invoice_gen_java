@@ -3,23 +3,30 @@ package com.ssdgen.generator.documents.data.generator;
 import com.ssdgen.generator.documents.data.helper.HelperCommon;
 import com.google.gson.reflect.TypeToken;
 
+import java.time.ZonedDateTime;
 import java.util.Map;
 import java.util.List;
 import java.util.Random;
 import java.util.ArrayList;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Supplier;
 
+/**
+ * The state of the generation of one document. Each document gets a new context, thus the documents that the job
+ * threads make at the same time share no state that changes. The same seed and the same time give the same document.
+ */
 public class GenerationContext {
 
     private static final List<String> countries = new ArrayList<>();
     private static final List<String> languages = new ArrayList<>();
     private static final List<String> locales = new ArrayList<>();
     private static final List<String> currencies = new ArrayList<>();
-    private static final Random rnd = new Random();
     // The generation probabilities of each layout. No code changes them.
     private static final Supplier<List<Map<String, Object>>> configMaps = HelperCommon.loadJsonRows(
             "config/generation_probabilities.json", new TypeToken<List<Map<String, Object>>>() {
             }.getType());
+    // The context of the document whose layout the current thread builds. See runLayout.
+    private static final ThreadLocal<GenerationContext> LAYOUT = new ThreadLocal<>();
 
     static {
         // countries.add("FR");
@@ -41,7 +48,7 @@ public class GenerationContext {
         locales.add("en-AU");
         locales.add("en-NZ");
         locales.add("en-SG");
-        locales.add("uk");
+        locales.add("en-GB");
     }
     static {
         currencies.add("EUR");
@@ -60,6 +67,12 @@ public class GenerationContext {
         // currencies.add("د.إ");
     }
 
+    // All the random values of the document come from this generator.
+    private final Random random;
+    // The time of the generation. The random dates of the document are before this time.
+    private final ZonedDateTime now;
+    // The last id of a zone in the XML file of the document
+    private int zoneId;
     private String country;
     private String language;
     private String locale;
@@ -69,7 +82,9 @@ public class GenerationContext {
     private long date;
     private int maxProductNum = 6;
 
-    public GenerationContext() {
+    private GenerationContext(Random random, ZonedDateTime now) {
+        this.random = random;
+        this.now = now;
         brandName = ".*";
     }
 
@@ -114,7 +129,16 @@ public class GenerationContext {
     }
 
     public Random getRandom() {
-        return rnd;
+        return random;
+    }
+
+    public ZonedDateTime getNow() {
+        return now;
+    }
+
+    /** Gives the id of the next zone in the XML file. The ids of each document start at 1. */
+    public int nextZoneId() {
+        return ++zoneId;
     }
 
     public long getDate() {
@@ -145,6 +169,30 @@ public class GenerationContext {
         this.maxProductNum = maxProductNum;
     }
 
+    /** A step of the generation that can throw an exception. */
+    @FunctionalInterface
+    public interface Step {
+        void run() throws Exception;
+    }
+
+    /**
+     * Runs the layout of the document on the current thread. The elements of the layout write the zones of the XML
+     * file, and they do not get the context as an argument. Thus they get the zone ids from {@link #current()}.
+     */
+    public void runLayout(Step layout) throws Exception {
+        LAYOUT.set(this);
+        try {
+            layout.run();
+        } finally {
+            LAYOUT.remove();
+        }
+    }
+
+    /** The context of the document whose layout the current thread builds (see runLayout). */
+    public static GenerationContext current() {
+        return LAYOUT.get();
+    }
+
     @Override
     public String toString() {
         return "GenerationContext{" +
@@ -154,11 +202,19 @@ public class GenerationContext {
                 ", brandName='" + brandName + '\'' +
                 ", currency='" + currency + '\'' +
                 ", date=" + date +
+                ", now=" + now +
                 '}';
     }
 
+    /** Makes the context of a new document, with a new random seed and the current time. */
     public static GenerationContext generate() {
-        GenerationContext ctx = new GenerationContext();
+        return generate(ThreadLocalRandom.current().nextLong(), ZonedDateTime.now());
+    }
+
+    /** Makes the context of a new document. The same seed and the same time give the same document. */
+    public static GenerationContext generate(long seed, ZonedDateTime now) {
+        GenerationContext ctx = new GenerationContext(new Random(seed), now);
+        Random rnd = ctx.getRandom();
         String lang = languages.get(rnd.nextInt(languages.size()));
         String locale = locales.get(rnd.nextInt(locales.size()));
         String country = countries.get(rnd.nextInt(countries.size()));

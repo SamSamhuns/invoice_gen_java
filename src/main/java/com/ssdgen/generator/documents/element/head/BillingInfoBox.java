@@ -1,5 +1,6 @@
 package com.ssdgen.generator.documents.element.head;
 
+import com.ssdgen.generator.documents.common.VerifCharEncoding;
 import com.ssdgen.generator.documents.data.model.InvoiceAnnotModel;
 import com.ssdgen.generator.documents.data.model.InvoiceModel;
 import com.ssdgen.generator.documents.data.model.Client;
@@ -102,9 +103,9 @@ public class BillingInfoBox extends ElementBox {
             vContainer.setBorderColor(lineStrokeColor);
             vContainer.setBorderThickness(0.5f);
         }
-        annot.getBillto().setCustomerName(clientName);
-        annot.getBillto().setCustomerAddr(clientAddr);
-        annot.getBillto().setCustomerPOBox(clientZip);
+        annot.getBillto().setCustomerName(VerifCharEncoding.shownText(clientName, fontN));
+        annot.getBillto().setCustomerAddr(VerifCharEncoding.shownText(clientAddr, fontN));
+        annot.getBillto().setCustomerPOBox(VerifCharEncoding.shownText(clientZip, fontN));
     }
 
     @Override

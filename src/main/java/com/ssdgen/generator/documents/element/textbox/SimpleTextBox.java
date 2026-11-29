@@ -90,7 +90,7 @@ public class SimpleTextBox extends ElementBox {
         if (text == null) {
             text = "";
         }
-        this.text = useANSIEncoding ? VerifCharEncoding.remove(text) : text;
+        this.text = useANSIEncoding ? VerifCharEncoding.shownText(text, font) : text;
         // this.text = text.replace("\n", "").replace("\r", "");
         this.entityName = entityName;
         this.textLines = new ArrayList<>();

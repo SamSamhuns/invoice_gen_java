@@ -337,7 +337,7 @@ public class InvoiceSSDLayout implements SSDLayout {
             invoicePage.addElement(new BorderBox(Color.WHITE,Color.WHITE, 0,0, 0, 0, 50));
             invoicePage.addElement(thirdPart);
         }
-        ProductBoxSSD productTableSSD = new ProductBoxSSD(0, 0, model.getProductContainer(),fonts[2], fonts[1], fontSize);
+        ProductBoxSSD productTableSSD = new ProductBoxSSD(0, 0, model.getProductContainer(),fonts[2], fonts[1], fontSize, model.getRandom());
         invoicePage.addElement(new BorderBox(Color.WHITE,Color.WHITE, 0,0, 0, 0, 130));
         invoicePage.addElement(productTableSSD);
         for(int i=0;i<productTableSSD.getChosenFormatForEval().length;i++){
@@ -494,7 +494,7 @@ public class InvoiceSSDLayout implements SSDLayout {
         {
             list.add(i);
         }
-        java.util.Collections.shuffle(list);
+        java.util.Collections.shuffle(list, model.getRandom());
         return list.stream().mapToInt(i->i).toArray();
     }
 

@@ -88,7 +88,7 @@ public class ReferenceDataTest {
     @Test
     public void eachCompanyGetsItsOwnLogoAndStamp() throws IOException {
         // 57 names have regular expression characters, for example "Al Shirawi Enterprises (L.L.C.)"
-        GenerationContext ctx = new GenerationContext();
+        GenerationContext ctx = GenerationContext.generate();
         ctx.setCountry("AE_en");
         List<CSVRecord> records = HelperCommon.readCsv("common/company/companies_ae_en.csv",
                 CSVFormat.newFormat(';').builder().setQuote('"').setHeader().setSkipHeaderRecord(true).get());
@@ -110,7 +110,7 @@ public class ReferenceDataTest {
         assertEquals(entries("common/logo/ae_en/metadata.json") + entries("common/logo/fr/metadata.json"),
                 Logo.getLogoList().size());
         assertEquals(entries("common/stamp/ae_en/metadata.json"), Stamp.getStampList().size());
-        GenerationContext ctx = new GenerationContext();
+        GenerationContext ctx = GenerationContext.generate();
         ctx.setCountry("AE_en");
         for (String company : List.of("Engel & Völkers Dubai", "Fäm Properties Dubai")) {
             assertTrue(HelperCommon.readResource("common/logo/" + new Logo(ctx, company).getFullPath()).length > 0);

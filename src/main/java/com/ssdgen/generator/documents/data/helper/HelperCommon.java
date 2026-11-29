@@ -48,8 +48,9 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Locale;
+import java.util.Random;
 
-public class HelperCommon extends Helper {
+public class HelperCommon {
 
     private static final Logger LOGGER = Logger.getLogger(HelperCommon.class.getName());
 
@@ -98,12 +99,12 @@ public class HelperCommon extends Helper {
         return bd.floatValue();
     }
 
-    public static float rand_uniform(float minA, float maxA) {
+    public static float rand_uniform(float minA, float maxA, Random rnd) {
         // get uniform dist from minA to maxA in default steps of 0.01
-        return HelperCommon.rand_uniform(minA, maxA, 0.01f);
+        return HelperCommon.rand_uniform(minA, maxA, 0.01f, rnd);
     }
 
-    public static float rand_uniform(float minA, float maxA, float diff) {
+    public static float rand_uniform(float minA, float maxA, float diff, Random rnd) {
         // get uniform dist from minA to maxA in steps differences
         float steps = 1 / diff;
         return (rnd.nextInt((int) ((maxA - minA) * steps + 1)) + minA * steps) / steps;
@@ -295,7 +296,7 @@ public class HelperCommon extends Helper {
 
     /* //////////////////////////// Colors //////////////////////////// */
 
-    public static Color getRandomGrayishColor() throws Exception {
+    public static Color getRandomGrayishColor(Random rnd) throws Exception {
         final List<Color> colorsList = Arrays.asList(
                 new Color(220, 220, 220), // gainsboro
                 new Color(211, 211, 211), // lightgray
@@ -305,7 +306,7 @@ public class HelperCommon extends Helper {
         return colorsList.get(rnd.nextInt(colorsList.size()));
     }
 
-    public static Color getRandomColor(int cSize) throws Exception {
+    public static Color getRandomColor(int cSize, Random rnd) throws Exception {
         final List<Color> colorsList = Arrays.asList(
                 Color.GRAY,
                 Color.LIGHT_GRAY,
@@ -324,10 +325,11 @@ public class HelperCommon extends Helper {
      * 
      * @param configMaps an absolute URL giving the base location of the image
      * @param layout     the location of the image, relative to the url argument
+     * @param rnd        the random generator of the document
      * @return HashMap linking keys to booleans
      */
-    public static Map<String, Boolean> getMatchedConfigMap(List<Map<String, Object>> configMaps, String layout)
-            throws Exception {
+    public static Map<String, Boolean> getMatchedConfigMap(List<Map<String, Object>> configMaps, String layout,
+            Random rnd) throws Exception {
         List<Map<String, Object>> matchedConfigs = configMaps.stream()
                 .filter(cfg -> cfg.get("layout").equals(layout))
                 .collect(Collectors.toList());
@@ -391,12 +393,12 @@ public class HelperCommon extends Helper {
      * When rendering non ANSI text, the useANSIEncoding must be set to false when
      * using SimpleTextBox
      */
-    public static PDCustomFonts getNonANSIRandomPDFontFamily(PDDocument doc) throws IOException {
+    public static PDCustomFonts getNonANSIRandomPDFontFamily(PDDocument doc, Random rnd) throws IOException {
         return loadFamily(doc, NON_ANSI_TTF_FAMILIES.get(rnd.nextInt(NON_ANSI_TTF_FAMILIES.size())));
     }
 
     /** Selects a font family at random. Only the fonts of the selected family go into the document. */
-    public static PDCustomFonts getRandomPDFontFamily(PDDocument doc) throws IOException {
+    public static PDCustomFonts getRandomPDFontFamily(PDDocument doc, Random rnd) throws IOException {
         int fontIdx = rnd.nextInt(TTF_FAMILIES.size() + STANDARD_FAMILIES.size());
         if (fontIdx < TTF_FAMILIES.size()) {
             return loadFamily(doc, TTF_FAMILIES.get(fontIdx));

@@ -48,7 +48,8 @@ public class TestProductBox implements InvoiceLayout {
         PDFont fontB = StandardFonts.HELVETICA_BOLD;
         float fontSize = 10;
 
-        ProductBox products = new ProductBox(30, 500, model.getProductContainer(), font, fontB, fontSize);
+        ProductBox products = new ProductBox(30, 500, model.getProductContainer(), font, fontB, fontSize,
+                model.getRandom());
         products.build(stream,writer);
 
         stream.close();
