@@ -18,6 +18,8 @@ import java.nio.file.Paths;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -29,9 +31,10 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-/** SEC-1, WEB-2, WEB-3 and WEB-4, with the users of the workspaces kept apart (Q4). */
+/** SEC-1, WEB-2, WEB-3, WEB-4 and WEB-6, with the users of the workspaces kept apart (Q4). */
 @QuarkusTest
 class WorkspaceResourceTest {
 
@@ -144,6 +147,22 @@ class WorkspaceResourceTest {
             as("penny").get("/api/ws/" + penny).then().statusCode(200);
         }
         assertEquals(before, openHandlesOn(fds, pennyDir.toRealPath()));
+    }
+
+    @Test
+    void thePurgeFormDoesNotFillInTheWorkspaceName() throws IOException {
+        // WEB-6: the form had value="admin", thus one click purged the workspace of admin
+        long admin = workspaceId("admin");
+        Path file = fixtures.emptyWorkspace("admin").resolve("invoice_Amazon_1.pdf");
+        Files.writeString(file, "%PDF admin");
+        String page = as("admin").get("/api/ws/" + admin).then().statusCode(200).extract().asString();
+        Matcher input = Pattern.compile("<input[^>]*name=\"wsname\"[^>]*>").matcher(page);
+        assertTrue(input.find());
+        assertFalse(input.group().contains("value="), input.group());
+        assertTrue(page.contains("Type the workspace name (admin) to confirm the purge."));
+
+        as("admin").formParam("wsname", "").post("/api/ws/" + admin + "/purge").then().statusCode(400);
+        assertTrue(Files.exists(file));
     }
 
     private static long openHandlesOn(Path fds, Path dir) throws IOException {
