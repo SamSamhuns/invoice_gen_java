@@ -30,8 +30,6 @@
     <version.word-wrap>0.1.13</version.word-wrap>
     <version.icu4j>79.1</version.icu4j>
     <version.okapibarcode>0.5.7</version.okapibarcode>
-    <version.tika-core>1.28.2</version.tika-core>
-    <version.zt-zip>1.15</version.zt-zip>
     <version.junit>4.13.2</version.junit>
     <version.zxing>3.5.4</version.zxing>
     <version.pdfbox>3.0.8</version.pdfbox>
@@ -81,17 +79,6 @@
       </exclusions>
     </dependency>
     <dependency>
-      <groupId>org.apache.tika</groupId>
-      <artifactId>tika-core</artifactId>
-      <version>${version.tika-core}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.zeroturnaround</groupId>
-      <artifactId>zt-zip</artifactId>
-      <version>${version.zt-zip}</version>
-      <type>jar</type>
-    </dependency>
-    <dependency>
       <groupId>junit</groupId>
       <artifactId>junit</artifactId>
       <version>${version.junit}</version>
@@ -120,6 +107,25 @@
           <artifactId>jai-imageio-core</artifactId>
         </exclusion>
       </exclusions>
+    </dependency>
+    <dependency>
+      <!-- @QuarkusTest and JUnit Jupiter (JUnit 6 in this BOM); version managed by the Quarkus BOM -->
+      <groupId>io.quarkus</groupId>
+      <artifactId>quarkus-junit</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <!-- Surefire uses the JUnit Platform when JUnit Jupiter is on the classpath. The platform runs the JUnit 4
+           tests only with this engine. Version managed by the Quarkus BOM -->
+      <groupId>org.junit.vintage</groupId>
+      <artifactId>junit-vintage-engine</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <!-- version managed by the Quarkus BOM -->
+      <groupId>io.rest-assured</groupId>
+      <artifactId>rest-assured</artifactId>
+      <scope>test</scope>
     </dependency>
     <dependency>
       <groupId>org.apache.pdfbox</groupId>

@@ -51,13 +51,17 @@ bash scripts/build_docker.sh
 bash scripts/run_docker.sh -p EXPOSED_HTTP_PORT  # optionally set the container name with -n CONTAINER_NAME (default: sdd_gen_cont)
 ```
 
-Re-running `run_docker.sh` replaces any existing container with the same name.
+Re-running `run_docker.sh` replaces any existing container with the same name. The script publishes the port on `127.0.0.1` only. Thus, you can connect to the app from this computer, but not from other computers on the network.
 
 ### Generating SSDs
 
 The API will be hosted at <http://localhost:EXPOSED_HTTP_PORT/api/ws/> that can be accessed with a default username: `admin` and password: `admin`.
 
-Generate the desired SSD with the `Generate Content` button and refresh the page after a while. The generated documents will appear on the page.
+The default accounts are `admin/admin`, `sheldon/sheldon` and `penny/penny`. Use them only on localhost. The database keeps the passwords as bcrypt hashes. Each user can open only the workspace of that user. This is also true for `admin`.
+
+Generate the desired SSD with the `Generate Content` button (1 to 10000 documents for each job) and refresh the page after a while. The generated documents will appear on the page. The jobs list (`active / total job(s)`) shows the result of each job, with the number of documents that failed.
+
+The file names have the form `<type>[_<layout>]_<number>.<extension>`, for example `invoice_Amazon_12.pdf`, `payslip_3.xml` and `receipt_7.pdf`. The files of one document have the same name before the extension. The numbers continue after the highest number of the same type in the workspace. Thus, a new job does not overwrite the documents of an earlier job.
 
 The documents are also saved on the host in `generated_data/<username>/` (e.g. `generated_data/admin/`), which is created in the directory `run_docker.sh` is run from. This folder is mounted into the container, so the documents persist after the container stops. All documents can also be downloaded as a zip from the page with `Download All` > `Format zip`.
 
@@ -93,7 +97,7 @@ mvn quarkus:dev -Dmaven.test.skip=true
 
 `-Dmaven.test.skip=true` keeps dev mode from compiling the test sources: it ignores the test exclusions in `pom.xml`, and the excluded launchers don't compile.
 
-If you ran a version of this project from before the Quarkus 3 upgrade on this machine, delete its database file `~/.deeptech/generator/db.mv.db` once: the newer H2 can't open the old file format. The Docker image is unaffected, because it creates a fresh database at every start.
+Local runs keep the database (users and job history) in `~/.deeptech/db/generator.mv.db`. This location is not in the folder of the workspaces (`~/.deeptech/generator/workspaces`). Earlier versions used the file `~/.deeptech/generator/db.mv.db`. The application does not use that file now, and you can delete it. The Docker image is not affected, because it makes a new database at each start.
 
 The API will be hosted at <http://localhost:9080/api/ws/> which can be accessed with a default username: `admin` and password: `admin`.
 
@@ -106,6 +110,8 @@ To run all the tests with Maven and generate example SSDs.
 ```shell
 mvn test
 ```
+
+`mvn test` also runs the tests of the web API (the `@QuarkusTest` classes in `src/test/java/com/ssdgen/generator`). These tests start the app with a database in memory and a workspace folder in `target/test-home`.
 
 To run tests for a particular test file inside `src/test/java/com/ssdgen/generator/documents` and generate the desired number of SSDs:
 

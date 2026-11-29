@@ -3,7 +3,7 @@ helpFunction()
 {
    echo ""
    echo "Usage: $0 -p port [-n container_name]"
-   echo -e "\t-p host port to expose the SSD gen api on"
+   echo -e "\t-p host port to expose the SSD gen api on (on 127.0.0.1 only)"
    echo -e "\t-n container_name (default: sdd_gen_cont)"
    exit 1 # Exit script after printing help
 }
@@ -40,8 +40,10 @@ mkdir -p "$PWD/generated_data"
 echo "Check http://localhost:$port/api/ws/ to access SSD gen api. Use username and password admin/admin to login"
 echo "Generated documents will be saved under $PWD/generated_data/<username>"
 
+# Publish the port on the loopback interface only. Thus, other computers on the network cannot connect to the app.
+# In the container, the app listens on all interfaces. Docker can publish the port only in this condition.
 docker run --rm -d \
       --name "$container_name" \
-      -p "$port":9080 \
+      -p "127.0.0.1:$port":9080 \
       -v "$PWD/generated_data":/root/.deeptech/generator/workspaces \
       "$image_name"

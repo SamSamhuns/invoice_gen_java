@@ -2,7 +2,9 @@ package com.ssdgen.generator.api;
 
 import com.ssdgen.generator.job.AlreadyActiveJobException;
 import com.ssdgen.generator.job.JobManager;
+import com.ssdgen.generator.job.MissingParameterException;
 import com.ssdgen.generator.job.UnsupportedJobException;
+import com.ssdgen.generator.security.AccessDeniedException;
 import com.ssdgen.generator.workspace.WorkspaceManager;
 import com.ssdgen.generator.workspace.WorkspaceManagerException;
 import com.ssdgen.generator.workspace.WorkspaceNotFoundException;
@@ -10,11 +12,11 @@ import com.ssdgen.generator.workspace.entity.Workspace;
 import io.quarkus.qute.Template;
 import io.quarkus.qute.TemplateInstance;
 //import sun.misc.JavaxCryptoSealedObjectAccess;
-import org.zeroturnaround.zip.ZipUtil;
 
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.FormParam;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
@@ -25,14 +27,15 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.StreamingOutput;
 import jakarta.ws.rs.core.UriInfo;
-import java.io.File;
 import java.io.IOException;
 import java.net.URI;
-import java.nio.file.AccessDeniedException;
 import java.nio.file.Files;
-import java.nio.file.Paths;
 import java.util.Collections;
+import java.util.List;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 /**
  * Actions availables :
@@ -48,6 +51,9 @@ import java.util.Collections;
 
 @Path("/api/ws")
 public class WorkspaceResource {
+
+    /** The largest number of documents that one job can generate. */
+    static final int MAX_QTY = 10000;
 
     @Inject
     WorkspaceManager workspaceManager;
@@ -71,9 +77,9 @@ public class WorkspaceResource {
     @Path("/{wsid}")
     @RolesAllowed({ "silver", "gold", "platinum" })
     @Produces(MediaType.TEXT_HTML)
-    public TemplateInstance getWorkspace(@PathParam("wsid") Long wsid)
+    public TemplateInstance getWorkspace(@PathParam("wsid") Long wsid, @QueryParam("page") @DefaultValue("1") int page)
             throws WorkspaceNotFoundException, WorkspaceManagerException, AccessDeniedException {
-        return workspace.data("workspace", workspaceManager.load(wsid));
+        return workspace.data("workspace", workspaceManager.load(wsid, page));
     }
 
     @POST
@@ -82,19 +88,15 @@ public class WorkspaceResource {
     @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
     @Produces(MediaType.TEXT_HTML)
     public TemplateInstance purgeWorkspace(@PathParam("wsid") Long wsid, @FormParam("wsname") String wsname)
-            throws WorkspaceNotFoundException, WorkspaceManagerException, AccessDeniedException {
-        Workspace ws = workspaceManager.load(wsid);
+            throws WorkspaceNotFoundException, WorkspaceManagerException, AccessDeniedException,
+            MissingParameterException {
+        Workspace ws = workspaceManager.get(wsid);
         if (ws.owner.equalsIgnoreCase(wsname)) {
-
-            java.io.File rootDir = new File(ws.root);
-            String rootParent = rootDir.getParent();
-            java.io.File zipPath = new File(rootParent, "files.zip");
-            zipPath.delete(); // returns True if zipPath paths esle returns False
-
             workspaceManager.purge(wsid);
-            return workspace.data("workspace", workspaceManager.load(wsid));
+            return workspace.data("workspace", workspaceManager.load(wsid, 1));
         } else {
-            throw new WorkspaceManagerException("Bad workspace name confirmation");
+            throw new MissingParameterException(
+                    "Purge not confirmed. Type the workspace name (" + ws.owner + ") to confirm.");
         }
     }
 
@@ -103,9 +105,9 @@ public class WorkspaceResource {
     @RolesAllowed({ "silver", "gold", "platinum" })
     public Response getWorkspaceContent(@PathParam("wsid") Long wsid, @PathParam("filename") String filename,
             @QueryParam("download") boolean download)
-            throws WorkspaceNotFoundException, WorkspaceManagerException, IOException {
-        Workspace workspace = workspaceManager.load(wsid);
-        java.nio.file.Path itemPath = Paths.get(workspace.root, filename);
+            throws WorkspaceNotFoundException, AccessDeniedException, IOException {
+        Workspace ws = workspaceManager.get(wsid);
+        java.nio.file.Path itemPath = workspaceManager.resolveFile(ws, filename);
         return Response.ok(itemPath.toFile())
                 .header("Content-Type", Files.probeContentType(itemPath))
                 .header("Content-Length", Files.size(itemPath))
@@ -117,18 +119,21 @@ public class WorkspaceResource {
     @Path("/{wsid}/all_zip")
     @RolesAllowed({ "silver", "gold", "platinum" })
     public Response downloadZipWorkspaceContent(@PathParam("wsid") Long wsid)
-            throws WorkspaceNotFoundException, WorkspaceManagerException, IOException {
-        Workspace workspace = workspaceManager.load(wsid);
-
-        java.io.File rootDir = new File(workspace.root);
-        String rootParent = rootDir.getParent();
-        java.io.File zipPath = new File(rootParent, "files.zip");
-
-        ZipUtil.pack(new File(workspace.root), zipPath);
-        return Response.ok(zipPath)
-                .header("Content-Type", Files.probeContentType(zipPath.toPath()))
-                .header("Content-Length", Files.size(zipPath.toPath()))
-                .header("Content-Disposition", ("") + "format=files").build();
+            throws WorkspaceNotFoundException, AccessDeniedException, IOException {
+        Workspace ws = workspaceManager.get(wsid);
+        List<java.nio.file.Path> files = workspaceManager.listFiles(ws);
+        // Write the zip directly to the response. Thus, there is no zip file on disk to share between users.
+        StreamingOutput zip = output -> {
+            ZipOutputStream out = new ZipOutputStream(output);
+            for (java.nio.file.Path file : files) {
+                out.putNextEntry(new ZipEntry(file.getFileName().toString()));
+                Files.copy(file, out);
+                out.closeEntry();
+            }
+            out.finish();
+        };
+        return Response.ok(zip, "application/zip")
+                .header("Content-Disposition", "attachment; filename=\"" + ws.owner + "-documents.zip\"").build();
     }
 
     @POST
@@ -137,9 +142,9 @@ public class WorkspaceResource {
     @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
     public Response submitJob(@Context UriInfo uriInfo, @PathParam("wsid") Long wsid, @FormParam("qty") String qty)
             throws UnsupportedJobException, WorkspaceNotFoundException, WorkspaceManagerException,
-            AccessDeniedException, AlreadyActiveJobException {
-        Workspace ws = workspaceManager.load(wsid);
-        jobManager.submit(ws, "invoice.generate", Collections.singletonMap("qty", qty));
+            AccessDeniedException, AlreadyActiveJobException, MissingParameterException {
+        Workspace ws = workspaceManager.get(wsid);
+        jobManager.submit(ws, "invoice.generate", Collections.singletonMap("qty", validQty(qty)));
         URI created = uriInfo.getBaseUriBuilder().path(WorkspaceResource.class).path(wsid.toString()).build();
         return Response.seeOther(created).build();
     }
@@ -150,9 +155,9 @@ public class WorkspaceResource {
     @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
     public Response submitJobP(@Context UriInfo uriInfo, @PathParam("wsid") Long wsid, @FormParam("qty") String qty)
             throws UnsupportedJobException, WorkspaceNotFoundException, WorkspaceManagerException,
-            AccessDeniedException, AlreadyActiveJobException {
-        Workspace ws = workspaceManager.load(wsid);
-        jobManager.submit(ws, "payslip.generate", Collections.singletonMap("qty", qty));
+            AccessDeniedException, AlreadyActiveJobException, MissingParameterException {
+        Workspace ws = workspaceManager.get(wsid);
+        jobManager.submit(ws, "payslip.generate", Collections.singletonMap("qty", validQty(qty)));
         URI created = uriInfo.getBaseUriBuilder().path(WorkspaceResource.class).path(wsid.toString()).build();
         return Response.seeOther(created).build();
     }
@@ -163,10 +168,21 @@ public class WorkspaceResource {
     @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
     public Response submitJobR(@Context UriInfo uriInfo, @PathParam("wsid") Long wsid, @FormParam("qty") String qty)
             throws UnsupportedJobException, WorkspaceNotFoundException, WorkspaceManagerException,
-            AccessDeniedException, AlreadyActiveJobException {
-        Workspace ws = workspaceManager.load(wsid);
-        jobManager.submit(ws, "receipt.generate", Collections.singletonMap("qty", qty));
+            AccessDeniedException, AlreadyActiveJobException, MissingParameterException {
+        Workspace ws = workspaceManager.get(wsid);
+        jobManager.submit(ws, "receipt.generate", Collections.singletonMap("qty", validQty(qty)));
         URI created = uriInfo.getBaseUriBuilder().path(WorkspaceResource.class).path(wsid.toString()).build();
         return Response.seeOther(created).build();
+    }
+
+    /** Returns qty if it is a whole number from 1 to MAX_QTY. */
+    private static String validQty(String qty) throws MissingParameterException {
+        if (qty != null && qty.trim().matches("[0-9]{1,5}")) {
+            int value = Integer.parseInt(qty.trim());
+            if (value >= 1 && value <= MAX_QTY) {
+                return Integer.toString(value);
+            }
+        }
+        throw new MissingParameterException("qty must be a whole number from 1 to " + MAX_QTY + ".");
     }
 }

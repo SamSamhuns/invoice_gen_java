@@ -24,6 +24,17 @@ public class Workspace extends PanacheEntity {
     public long activeJobs;
     @Transient
     public List<Job> jobs;
+    // The workspace page shows one page of the files, see WorkspaceManager.load. 0 means no previous or next page.
+    @Transient
+    public int fileCount;
+    @Transient
+    public int page;
+    @Transient
+    public int pageCount;
+    @Transient
+    public int previousPage;
+    @Transient
+    public int nextPage;
 
     public static Workspace findByOwner(String owner){
         return find("owner", owner).firstResult();

@@ -10,7 +10,6 @@ import java.security.Principal;
 public class AuthenticationService {
 
     public static final String UNAUTHENTIFIED_IDENTIFIER = "anonymous";
-    public static final String SUPERUSER_ROLE = "sudoers";
 
     @Inject
     SecurityIdentity securityIdentity;
@@ -23,11 +22,6 @@ public class AuthenticationService {
 
     public boolean isConnectedUserInRole(String role) {
         return securityIdentity.hasRole(role);
-    }
-
-    public boolean isSuperUserConnected() {
-        Principal user = securityIdentity.getPrincipal();
-        return user != null && securityIdentity.hasRole(SUPERUSER_ROLE);
     }
 
 }
