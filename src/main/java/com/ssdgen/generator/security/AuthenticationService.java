@@ -2,8 +2,8 @@ package com.ssdgen.generator.security;
 
 import io.quarkus.security.identity.SecurityIdentity;
 
-import javax.enterprise.context.RequestScoped;
-import javax.inject.Inject;
+import jakarta.enterprise.context.RequestScoped;
+import jakarta.inject.Inject;
 import java.security.Principal;
 
 @RequestScoped

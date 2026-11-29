@@ -1,6 +1,7 @@
 package com.ssdgen.generator.documents.container;
 
 import com.ssdgen.generator.documents.InvoiceGenerator;
+import com.ssdgen.generator.documents.common.StandardFonts;
 import com.ssdgen.generator.documents.element.border.BorderBox;
 import com.ssdgen.generator.documents.element.container.VerticalContainer;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBox;
@@ -14,7 +15,6 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDFont;
-import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.JUnit4;
@@ -53,11 +53,11 @@ public class TestVerticalContainer implements InvoiceLayout {
         VerticalContainer container = new VerticalContainer(50,700,100);
         container.setBackgroundColor(Color.GRAY);
 
-        PDFont font = PDType1Font.HELVETICA_BOLD;
+        PDFont font = StandardFonts.HELVETICA_BOLD;
         SimpleTextBox stb = new SimpleTextBox(font, 12, 0, 0, "Simple title of text");
         stb.setBackgroundColor(Color.ORANGE);
         container.addElement(stb);
-        font = PDType1Font.HELVETICA;
+        font = StandardFonts.HELVETICA;
         SimpleTextBox stb2 = new SimpleTextBox(font, 9, 0, 0, "pretty subtitle");
         stb2.setBackgroundColor(Color.RED);
         container.addElement(stb2);

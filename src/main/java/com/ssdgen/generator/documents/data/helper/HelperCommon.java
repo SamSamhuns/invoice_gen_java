@@ -1,7 +1,7 @@
 package com.ssdgen.generator.documents.data.helper;
 
+import com.ssdgen.generator.documents.common.StandardFonts;
 import org.apache.pdfbox.pdmodel.font.PDType0Font;
-import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.commons.lang3.text.WordUtils;
@@ -220,15 +220,15 @@ public class HelperCommon extends Helper {
         }
 
         // add PDType1Font built-in fonts
-        pdfontNormalList.add(PDType1Font.HELVETICA);
-        pdfontBoldList.add(PDType1Font.HELVETICA_BOLD);
-        pdfontItalicList.add(PDType1Font.HELVETICA_OBLIQUE);
-        pdfontNormalList.add(PDType1Font.COURIER);
-        pdfontBoldList.add(PDType1Font.COURIER_BOLD);
-        pdfontItalicList.add(PDType1Font.COURIER_OBLIQUE);
-        pdfontNormalList.add(PDType1Font.TIMES_ROMAN);
-        pdfontBoldList.add(PDType1Font.TIMES_BOLD);
-        pdfontItalicList.add(PDType1Font.TIMES_ITALIC);
+        pdfontNormalList.add(StandardFonts.HELVETICA);
+        pdfontBoldList.add(StandardFonts.HELVETICA_BOLD);
+        pdfontItalicList.add(StandardFonts.HELVETICA_OBLIQUE);
+        pdfontNormalList.add(StandardFonts.COURIER);
+        pdfontBoldList.add(StandardFonts.COURIER_BOLD);
+        pdfontItalicList.add(StandardFonts.COURIER_OBLIQUE);
+        pdfontNormalList.add(StandardFonts.TIMES_ROMAN);
+        pdfontBoldList.add(StandardFonts.TIMES_BOLD);
+        pdfontItalicList.add(StandardFonts.TIMES_ITALIC);
 
         assert pdfontNormalList.size() == pdfontBoldList.size() && pdfontNormalList.size() == pdfontItalicList.size();
 

@@ -1,6 +1,7 @@
 package com.ssdgen.generator.documents.element;
 
 import com.ssdgen.generator.documents.InvoiceGenerator;
+import com.ssdgen.generator.documents.common.StandardFonts;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.model.InvoiceModel;
 import com.ssdgen.generator.documents.layout.InvoiceLayout;
@@ -12,7 +13,6 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDFont;
-import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.JUnit4;
@@ -44,8 +44,8 @@ public class TestProductBox implements InvoiceLayout {
         writer.writeAttribute("height", "3508");
 
         PDPageContentStream stream = new PDPageContentStream(document, page);
-        PDFont font = PDType1Font.HELVETICA;
-        PDFont fontB = PDType1Font.HELVETICA_BOLD;
+        PDFont font = StandardFonts.HELVETICA;
+        PDFont fontB = StandardFonts.HELVETICA_BOLD;
         float fontSize = 10;
 
         ProductBox products = new ProductBox(30, 500, model.getProductContainer(), font, fontB, fontSize);

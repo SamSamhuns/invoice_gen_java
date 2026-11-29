@@ -3,9 +3,9 @@ package com.ssdgen.generator.workspace.entity;
 import com.ssdgen.generator.job.entity.Job;
 import io.quarkus.hibernate.orm.panache.PanacheEntity;
 
-import javax.persistence.Entity;
-import javax.persistence.Transient;
-import javax.persistence.Version;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Transient;
+import jakarta.persistence.Version;
 import java.util.List;
 
 @Entity

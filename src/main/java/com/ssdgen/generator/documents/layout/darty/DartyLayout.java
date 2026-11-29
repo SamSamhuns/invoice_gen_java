@@ -1,5 +1,6 @@
 package com.ssdgen.generator.documents.layout.darty;
 
+import com.ssdgen.generator.documents.common.StandardFonts;
 import com.ssdgen.generator.documents.data.helper.HelperCommon;
 import com.ssdgen.generator.documents.data.helper.HelperImage;
 import com.ssdgen.generator.documents.layout.InvoiceLayout;
@@ -33,11 +34,10 @@ import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.font.PDFont;
-import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 
-import javax.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.context.ApplicationScoped;
 import javax.xml.stream.XMLStreamWriter;
 import java.awt.Color;
 import java.util.Random;
@@ -300,7 +300,7 @@ public class DartyLayout implements InvoiceLayout {
         // Add bg logo watermark or confidential stamp, but not both at once
         if (proba.get("confidential_watermark")) {
             // Add confidential watermark
-            HelperImage.addWatermarkTextPDF(document, page, PDType1Font.HELVETICA, "confidential");
+            HelperImage.addWatermarkTextPDF(document, page, StandardFonts.HELVETICA, "confidential");
         }
         else if (proba.get("logo_watermark")) {
             // Add watermarked background logo

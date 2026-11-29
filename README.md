@@ -65,19 +65,19 @@ The documents are also saved on the host in `generated_data/<username>/` (e.g. `
 
 #### Requirements
 
-- `Java Development Kit 11/12/13/14/15`
-- `Maven 3.8.6`
+- `Java Development Kit 25`
+- `Maven 3.9`, or the Maven wrapper in this repository (`./mvnw` in place of `mvn`), which downloads Maven 3.9.16
 
-Tested on MacOS Big Sur 11.6. The repository should function in Linux systems as well. Recommended to install from archived `tar.gz` files available from <https://www.oracle.com/java/technologies/java-se-glance.html> for JDK files and <https://maven.apache.org/download.cgi> for Maven.
+Tested with JDK 25 (Temurin) and Maven 3.9.16 on Linux, in the Docker image above. Recommended to install from archived `tar.gz` files available from <https://www.oracle.com/java/technologies/java-se-glance.html> for JDK files and <https://maven.apache.org/download.cgi> for Maven.
 
 Add the following the bash or the current editor profile/rc files.
 
 ```shell
 # add java paths
-export JAVA_HOME="/Users/jdk-15.0.1.jdk/Contents/Home"
+export JAVA_HOME="/Users/jdk-25.jdk/Contents/Home"
 export PATH="$PATH:$JAVA_HOME/bin"
 # add apache maven paths
-export M2_HOME="/Users/apache-maven-3.8.6"
+export M2_HOME="/Users/apache-maven-3.9.16"
 export PATH="$PATH:${M2_HOME}/bin"
 ```
 
@@ -88,8 +88,10 @@ export PATH="$PATH:${M2_HOME}/bin"
 Generate these documents via the API web interface by launching:
 
 ```shell
-mvn quarkus:dev
+mvn quarkus:dev -Dmaven.test.skip=true
 ```
+
+`-Dmaven.test.skip=true` keeps dev mode from compiling the test sources: it ignores the test exclusions in `pom.xml`, and the excluded launchers don't compile.
 
 The API will be hosted at <http://localhost:9080/api/ws/> which can be accessed with a default username: `admin` and password: `admin`.
 

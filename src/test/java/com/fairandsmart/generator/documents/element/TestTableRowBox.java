@@ -1,6 +1,7 @@
 package com.ssdgen.generator.documents.element;
 
 import com.ssdgen.generator.documents.InvoiceGenerator;
+import com.ssdgen.generator.documents.common.StandardFonts;
 import com.ssdgen.generator.documents.layout.InvoiceLayout;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.model.InvoiceModel;
@@ -16,7 +17,6 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDFont;
-import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.JUnit4;
@@ -52,7 +52,7 @@ public class TestTableRowBox implements InvoiceLayout {
         int startPosX = 25;
         int endPosX = 400;
         int startPosY = 750;
-        PDFont font = PDType1Font.HELVETICA_BOLD;
+        PDFont font = StandardFonts.HELVETICA_BOLD;
 
         new HorizontalLineBox(startPosX, startPosY, endPosX, startPosY, Color.RED).build(stream,writer);
 

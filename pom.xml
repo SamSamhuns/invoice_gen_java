@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
   <groupId>samsamhuns.github.io</groupId>
   <artifactId>ssdgen</artifactId>
@@ -10,30 +10,30 @@
   <packaging>jar</packaging>
 
   <properties>
-    <maven.compiler.source>1.8</maven.compiler.source>
-    <maven.compiler.target>1.8</maven.compiler.target>
-    <failOnMissingWebXml>false</failOnMissingWebXml>
+    <maven.compiler.release>25</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <version.dependency.plugin>3.0.2</version.dependency.plugin>
-    <version.resource.plugin>3.0.2</version.resource.plugin>
+    <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 
-    <quarkus-plugin.version>1.6.1.Final</quarkus-plugin.version>
-    <quarkus.platform.artifact-id>quarkus-universe-bom</quarkus.platform.artifact-id>
-    <quarkus.platform.group-id>io.quarkus</quarkus.platform.group-id>
-    <quarkus.platform.version>1.6.1.Final</quarkus.platform.version>
+    <quarkus.platform.group-id>io.quarkus.platform</quarkus.platform.group-id>
+    <quarkus.platform.artifact-id>quarkus-bom</quarkus.platform.artifact-id>
+    <quarkus.platform.version>3.40.1.2</quarkus.platform.version>
+
+    <!-- compiler and surefire versions are the ones the Quarkus platform recommends -->
+    <compiler-plugin.version>3.15.0</compiler-plugin.version>
+    <surefire-plugin.version>3.5.6</surefire-plugin.version>
+    <clean-plugin.version>3.5.0</clean-plugin.version>
+    <resources-plugin.version>3.5.0</resources-plugin.version>
+    <jar-plugin.version>3.5.1</jar-plugin.version>
+    <install-plugin.version>3.2.0</install-plugin.version>
+    <deploy-plugin.version>3.2.0</deploy-plugin.version>
 
     <version.word-wrap>0.1.11</version.word-wrap>
-    <version.commons-lang>2.6</version.commons-lang>
     <version.icu4j>68.1</version.icu4j>
     <version.barcode4j>2.1</version.barcode4j>
     <version.tika-core>1.28.2</version.tika-core>
     <version.zt-zip>1.15</version.zt-zip>
     <version.junit>4.13.2</version.junit>
-    <version.pdfbox>2.0.24</version.pdfbox>
-    <version.jempbox>1.8.13</version.jempbox>
-    <version.boxable>1.4</version.boxable>
-    <version.log4j>2.17.1</version.log4j>
-    <version.jai>1.3.0</version.jai>
+    <version.pdfbox>3.0.8</version.pdfbox>
     <version.generex>1.0.2</version.generex>
     <version.gson>2.8.9</version.gson>
     <version.commons-csv>1.5</version.commons-csv>
@@ -59,9 +59,9 @@
       <version>${version.word-wrap}</version>
     </dependency>
     <dependency>
-      <groupId>commons-lang</groupId>
-      <artifactId>commons-lang</artifactId>
-      <version>${version.commons-lang}</version>
+      <!-- version managed by the Quarkus BOM -->
+      <groupId>org.apache.commons</groupId>
+      <artifactId>commons-lang3</artifactId>
     </dependency>
     <dependency>
       <groupId>com.ibm.icu</groupId>
@@ -72,6 +72,14 @@
       <groupId>net.sf.barcode4j</groupId>
       <artifactId>barcode4j</artifactId>
       <version>${version.barcode4j}</version>
+      <exclusions>
+        <!-- commons-lang 1.0 (via commons-cli 1.0) declares junit 3.7 as a compile dependency, which
+             Quarkus would otherwise put on the application's runtime classpath -->
+        <exclusion>
+          <groupId>junit</groupId>
+          <artifactId>junit</artifactId>
+        </exclusion>
+      </exclusions>
     </dependency>
     <dependency>
       <groupId>org.apache.tika</groupId>
@@ -91,59 +99,15 @@
       <scope>test</scope>
     </dependency>
     <dependency>
-      <groupId>io.quarkus</groupId>
-      <artifactId>quarkus-junit5</artifactId>
-      <scope>test</scope>
-    </dependency>
-    <dependency>
-      <groupId>io.rest-assured</groupId>
-      <artifactId>rest-assured</artifactId>
-      <scope>test</scope>
-    </dependency>
-    <dependency>
       <groupId>org.apache.pdfbox</groupId>
       <artifactId>pdfbox</artifactId>
       <version>${version.pdfbox}</version>
     </dependency>
     <dependency>
-      <groupId>org.apache.pdfbox</groupId>
-      <artifactId>fontbox</artifactId>
-      <version>${version.pdfbox}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.pdfbox</groupId>
-      <artifactId>jempbox</artifactId>
-      <version>${version.jempbox}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.pdfbox</groupId>
-      <artifactId>xmpbox</artifactId>
-      <version>${version.pdfbox}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.pdfbox</groupId>
-      <artifactId>preflight</artifactId>
-      <version>${version.pdfbox}</version>
-    </dependency>
-    <dependency>
+      <!-- provides ImageIOUtil -->
       <groupId>org.apache.pdfbox</groupId>
       <artifactId>pdfbox-tools</artifactId>
       <version>${version.pdfbox}</version>
-    </dependency>
-    <dependency>
-      <groupId>com.github.dhorions</groupId>
-      <artifactId>boxable</artifactId>
-      <version>${version.boxable}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.logging.log4j</groupId>
-      <artifactId>log4j-core</artifactId>
-      <version>${version.log4j}</version>
-    </dependency>
-    <dependency>
-      <groupId>com.github.jai-imageio</groupId>
-      <artifactId>jai-imageio-core</artifactId>
-      <version>${version.jai}</version>
     </dependency>
     <dependency>
       <groupId>com.github.mifmif</groupId>
@@ -164,6 +128,11 @@
       <groupId>com.github.javafaker</groupId>
       <artifactId>javafaker</artifactId>
       <version>${version.javafaker}</version>
+    </dependency>
+    <dependency>
+      <!-- JAXB annotations on evaluation.InfoMap; version managed by the Quarkus BOM -->
+      <groupId>jakarta.xml.bind</groupId>
+      <artifactId>jakarta.xml.bind-api</artifactId>
     </dependency>
     <dependency>
       <groupId>io.quarkus</groupId>
@@ -196,10 +165,6 @@
     <dependency>
       <groupId>io.quarkus</groupId>
       <artifactId>quarkus-jdbc-h2</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>io.quarkus</groupId>
-      <artifactId>quarkus-oidc</artifactId>
     </dependency>
     <dependency>
       <groupId>io.quarkus</groupId>
@@ -249,13 +214,16 @@
   <build>
     <plugins>
       <plugin>
-        <groupId>io.quarkus</groupId>
+        <groupId>${quarkus.platform.group-id}</groupId>
         <artifactId>quarkus-maven-plugin</artifactId>
-        <version>${quarkus-plugin.version}</version>
+        <version>${quarkus.platform.version}</version>
+        <extensions>true</extensions>
         <executions>
           <execution>
             <goals>
               <goal>build</goal>
+              <goal>generate-code</goal>
+              <goal>generate-code-tests</goal>
             </goals>
           </execution>
         </executions>
@@ -263,25 +231,58 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>
-        <version>3.10.1</version>
-        <executions>
-          <execution>
-            <id>default-testCompile</id>
-            <phase>test</phase>
-            <configuration>
-              <testExcludes>
-                <exclude>**/*TestLaunch.java</exclude>
-                <exclude>**/*TestDiversityLaunch.java</exclude>
-                <exclude>**/*TestSSDDiversityAlign.java</exclude>
-                <exclude>**/*TestSSDDiversityOverlapping.java</exclude>
-                <exclude>**/*TestSSDDiversitySCR.java</exclude>
-                <exclude>**/*TestSSDDiversitySELF_BLEU.java</exclude>
-              </testExcludes>
-            </configuration>
-          </execution>
-        </executions>
+        <version>${compiler-plugin.version}</version>
+        <configuration>
+          <parameters>true</parameters>
+          <!-- not compiled or run by the build: interactive launchers and diversity evaluations -->
+          <testExcludes>
+            <exclude>**/*TestLaunch.java</exclude>
+            <exclude>**/*TestDiversityLaunch.java</exclude>
+            <exclude>**/*TestSSDDiversityAlign.java</exclude>
+            <exclude>**/*TestSSDDiversityOverlapping.java</exclude>
+            <exclude>**/*TestSSDDiversitySCR.java</exclude>
+            <exclude>**/*TestSSDDiversitySELF_BLEU.java</exclude>
+          </testExcludes>
+        </configuration>
       </plugin>
       <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>${surefire-plugin.version}</version>
+        <configuration>
+          <systemPropertyVariables>
+            <java.util.logging.manager>org.jboss.logmanager.LogManager</java.util.logging.manager>
+            <maven.home>${maven.home}</maven.home>
+          </systemPropertyVariables>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-clean-plugin</artifactId>
+        <version>${clean-plugin.version}</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-resources-plugin</artifactId>
+        <version>${resources-plugin.version}</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <version>${jar-plugin.version}</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-install-plugin</artifactId>
+        <version>${install-plugin.version}</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-deploy-plugin</artifactId>
+        <version>${deploy-plugin.version}</version>
+      </plugin>
+      <plugin>
+        <!-- not bound to the build; run by hand, e.g. mvn license:update-file-header -->
         <groupId>org.codehaus.mojo</groupId>
         <artifactId>license-maven-plugin</artifactId>
         <version>2.0.0</version>
@@ -294,21 +295,6 @@
           <descriptionTemplate>${basedir}/src/etc/header.ftl</descriptionTemplate>
           <offline>true</offline>
         </configuration>
-        <executions>
-          <execution>
-            <id>update-headers</id>
-            <goals>
-              <goal>update-file-header</goal>
-            </goals>
-            <phase>process-sources</phase>
-          </execution>
-          <execution>
-            <id>download-licenses</id>
-            <goals>
-              <goal>download-licenses</goal>
-            </goals>
-          </execution>
-        </executions>
       </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
@@ -338,6 +324,18 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-project-info-reports-plugin</artifactId>
         <version>3.0.0</version>
+        <reportSets>
+          <reportSet>
+            <reports>
+              <report>team</report>
+              <report>mailing-lists</report>
+              <report>ci-management</report>
+              <report>issue-management</report>
+              <report>licenses</report>
+              <report>scm</report>
+            </reports>
+          </reportSet>
+        </reportSets>
       </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
@@ -354,23 +352,6 @@
             <inherited>false</inherited>
             <reports>
               <report>aggregate</report>
-            </reports>
-          </reportSet>
-        </reportSets>
-      </plugin>
-      <plugin>
-        <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-project-info-reports-plugin</artifactId>
-        <version>LATEST</version>
-        <reportSets>
-          <reportSet>
-            <reports>
-              <report>team</report>
-              <report>mailing-lists</report>
-              <report>ci-management</report>
-              <report>issue-management</report>
-              <report>licenses</report>
-              <report>scm</report>
             </reports>
           </reportSet>
         </reportSets>

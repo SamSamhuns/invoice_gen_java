@@ -9,10 +9,11 @@ import com.ssdgen.generator.job.JobManager;
 import com.ssdgen.generator.job.JobNotFoundException;
 import com.ssdgen.generator.job.entity.Job;
 
-import javax.enterprise.context.Dependent;
-import javax.enterprise.inject.Any;
-import javax.enterprise.inject.Instance;
-import javax.inject.Inject;
+import jakarta.enterprise.context.Dependent;
+import jakarta.enterprise.context.control.ActivateRequestContext;
+import jakarta.enterprise.inject.Any;
+import jakarta.enterprise.inject.Instance;
+import jakarta.inject.Inject;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Arrays;
@@ -67,6 +68,7 @@ public class PayslipGenerationHandler implements JobHandler {
     }
 
     @Override
+    @ActivateRequestContext // runs on a job thread, after the submitting request has ended
     public void run() {
         LOGGER.log(Level.INFO, "Starting Generation Handler thread");
         StringBuffer report = new StringBuffer();

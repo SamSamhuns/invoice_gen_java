@@ -1,5 +1,6 @@
 package com.ssdgen.generator.documents.element.footer;
 
+import com.ssdgen.generator.documents.common.StandardFonts;
 import com.ssdgen.generator.documents.data.model.IDNumbers;
 import com.ssdgen.generator.documents.data.model.PayslipModel;
 import com.ssdgen.generator.documents.element.BoundingBox;
@@ -13,7 +14,6 @@ import com.ssdgen.generator.documents.element.textbox.SimpleTextBox;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.font.PDFont;
-import org.apache.pdfbox.pdmodel.font.PDType1Font;
 
 import javax.xml.stream.XMLStreamWriter;
 import java.awt.Color;
@@ -63,7 +63,7 @@ public class SumUpSalaryPayslipBox extends ElementBox {
         float[] configRow = { 240f, 90f };
         VerticalContainer idContainer = new VerticalContainer(0, 0, 0);
         HorizontalContainer container = new HorizontalContainer(0, 0);
-        SimpleTextBox emptyBox = new SimpleTextBox(PDType1Font.HELVETICA, fontSize, 0, 0, "", Color.BLACK, null,
+        SimpleTextBox emptyBox = new SimpleTextBox(StandardFonts.HELVETICA, fontSize, 0, 0, "", Color.BLACK, null,
                 HAlign.CENTER);
 
         idContainer.addElement(new HorizontalLineBox(0, 0, configRow[0] + configRow[1] + 15, 0));
@@ -94,7 +94,7 @@ public class SumUpSalaryPayslipBox extends ElementBox {
         float[] configRow = { 240f, 90f };
         VerticalContainer idContainer = new VerticalContainer(0, 0, 0);
         HorizontalContainer container = new HorizontalContainer(0, 0);
-        SimpleTextBox emptyBox = new SimpleTextBox(PDType1Font.HELVETICA, fontSize, 0, 0, "", Color.BLACK, null,
+        SimpleTextBox emptyBox = new SimpleTextBox(StandardFonts.HELVETICA, fontSize, 0, 0, "", Color.BLACK, null,
                 HAlign.CENTER);
 
         idContainer.addElement(new HorizontalLineBox(0, 0, configRow[0] + configRow[1] + 15, 0));
@@ -124,7 +124,7 @@ public class SumUpSalaryPayslipBox extends ElementBox {
         float[] configRow = { 240f, 90f };
         VerticalContainer idContainer = new VerticalContainer(0, 0, 0);
         HorizontalContainer container = new HorizontalContainer(0, 0);
-        SimpleTextBox emptyBox = new SimpleTextBox(PDType1Font.HELVETICA, fontSize, 0, 0, "", Color.BLACK, null,
+        SimpleTextBox emptyBox = new SimpleTextBox(StandardFonts.HELVETICA, fontSize, 0, 0, "", Color.BLACK, null,
                 HAlign.CENTER);
 
         idContainer.addElement(new HorizontalLineBox(0, 0, configRow[0] + configRow[1] + 15, 0));

@@ -2,7 +2,7 @@ package com.ssdgen.generator.documents.common;
 
 import org.apache.pdfbox.pdmodel.font.encoding.WinAnsiEncoding;
 
-public class VerifCharEncoding extends WinAnsiEncoding {
+public class VerifCharEncoding {
 
     public static String remove(String test) {
         StringBuilder b = new StringBuilder();

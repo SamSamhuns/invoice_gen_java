@@ -1,6 +1,7 @@
 package com.ssdgen.generator.documents.element;
 
 import com.ssdgen.generator.documents.InvoiceGenerator;
+import com.ssdgen.generator.documents.common.StandardFonts;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBox;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.model.InvoiceModel;
@@ -12,7 +13,6 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDFont;
-import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.JUnit4;
@@ -48,7 +48,7 @@ public class TestSimpleTextBox implements InvoiceLayout {
 
         int currentPosY = 750;
 
-        PDFont font = PDType1Font.HELVETICA_BOLD;
+        PDFont font = StandardFonts.HELVETICA_BOLD;
 
         stream.moveTo( 20, 750);
         stream.lineTo( 400, 750);

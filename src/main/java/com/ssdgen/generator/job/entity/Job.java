@@ -2,14 +2,13 @@ package com.ssdgen.generator.job.entity;
 
 import io.quarkus.hibernate.orm.panache.PanacheEntity;
 
-import javax.annotation.Nonnull;
-import javax.persistence.ElementCollection;
-import javax.persistence.Entity;
-import javax.persistence.EnumType;
-import javax.persistence.Enumerated;
-import javax.persistence.Lob;
-import javax.persistence.Transient;
-import javax.persistence.Version;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Lob;
+import jakarta.persistence.Transient;
+import jakarta.persistence.Version;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -53,7 +52,7 @@ public class Job extends PanacheEntity implements Delayed {
     }
 
     @Override
-    public int compareTo(@Nonnull Delayed obj) {
+    public int compareTo(Delayed obj) {
         LOGGER.log(Level.FINE, "Comparing to another object: " + obj);
         if (!(obj instanceof Job)) {
             throw new IllegalArgumentException("Illegal comparison to non-Job");

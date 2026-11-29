@@ -7,10 +7,10 @@ import com.ssdgen.generator.workspace.entity.Workspace;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.apache.tika.Tika;
 
-import javax.annotation.PostConstruct;
-import javax.inject.Inject;
-import javax.inject.Singleton;
-import javax.transaction.Transactional;
+import jakarta.annotation.PostConstruct;
+import jakarta.inject.Inject;
+import jakarta.inject.Singleton;
+import jakarta.transaction.Transactional;
 import java.io.IOException;
 import java.io.File;
 import java.nio.file.AccessDeniedException;

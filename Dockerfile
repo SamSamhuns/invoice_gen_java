@@ -1,16 +1,22 @@
 # Maven dockerfiles available from https://github.com/carlossg/docker-maven
-FROM maven:3.8.6-openjdk-11
+FROM maven:3.9-eclipse-temurin-25
 
 # set work directory
 WORKDIR /ssd_gen
 
-# install pom packages
-COPY src/etc /ssd_gen/src/etc
+# Pre-fetch everything Maven and Quarkus need, so this layer is reused while pom.xml is unchanged:
+# - dependency:go-offline: the build plugins and their dependencies
+# - quarkus:go-offline: the application dependencies for the build, tests and dev mode
+# - quarkus:dev with the JVM option -version: resolves the dev mode launcher's own classpath, then the
+#   launched JVM prints its version and exits, so dev mode ends instead of serving
 COPY pom.xml /ssd_gen
-RUN mvn package
+RUN mvn -B org.apache.maven.plugins:maven-dependency-plugin:3.11.0:go-offline quarkus:go-offline \
+    && mvn -B quarkus:dev -Djvm.args=-version -Dquarkus.analytics.disabled=true
 
 # freq changing files are added below
 COPY . /ssd_gen
 
-# use this to run the api server
-CMD ["mvn", "quarkus:dev"]
+# use this to run the api server. Dev mode listens on localhost only unless quarkus.http.host is set.
+# maven.test.skip: dev mode compiles the test sources without pom.xml's testExcludes, and the excluded
+# launchers don't compile
+CMD ["mvn", "quarkus:dev", "-Dquarkus.http.host=0.0.0.0", "-Dquarkus.analytics.disabled=true", "-Dmaven.test.skip=true"]
