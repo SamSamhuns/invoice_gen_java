@@ -41,7 +41,7 @@ public class ReceiptProductBox extends ElementBox {
     private String[] chosenFormatHeaders;
 
     private static final List<String[]> tableFormat = new ArrayList<>();
-    {
+    static {
         tableFormat.add(new String[] { "PD", "QTY", "UP", "PTWTX" });
         tableFormat.add(new String[] { "QTY", "PD", "UP", "PTWTX" });
         tableFormat.add(new String[] { "QTY", "PD", "PTWTX" });
@@ -49,7 +49,7 @@ public class ReceiptProductBox extends ElementBox {
     }
 
     private static final List<float[]> tableConfig = new ArrayList<>();
-    {
+    static {
         tableConfig.add(new float[] { 100f, 60f, 70f, 70f });
         tableConfig.add(new float[] { 60f, 100f, 70f, 70f });
         tableConfig.add(new float[] { 40f, 180f, 80f });

@@ -36,7 +36,7 @@ public class EmployeeInfoPayslipBox extends ElementBox {
     private String[] idNames;
     private List<String> listOptClasses;
     private static final List<String[]> idNumbersOrder = new ArrayList<>();
-    {
+    static {
         // idNumbersOrder.add(new String[] {"Siret", "Toa", "Vat"} );
 
         idNumbersOrder.add(new String[] { "Toa", "Cid", "Siret", "Vat" });

@@ -2,17 +2,15 @@ package com.ssdgen.generator.documents.data.model;
 
 import com.ssdgen.generator.documents.data.generator.ModelGenerator;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
-import com.google.gson.Gson;
+import com.ssdgen.generator.documents.data.helper.HelperCommon;
 import com.google.gson.reflect.TypeToken;
 
-import java.io.InputStreamReader;
-import java.io.Reader;
-import java.lang.reflect.Type;
 import java.util.Map;
 import java.util.List;
 import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 public class Signature {
@@ -66,7 +64,7 @@ public class Signature {
 
         private static final Map<String, String> signatureLabels = new LinkedHashMap<>();
 
-        {
+        static {
             signatureLabels.put("Signature du service des finances", "fr");
             signatureLabels.put("Signataire autorisé", "fr");
             signatureLabels.put("Représentation légale", "fr");
@@ -84,21 +82,22 @@ public class Signature {
         private static final List<String> signaturesFileList = Arrays.asList(
                 "common/signature/kaggle_real_forged/metadata.json",
                 "common/signature/multi_script_handwritten_signature/metadata.json");
-        private static final List<Signature> signatures = new ArrayList<Signature>();
-        {
+        // A document gets a new signature, thus these signatures do not change.
+        private static final Supplier<List<Signature>> signatures = HelperCommon.loadOnce(() -> {
+            List<Signature> all = new ArrayList<>();
             for (String signatureFile : signaturesFileList) {
-                Reader jsonReader = new InputStreamReader(
-                        Signature.class.getClassLoader().getResourceAsStream(signatureFile));
-                Gson gson = new Gson();
-                Type collectionType = new TypeToken<List<Signature>>() {
-                }.getType();
-                signatures.addAll(gson.fromJson(jsonReader, collectionType));
+                all.addAll(HelperCommon.readAssetMetadata("common/signature/", signatureFile,
+                        new TypeToken<List<Signature>>() {
+                        }.getType(), Signature::getFullPath));
             }
-        }
+            return List.copyOf(all);
+        });
 
         @Override
         public Signature generate(GenerationContext ctx) {
-            Signature signatureObj = signatures.get(ctx.getRandom().nextInt(signatures.size()));
+            List<Signature> all = signatures.get();
+            Signature source = all.get(ctx.getRandom().nextInt(all.size()));
+            Signature signatureObj = new Signature(source.getFullPath(), source.getName());
             List<String> sigLabels = signatureLabels.entrySet().stream()
                     .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
                     .collect(Collectors.toList());

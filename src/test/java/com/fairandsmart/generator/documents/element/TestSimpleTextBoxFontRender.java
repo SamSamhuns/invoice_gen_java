@@ -13,7 +13,6 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDFont;
-import org.apache.pdfbox.pdmodel.font.PDType0Font;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.JUnit4;
@@ -22,7 +21,6 @@ import javax.xml.stream.XMLStreamWriter;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.Files;
-import java.io.File;
 import java.util.Arrays;
 import java.util.List;
 
@@ -69,9 +67,9 @@ public class TestSimpleTextBoxFontRender implements InvoiceLayout {
 
         SimpleTextBox stb;
         for (List<String> fontNBI : ttfFontNormalBoldItalicList) {
-            PDFont NFont = PDType0Font.load(document, new File(HelperCommon.getResourceFullPath(this, "common/font/" + fontNBI.get(0))));
-            PDFont BFont = PDType0Font.load(document, new File(HelperCommon.getResourceFullPath(this, "common/font/" + fontNBI.get(1))));
-            PDFont IFont = PDType0Font.load(document, new File(HelperCommon.getResourceFullPath(this, "common/font/" + fontNBI.get(2))));
+            PDFont NFont = HelperCommon.loadFont(document, fontNBI.get(0));
+            PDFont BFont = HelperCommon.loadFont(document, fontNBI.get(1));
+            PDFont IFont = HelperCommon.loadFont(document, fontNBI.get(2));
 
             stb = new SimpleTextBox(NFont, 12, 20, currentPosY, "Normal: "+fontNBI.get(0));
             stb.build(stream,writer);
@@ -88,7 +86,7 @@ public class TestSimpleTextBoxFontRender implements InvoiceLayout {
         String ar_currency = "إ.د";
 
         String fontNonANSI = "A_Nefel_Sereke.ttf";
-        HelperCommon.PDCustomFonts nonAFont = HelperCommon.getNonANSIRandomPDFontFamily(document, this);
+        HelperCommon.PDCustomFonts nonAFont = HelperCommon.getNonANSIRandomPDFontFamily(document);
         PDFont NFont = nonAFont.getFontNormal();
         PDFont BFont = nonAFont.getFontBold();
         PDFont IFont = nonAFont.getFontItalic();

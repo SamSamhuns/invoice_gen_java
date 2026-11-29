@@ -87,7 +87,7 @@ public class BDmobilierLayout implements InvoiceLayout {
         Address address = company.getAddress();
 
         // Set fontFaces
-        HelperCommon.PDCustomFonts fontSet = HelperCommon.getRandomPDFontFamily(document, this);
+        HelperCommon.PDCustomFonts fontSet = HelperCommon.getRandomPDFontFamily(document);
         PDFont fontN = fontSet.getFontNormal();
         PDFont fontB = fontSet.getFontBold();
         PDFont fontI = fontSet.getFontItalic();
@@ -108,8 +108,7 @@ public class BDmobilierLayout implements InvoiceLayout {
         Color grayish = HelperCommon.getRandomGrayishColor();
 
         // load logo img
-        String logoPath = HelperCommon.getResourceFullPath(this, "common/logo/" + company.getLogo().getFullPath());
-        PDImageXObject logoImg = PDImageXObject.createFromFile(logoPath, document);
+        PDImageXObject logoImg = HelperCommon.loadImage(document, "common/logo/" + company.getLogo().getFullPath());
 
         /*//////////////////   Build Page components now   //////////////////*/
 
@@ -272,8 +271,7 @@ public class BDmobilierLayout implements InvoiceLayout {
                     sigTX + sigTextBox.getBBox().getWidth() + 10, sigTY + 5
                     ).build(stream,writer);
 
-            String sigPath = HelperCommon.getResourceFullPath(this, "common/signature/" + company.getSignature().getFullPath());
-            PDImageXObject sigImg = PDImageXObject.createFromFile(sigPath, document);
+            PDImageXObject sigImg = HelperCommon.loadImage(document, "common/signature/" + company.getSignature().getFullPath());
 
             float maxSW = 110, maxSH = 65;
             float sigScale = Math.min(maxSW/sigImg.getWidth(), maxSH/sigImg.getHeight());

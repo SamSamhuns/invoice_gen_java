@@ -1,32 +1,27 @@
 package com.ssdgen.generator.documents.data.generator;
 
-import com.google.gson.Gson;
+import com.ssdgen.generator.documents.data.helper.HelperCommon;
 import com.google.gson.reflect.TypeToken;
-
-import java.lang.reflect.Type;
-import java.io.InputStreamReader;
-import java.io.Reader;
 
 import java.util.Map;
 import java.util.List;
 import java.util.Random;
 import java.util.ArrayList;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import java.util.function.Supplier;
 
 public class GenerationContext {
-
-    private static final Logger LOGGER = Logger.getLogger(GenerationContext.class.getName());
 
     private static final List<String> countries = new ArrayList<>();
     private static final List<String> languages = new ArrayList<>();
     private static final List<String> locales = new ArrayList<>();
     private static final List<String> currencies = new ArrayList<>();
     private static final Random rnd = new Random();
-    private static List<Map<String, Object>> configMaps;
-    private static int maxProductNum = 6;
+    // The generation probabilities of each layout. No code changes them.
+    private static final Supplier<List<Map<String, Object>>> configMaps = HelperCommon.loadJsonRows(
+            "config/generation_probabilities.json", new TypeToken<List<Map<String, Object>>>() {
+            }.getType());
 
-    {
+    static {
         // countries.add("FR");
         // countries.add("LU");
         // countries.add("BE");
@@ -34,11 +29,11 @@ public class GenerationContext {
         // countries.add("US_west");
         countries.add("AE_en");
     }
-    {
+    static {
         // languages.add("fr");
         languages.add("en");
     }
-    {
+    static {
         // locales.add("fr");
         locales.add("en");
         locales.add("en-MS");
@@ -48,7 +43,7 @@ public class GenerationContext {
         locales.add("en-SG");
         locales.add("uk");
     }
-    {
+    static {
         currencies.add("EUR");
         // currencies.add("€");
         currencies.add("USD");
@@ -72,6 +67,7 @@ public class GenerationContext {
     private String brandName;
     private String currency;
     private long date;
+    private int maxProductNum = 6;
 
     public GenerationContext() {
         brandName = ".*";
@@ -138,11 +134,7 @@ public class GenerationContext {
     }
 
     public List<Map<String, Object>> getConfigMaps() {
-        return configMaps;
-    }
-
-    public void setConfigMaps(List<Map<String, Object>> configMaps) {
-        GenerationContext.configMaps = configMaps;
+        return configMaps.get();
     }
 
     public int getMaxProductNum() {
@@ -150,7 +142,7 @@ public class GenerationContext {
     }
 
     public void setMaxProductNum(int maxProductNum) {
-        GenerationContext.maxProductNum = maxProductNum;
+        this.maxProductNum = maxProductNum;
     }
 
     @Override
@@ -165,24 +157,6 @@ public class GenerationContext {
                 '}';
     }
 
-    // load configuration files //
-    {
-        final String genProbConfigFile = "config/generation_probabilities.json";
-        {
-            configMaps = new ArrayList<Map<String, Object>>();
-            try {
-                Reader jsonReader = new InputStreamReader(
-                        GenerationContext.class.getClassLoader().getResourceAsStream(genProbConfigFile));
-                Gson gson = new Gson();
-                Type collectionType = new TypeToken<List<Map<String, Object>>>() {
-                }.getType();
-                configMaps.addAll(gson.fromJson(jsonReader, collectionType));
-            } catch (Exception e) {
-                LOGGER.log(Level.SEVERE, "unable to parse json source: " + genProbConfigFile, e);
-            }
-        }
-    }
-
     public static GenerationContext generate() {
         GenerationContext ctx = new GenerationContext();
         String lang = languages.get(rnd.nextInt(languages.size()));
@@ -195,7 +169,6 @@ public class GenerationContext {
         ctx.setLocale(locale);
         ctx.setLanguagePayslip(lang);
         ctx.setCurrency(currency);
-        ctx.setConfigMaps(configMaps);
         return ctx;
     }
 }

@@ -12,7 +12,7 @@ public class Model {
     private Client client;
     private ProductContainer productContainer;
     private static final Random rnd = new Random();
-    private static List<Map<String, Object>> configMaps;
+    private List<Map<String, Object>> configMaps;
 
     public Model() {
     }
@@ -79,7 +79,7 @@ public class Model {
     }
 
     public void setConfigMaps(List<Map<String, Object>> configMaps) {
-        Model.configMaps = configMaps;
+        this.configMaps = configMaps;
     }
 
     @Override

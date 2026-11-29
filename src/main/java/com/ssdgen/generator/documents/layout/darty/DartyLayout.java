@@ -87,7 +87,7 @@ public class DartyLayout implements InvoiceLayout {
         Map<String, Boolean> proba = HelperCommon.getMatchedConfigMap(model.getConfigMaps(), this.name());
 
         // Set fontFaces
-        HelperCommon.PDCustomFonts fontSet = HelperCommon.getRandomPDFontFamily(document, this);
+        HelperCommon.PDCustomFonts fontSet = HelperCommon.getRandomPDFontFamily(document);
         PDFont fontN = fontSet.getFontNormal();
         PDFont fontB = fontSet.getFontBold();
         PDFont fontI = fontSet.getFontItalic();
@@ -112,8 +112,7 @@ public class DartyLayout implements InvoiceLayout {
         Color lineStrokeColor = proba.get("line_stroke_black") ? black: themeColor;
 
         // load logo img
-        String logoPath = HelperCommon.getResourceFullPath(this, "common/logo/" + company.getLogo().getFullPath());
-        PDImageXObject logoImg = PDImageXObject.createFromFile(logoPath, document);
+        PDImageXObject logoImg = HelperCommon.loadImage(document, "common/logo/" + company.getLogo().getFullPath());
         float logoWidth; float logoHeight;
         float maxLogoWidth; float maxLogoHeight;
         float posLogoX; float posLogoY;
@@ -259,8 +258,7 @@ public class DartyLayout implements InvoiceLayout {
                     sigTX + sigTextBox.getBBox().getWidth() + 5, sigTY + 5,
                     lineStrokeColor).build(stream,writer);
 
-            String sigPath = HelperCommon.getResourceFullPath(this, "common/signature/" + company.getSignature().getFullPath());
-            PDImageXObject sigImg = PDImageXObject.createFromFile(sigPath, document);
+            PDImageXObject sigImg = HelperCommon.loadImage(document, "common/signature/" + company.getSignature().getFullPath());
 
             float maxSW = 110, maxSH = 65;
             float sigScale = Math.min(maxSW/sigImg.getWidth(), maxSH/sigImg.getHeight());

@@ -1,18 +1,15 @@
 package com.ssdgen.generator.documents.data.model;
 
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
-import com.google.gson.Gson;
+import com.ssdgen.generator.documents.data.helper.HelperCommon;
 import com.google.gson.reflect.TypeToken;
 
-import java.io.InputStreamReader;
-import java.io.Reader;
-import java.lang.reflect.Type;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 public class SalaryCotisationTable {
@@ -206,12 +203,12 @@ public class SalaryCotisationTable {
         private static final Map<String, String> employerRateHeads = new LinkedHashMap<>();
         private static final Map<String, String> employerContrHeads = new LinkedHashMap<>();
 
-        {
+        static {
             codeElementHeads.put("Élément", "fr");
             codeElementHeads.put("Element", "en");
         }
 
-        {
+        static {
             headingHeads.put("Désignation", "fr");
             headingHeads.put("Rubriques", "fr");
             headingHeads.put("libellé", "fr");
@@ -221,7 +218,7 @@ public class SalaryCotisationTable {
             headingHeads.put("Wording", "en");
         }
 
-        {
+        static {
             baseHeads.put("Base", "fr");
             baseHeads.put("Nombre ou base", "fr");
             baseHeads.put("Quantité ou base", "fr");
@@ -232,7 +229,7 @@ public class SalaryCotisationTable {
 
         }
 
-        {
+        static {
             salaryRateHeads.put("Taux salarial", "fr");
             salaryRateHeads.put("Taux ou %", "fr");
             salaryRateHeads.put("Tx. SAL", "fr");
@@ -243,7 +240,7 @@ public class SalaryCotisationTable {
             salaryRateHeads.put("RATE", "en");
         }
 
-        {
+        static {
             employeeContrHeads.put("Cot. Salariales", "fr");
             employeeContrHeads.put("Montant", "fr");
             employeeContrHeads.put("Mt. SAL", "fr");
@@ -255,7 +252,7 @@ public class SalaryCotisationTable {
             employeeContrHeads.put("Salary Amount", "en");
         }
 
-        {
+        static {
             employerRateHeads.put("Taux patronal", "fr");
             employerRateHeads.put("Tx. PAT", "fr");
             employerRateHeads.put("Taux", "fr");
@@ -264,7 +261,7 @@ public class SalaryCotisationTable {
             employerRateHeads.put("Rate", "en");
         }
 
-        {
+        static {
             employerContrHeads.put("Cot. Patronales", "fr");
             employerContrHeads.put("Montant", "fr");
             employerContrHeads.put("Mt. PAT", "fr");
@@ -275,96 +272,47 @@ public class SalaryCotisationTable {
 
         }
 
-        // cotisations santé
-        private final List<List<SalaryLine>> santeCotisations;// products;
-        private static final String cotisationFileSante = "payslips/salary/cotisations_santé.json";
-        {
-            Reader jsonReader = new InputStreamReader(
-                    SalaryCotisationTable.class.getClassLoader().getResourceAsStream(cotisationFileSante));
-            Gson gson = new Gson();
-            Type collectionType = new TypeToken<Collection<Collection<SalaryLine>>>() {
-            }.getType();
-            santeCotisations = gson.fromJson(jsonReader, collectionType);
-        }
-        // cotisations accidents de travail
-        private final List<List<SalaryLine>> accidentCotisation;// products;
-        private static final String cotisationFileAccident = "payslips/salary/cotisations_accidents.json";
-        {
-            Reader jsonReader = new InputStreamReader(
-                    SalaryCotisationTable.class.getClassLoader().getResourceAsStream(cotisationFileAccident));
-            Gson gson = new Gson();
-            Type collectionType = new TypeToken<Collection<Collection<SalaryLine>>>() {
-            }.getType();
-            accidentCotisation = gson.fromJson(jsonReader, collectionType);
-        }
-        // cotisation retraite
-        private final List<List<SalaryLine>> retaraiteCotisation;// products;
-        private static final String cotisationFileRetraite = "payslips/salary/cotisations_retraite.json";
-        {
-            Reader jsonReader = new InputStreamReader(
-                    SalaryCotisationTable.class.getClassLoader().getResourceAsStream(cotisationFileRetraite));
-            Gson gson = new Gson();
-            Type collectionType = new TypeToken<Collection<Collection<SalaryLine>>>() {
-            }.getType();
-            retaraiteCotisation = gson.fromJson(jsonReader, collectionType);
-        }
-        // cotisations prestations familiales
-        private final List<List<SalaryLine>> prestationsCotisation;// products;
-        private static final String cotisationFilePrest = "payslips/salary/cotisations_prestation_fam.json";
-        {
-            Reader jsonReader = new InputStreamReader(
-                    SalaryCotisationTable.class.getClassLoader().getResourceAsStream(cotisationFilePrest));
-            Gson gson = new Gson();
-            Type collectionType = new TypeToken<Collection<Collection<SalaryLine>>>() {
-            }.getType();
-            prestationsCotisation = gson.fromJson(jsonReader, collectionType);
-        }
-        // cotisations chomage
-        private final List<List<SalaryLine>> chomageCotisation;// products;
-        private static final String cotisationFileChomage = "payslips/salary/cotisations_chomage.json";
-        {
-            Reader jsonReader = new InputStreamReader(
-                    SalaryCotisationTable.class.getClassLoader().getResourceAsStream(cotisationFileChomage));
-            Gson gson = new Gson();
-            Type collectionType = new TypeToken<Collection<Collection<SalaryLine>>>() {
-            }.getType();
-            chomageCotisation = gson.fromJson(jsonReader, collectionType);
+        // Each file has groups of salary lines. A document gets a copy of one group, thus the groups do not change.
+        // health contributions
+        private static final Supplier<List<List<SalaryLine>>> santeCotisations =
+                loadGroups("payslips/salary/cotisations_santé.json");
+        // work accident contributions
+        private static final Supplier<List<List<SalaryLine>>> accidentCotisation =
+                loadGroups("payslips/salary/cotisations_accidents.json");
+        // pension contributions
+        private static final Supplier<List<List<SalaryLine>>> retaraiteCotisation =
+                loadGroups("payslips/salary/cotisations_retraite.json");
+        // family benefit contributions
+        private static final Supplier<List<List<SalaryLine>>> prestationsCotisation =
+                loadGroups("payslips/salary/cotisations_prestation_fam.json");
+        // unemployment contributions
+        private static final Supplier<List<List<SalaryLine>>> chomageCotisation =
+                loadGroups("payslips/salary/cotisations_chomage.json");
+        // other contributions
+        private static final Supplier<List<List<SalaryLine>>> othercotisations =
+                loadGroups("payslips/salary/cotisations_autres.json");
+        // CSG that is not deductible
+        private static final Supplier<List<List<SalaryLine>>> csgcotisations =
+                loadGroups("payslips/salary/cotisations_csg_nondeduct.json");
+        // pay components
+        private static final Supplier<List<List<SalaryLine>>> composantesRenum =
+                loadGroups("payslips/salary/composantes_remunération.json");
+
+        private static Supplier<List<List<SalaryLine>>> loadGroups(String file) {
+            return HelperCommon.loadJsonRows(file, new TypeToken<List<List<SalaryLine>>>() {
+            }.getType());
         }
 
-        // autres cotisations
-        private final List<List<SalaryLine>> othercotisations;// products;
-        private static final String othercotisationsFile = "payslips/salary/cotisations_autres.json";
-        {
-            Reader jsonReader = new InputStreamReader(
-                    SalaryCotisationTable.class.getClassLoader().getResourceAsStream(othercotisationsFile));
-            Gson gson = new Gson();
-            Type collectionType = new TypeToken<Collection<Collection<SalaryLine>>>() {
-            }.getType();
-            othercotisations = gson.fromJson(jsonReader, collectionType);
-        }
-
-        // csg deductible
-        private final List<List<SalaryLine>> csgcotisations;// products;
-        private static final String csgcotisationsFile = "payslips/salary/cotisations_csg_nondeduct.json";
-        {
-            Reader jsonReader = new InputStreamReader(
-                    SalaryCotisationTable.class.getClassLoader().getResourceAsStream(csgcotisationsFile));
-            Gson gson = new Gson();
-            Type collectionType = new TypeToken<Collection<Collection<SalaryLine>>>() {
-            }.getType();
-            csgcotisations = gson.fromJson(jsonReader, collectionType);
-        }
-
-        // composantes remuneration
-        private final List<List<SalaryLine>> composantesRenum;// products;
-        private static final String composantesRenumFile = "payslips/salary/composantes_remunération.json";
-        {
-            Reader jsonReader = new InputStreamReader(
-                    SalaryCotisationTable.class.getClassLoader().getResourceAsStream(composantesRenumFile));
-            Gson gson = new Gson();
-            Type collectionType = new TypeToken<Collection<Collection<SalaryLine>>>() {
-            }.getType();
-            composantesRenum = gson.fromJson(jsonReader, collectionType);
+        // Gives a copy of a random group of salary lines
+        private static List<SalaryLine> randomGroup(Supplier<List<List<SalaryLine>>> groups, GenerationContext ctx) {
+            List<List<SalaryLine>> all = groups.get();
+            List<SalaryLine> copy = new ArrayList<>();
+            for (SalaryLine line : all.get(ctx.getRandom().nextInt(all.size()))) {
+                copy.add(new SalaryLine(line.getCodeElement(), line.getHeading(), line.getBase(),
+                        line.getSalaryRate(), line.getEmployeeContributions(), line.getEmployerRate(),
+                        line.getEmployerContributions()));
+            }
+            return copy;
         }
 
         // @Override
@@ -407,8 +355,7 @@ public class SalaryCotisationTable {
                     localemployerContrHead.get(ctx.getRandom().nextInt(localemployerContrHead.size())));
 
             // composantes remun
-            List<SalaryLine> composantesRemunLines = composantesRenum
-                    .get(ctx.getRandom().nextInt(composantesRenum.size()));
+            List<SalaryLine> composantesRemunLines = randomGroup(composantesRenum, ctx);
 
             if (composantesRemunLines.size() == 1) {
 
@@ -458,7 +405,7 @@ public class SalaryCotisationTable {
                 salaryTableContainer.addLineSalary(s2);
             }
             // santé
-            List<SalaryLine> santeLines = santeCotisations.get(ctx.getRandom().nextInt(santeCotisations.size()));
+            List<SalaryLine> santeLines = randomGroup(santeCotisations, ctx);
             for (int i = 0; i < santeLines.size(); i++) {
                 SalaryLine s = santeLines.get(i);
                 if (s.getBase() == 1)
@@ -471,7 +418,7 @@ public class SalaryCotisationTable {
                 listCotisations.add(s);
             }
             // accident de travail
-            List<SalaryLine> accidentLines = accidentCotisation.get(ctx.getRandom().nextInt(accidentCotisation.size()));
+            List<SalaryLine> accidentLines = randomGroup(accidentCotisation, ctx);
             for (int i = 0; i < accidentLines.size(); i++) {
                 SalaryLine s = accidentLines.get(i);
                 if (s.getBase() == 1)
@@ -484,8 +431,7 @@ public class SalaryCotisationTable {
                 listCotisations.add(s);
             }
             // Retraite
-            List<SalaryLine> retraiteLines = retaraiteCotisation
-                    .get(ctx.getRandom().nextInt(retaraiteCotisation.size()));
+            List<SalaryLine> retraiteLines = randomGroup(retaraiteCotisation, ctx);
             for (int i = 0; i < retraiteLines.size(); i++) {
                 SalaryLine s = retraiteLines.get(i);
                 if (s.getBase() == 1)
@@ -498,8 +444,7 @@ public class SalaryCotisationTable {
                 listCotisations.add(s);
             }
             // prestations familiales
-            List<SalaryLine> prestationLines = prestationsCotisation
-                    .get(ctx.getRandom().nextInt(prestationsCotisation.size()));
+            List<SalaryLine> prestationLines = randomGroup(prestationsCotisation, ctx);
             for (int i = 0; i < prestationLines.size(); i++) {
                 SalaryLine s = prestationLines.get(i);
                 if (s.getBase() == 1)
@@ -512,7 +457,7 @@ public class SalaryCotisationTable {
                 listCotisations.add(s);
             }
             // chomage
-            List<SalaryLine> chomageLines = chomageCotisation.get(ctx.getRandom().nextInt(chomageCotisation.size()));
+            List<SalaryLine> chomageLines = randomGroup(chomageCotisation, ctx);
             for (int i = 0; i < chomageLines.size(); i++) {
                 SalaryLine s = chomageLines.get(i);
                 if (s.getBase() == 1)
@@ -525,7 +470,7 @@ public class SalaryCotisationTable {
                 listCotisations.add(s);
             }
             // autres contributions due à l'emplyeur
-            List<SalaryLine> otherCotLines = othercotisations.get(ctx.getRandom().nextInt(othercotisations.size()));
+            List<SalaryLine> otherCotLines = randomGroup(othercotisations, ctx);
             for (int i = 0; i < otherCotLines.size(); i++) {
                 SalaryLine s = otherCotLines.get(i);
                 if (s.getBase() == 1)
@@ -551,7 +496,7 @@ public class SalaryCotisationTable {
             salaryTableContainer.addLineSalary(netimposable);
 
             // csg non deductible
-            List<SalaryLine> csgCotLines = csgcotisations.get(ctx.getRandom().nextInt(csgcotisations.size()));
+            List<SalaryLine> csgCotLines = randomGroup(csgcotisations, ctx);
             for (int i = 0; i < csgCotLines.size(); i++) {
                 SalaryLine s = csgCotLines.get(i);
                 if (s.getBase() == 1)

@@ -72,7 +72,7 @@ public class ContactNumber {
         private static final Map<String, String> phoneLabels = new LinkedHashMap<>();
         private static final Map<String, String> faxLabels = new LinkedHashMap<>();
 
-        {
+        static {
             phoneFormats.put("0[0-9]{1}[.][0-9]{2}[.][0-9]{2}[.]", "FR");
             phoneFormats.put("0[0-9]{1}[-][0-9]{2}[-][0-9]{2}[-]", "FR");
             phoneFormats.put("[+]33 [(]0[)] [0-9]{3} [0-9]{3} ", "FR");
@@ -83,7 +83,7 @@ public class ContactNumber {
             phoneFormats.put("[+]971 [(]0[)] [0-9]{2} [0-9]{3} [0-9]{4} ", "AE_en");
             phoneFormats.put("[+]971 0[0-9]{2} [0-9]{3} [0-9]{4} ", "AE_en");
         }
-        {
+        static {
             faxFormats.put("[0-9]{2}[.][0-9]{2}", "FR");
             faxFormats.put("[0-9]{2}[-][0-9]{2}", "FR");
             faxFormats.put("[0-9]{3}", "FR");
@@ -93,7 +93,7 @@ public class ContactNumber {
 
             faxFormats.put("[0-9]{5} [0-9]{4}", "AE_en");
         }
-        {
+        static {
             phoneLabels.put("Tel", "fr");
             phoneLabels.put("Téléphone", "fr");
             phoneLabels.put("Numéro de Tel", "fr");
@@ -104,7 +104,7 @@ public class ContactNumber {
             phoneLabels.put("Phone No", "en");
             phoneLabels.put("Phone Number", "en");
         }
-        {
+        static {
             faxLabels.put("Fax", "fr");
             faxLabels.put("Télécopie", "fr");
             faxLabels.put("Numéro de Fax", "fr");

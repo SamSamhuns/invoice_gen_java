@@ -88,7 +88,7 @@ public class NatureDecouvertesLayout implements InvoiceLayout {
         String barcodeNum = model.getReference().getValueBarcode();
 
         // Set fontFaces
-        HelperCommon.PDCustomFonts fontSet = HelperCommon.getRandomPDFontFamily(document, this);
+        HelperCommon.PDCustomFonts fontSet = HelperCommon.getRandomPDFontFamily(document);
         PDFont fontN = fontSet.getFontNormal();
         PDFont fontB = fontSet.getFontBold();
         PDFont fontI = fontSet.getFontItalic();
@@ -119,8 +119,7 @@ public class NatureDecouvertesLayout implements InvoiceLayout {
         float ratioPage = 0.24f; // pageWidth/2480;  pageHeight 841; pageWidth 595;
 
         // load logo img
-        String logoPath = HelperCommon.getResourceFullPath(this, "common/logo/" + company.getLogo().getFullPath());
-        PDImageXObject logoImg = PDImageXObject.createFromFile(logoPath, document);
+        PDImageXObject logoImg = HelperCommon.loadImage(document, "common/logo/" + company.getLogo().getFullPath());
         float logoWidth; float logoHeight;
         float maxLogoWidth; float maxLogoHeight;
         float posLogoX; float posLogoY;
@@ -309,8 +308,7 @@ public class NatureDecouvertesLayout implements InvoiceLayout {
                     sigTX + sigTextBox.getBBox().getWidth() + 5, sigTY + 5,
                     lineStrokeColor).build(stream,writer);
 
-            String sigPath = HelperCommon.getResourceFullPath(this, "common/signature/" + company.getSignature().getFullPath());
-            PDImageXObject sigImg = PDImageXObject.createFromFile(sigPath, document);
+            PDImageXObject sigImg = HelperCommon.loadImage(document, "common/signature/" + company.getSignature().getFullPath());
 
             float maxSW = 100, maxSH = 60;
             float sigScale = Math.min(maxSW/sigImg.getWidth(), maxSH/sigImg.getHeight());

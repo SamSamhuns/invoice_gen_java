@@ -6,18 +6,15 @@ import com.ssdgen.generator.documents.data.generator.ModelGenerator;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
 
 import com.google.gson.reflect.TypeToken;
-import com.google.gson.Gson;
 
-import java.io.InputStreamReader;
-import java.io.Reader;
-import java.lang.reflect.Type;
+import java.io.IOException;
 import java.util.stream.Collectors;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
-import java.util.Collection;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 public class ProductContainer {
 
@@ -368,7 +365,7 @@ public class ProductContainer {
         private static final Map<String, String> withTaxAndDiscountTotalHeads = new LinkedHashMap<>();
 
         // Primary heads //
-        {
+        static {
             nameHeads.put("Désignation", "fr");
             nameHeads.put("Description", "fr");
             nameHeads.put("Désignation du Produit", "fr");
@@ -388,7 +385,7 @@ public class ProductContainer {
             nameHeads.put("Product Description", "en");
             nameHeads.put("Description of Goods", "en");
         }
-        {
+        static {
             codeHeads.put("Code Produit", "fr");
 
             codeHeads.put("ID", "en");
@@ -398,14 +395,14 @@ public class ProductContainer {
             codeHeads.put("Product\n ID", "en");
             codeHeads.put("Product\n Code", "en");
         }
-        {
+        static {
             qtyHeads.put("Qté", "fr");
             qtyHeads.put("Quantité", "fr");
 
             qtyHeads.put("Qty", "en");
             qtyHeads.put("Quantity", "en");
         }
-        {
+        static {
             qtySuffixes.put("Pc", "fr");
 
             qtySuffixes.put("PC", "en");
@@ -413,7 +410,7 @@ public class ProductContainer {
             qtySuffixes.put("Unit", "en");
             qtySuffixes.put("units", "en");
         }
-        {
+        static {
             unitPriceHeads.put("UP", "fr");
             unitPriceHeads.put("Prix Unitaire", "fr");
             unitPriceHeads.put("P.U. HT", "fr");
@@ -423,7 +420,7 @@ public class ProductContainer {
             unitPriceHeads.put("Unit Price", "en");
             unitPriceHeads.put("Price\n per unit", "en");
         }
-        {
+        static {
             lineTotalHeads.put("Montant H.T.", "fr");
             lineTotalHeads.put("Montant HT", "fr");
 
@@ -432,7 +429,7 @@ public class ProductContainer {
             lineTotalHeads.put("Gross", "en");
             lineTotalHeads.put("Net Amount", "en");
         }
-        {
+        static {
             snHeads.put("Non.", "fr");
             snHeads.put("S.Non.", "fr");
             snHeads.put("Numéro de série", "fr");
@@ -445,7 +442,7 @@ public class ProductContainer {
             snHeads.put("Serial\n No.", "en");
         }
         // tax heads //
-        {
+        static {
             taxHeads.put("TVA", "fr");
             taxHeads.put("Montant TVA", "fr");
 
@@ -453,7 +450,7 @@ public class ProductContainer {
             taxHeads.put("(Tax|TAX|Vat|VAT)", "en");
             taxHeads.put("(Tax|TAX|Vat|VAT) (Amt|Amount)", "en");
         }
-        {
+        static {
             taxRateHeads.put("TVA", "fr");
             taxRateHeads.put("Taux de TVA", "fr");
 
@@ -461,14 +458,14 @@ public class ProductContainer {
             taxRateHeads.put("\\@(Tax|TAX|Vat|VAT)", "en");
             taxRateHeads.put("(Tax|TAX|Vat|VAT) Rate", "en");
         }
-        {
+        static {
             taxRateTotalHeads.put("Taux d'imposition Total", "fr");
 
             taxRateTotalHeads.put("(Total|Final) \\@(Tax|TAX|Vat|VAT)", "en");
             taxRateTotalHeads.put("(Total|Final) (Tax|TAX|Vat|VAT)\\%", "en");
             taxRateTotalHeads.put("(Total|Final) (Tax|TAX|Vat|VAT) Rate", "en");
         }
-        {
+        static {
             taxTotalHeads.put("Montant TVA", "fr");
             taxTotalHeads.put("TVA", "fr");
 
@@ -477,33 +474,33 @@ public class ProductContainer {
             taxTotalHeads.put("Sales (Tax|TAX)", "en");
         }
         // discount heads //
-        {
+        static {
             discountHeads.put("TOTAL REMISE IMMEDIATE", "fr");
 
             discountHeads.put("(Disc|Discount)", "en");
         }
-        {
+        static {
             discountRateHeads.put("Remise", "fr");
 
             discountRateHeads.put("\\@DISC", "en");
             discountRateHeads.put("Disc \\%", "en");
             discountRateHeads.put("(Disc\\.|Disc|Discount) Rate", "en");
         }
-        {
+        static {
             discountRateTotalHeads.put("Taux d'actualisation Total", "fr");
 
             discountRateTotalHeads.put("(Total|Final) Disc\\%", "en");
             discountRateTotalHeads.put("(Total|Final) \\@(Disc|Discount)", "en");
             discountRateTotalHeads.put("(Total|Final) (Disc\\.|Disc|Discount) Rate", "en");
         }
-        {
+        static {
             discountTotalHeads.put("Montant de la remise", "fr");
 
             discountTotalHeads.put("Discount (Amt|Amount)", "en");
             discountTotalHeads.put("(Total|Final|Gross) (Disc|Discount)", "en");
         }
         // total, total+tax, total+discount, total+tax+discount heads //
-        {
+        static {
             totalHeads.put("Montant H\\.T\\.", "fr");
             totalHeads.put("Montant HT", "fr");
 
@@ -511,20 +508,20 @@ public class ProductContainer {
             totalHeads.put("Total Net (Amt|Amount)", "en");
             totalHeads.put("Total (w\\.o\\.|w/o|without|Excl\\.) (Tax|TAX|Vat|VAT)", "en");
         }
-        {
+        static {
             withTaxTotalHeads.put("Montant TTC", "fr");
 
             withTaxTotalHeads.put("Total (Amt|Amount) (with|w/) (Tax|TAX|Vat|VAT)", "en");
             withTaxTotalHeads.put("(Total|Amt|Amount) (with|w/) (Tax|TAX|Vat|VAT)", "en");
         }
-        {
+        static {
             withDiscountTotalHeads.put("Montant avec remise", "fr");
 
             withDiscountTotalHeads.put("Net (Amt|Amount)", "en");
             withDiscountTotalHeads.put("(Total|Final) Amount w/ (Disc|Discount)", "en");
             withDiscountTotalHeads.put("(Total|Final) (w/|with) (Disc|Discount)", "en");
         }
-        {
+        static {
             withTaxAndDiscountTotalHeads.put("Montant TTC", "fr");
             withTaxAndDiscountTotalHeads.put("Total TTC", "fr");
             withTaxAndDiscountTotalHeads.put("Net à payer", "fr");
@@ -537,25 +534,31 @@ public class ProductContainer {
             withTaxAndDiscountTotalHeads.put("Total", "en");
         }
 
-        private final List<Product> products = new ArrayList<Product>();
-        private static final List<List<String>> productsFileLangList = Arrays.asList(
-                Arrays.asList("common/product/fr/householdandmedia_fr.json", "fr"),
-                Arrays.asList("common/product/en/householdandmedia_en.json", "en"));
-        {
-            int currentListSize = 0;
-            for (int i = 0; i < productsFileLangList.size(); i++) {
-                Reader jsonReader = new InputStreamReader(ProductContainer.class.getClassLoader()
-                        .getResourceAsStream(productsFileLangList.get(i).get(0)));
-                Gson gson = new Gson();
-                Type collectionType = new TypeToken<Collection<Product>>() {
-                }.getType();
-                products.addAll(gson.fromJson(jsonReader, collectionType));
+        // The file of products for each language
+        private static final Map<String, String> productsFiles = Map.of(
+                "fr", "common/product/fr/householdandmedia_fr.json",
+                "en", "common/product/en/householdandmedia_en.json");
+        // The products of each language. A document gets copies, thus these products do not change.
+        private static final Supplier<Map<String, List<Product>>> products = HelperCommon.loadOnce(
+                Generator::loadProducts);
 
-                for (int j = currentListSize; j < products.size(); j++) {
-                    products.get(j).setLanguage(productsFileLangList.get(i).get(1));
+        private static Map<String, List<Product>> loadProducts() throws IOException {
+            Map<String, List<Product>> byLanguage = new HashMap<>();
+            for (Map.Entry<String, String> file : productsFiles.entrySet()) {
+                List<Product> languageProducts = HelperCommon.requireRows(HelperCommon.readJson(file.getValue(),
+                        new TypeToken<List<Product>>() {
+                        }.getType()), file.getValue());
+                for (Product product : languageProducts) {
+                    product.setLanguage(file.getKey());
                 }
-                currentListSize += products.size();
+                byLanguage.put(file.getKey(), languageProducts);
             }
+            return Map.copyOf(byLanguage);
+        }
+
+        /** Gives the products of a language. Copy a product before you change it. */
+        static List<Product> productsOf(String language) {
+            return products.get().getOrDefault(language, List.of());
         }
 
         @Override
@@ -622,12 +625,7 @@ public class ProductContainer {
                     .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
                     .collect(Collectors.toList());
 
-            List<Product> productsLangFiltered = new ArrayList<Product>();
-            for (int i = 0; i < products.size(); i++) {
-                if (products.get(i).getLanguage() == ctx.getLanguage()) {
-                    productsLangFiltered.add(products.get(i));
-                }
-            }
+            List<Product> productsLangFiltered = productsOf(ctx.getLanguage());
 
             ProductContainer productContainer = new ProductContainer(
                     ctx.getCurrency(),
@@ -669,7 +667,7 @@ public class ProductContainer {
             String codePattern = "[A-Z0-9]{" + HelperRegex.generate("[4-9]", ctx.getRandom()) + "}";
 
             for (int i = 0; i < ctx.getRandom().nextInt(maxProductNum - 1) + 1; i++) {
-                Product product = productsLangFiltered.get(ctx.getRandom().nextInt(productsLangFiltered.size()));
+                Product product = productsLangFiltered.get(ctx.getRandom().nextInt(productsLangFiltered.size())).copy();
                 int quantity = ctx.getRandom().nextInt(MAXQTYPERPRODUCT - 1) + 1;
                 quantity = (product.getPrice() < 250) ? quantity * 8 : quantity; // 8x qty if price < 250
                 product.setQuantity(quantity);

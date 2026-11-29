@@ -122,31 +122,31 @@ public class PayslipDate {
         private static final Map<String, String> labelsStart = new LinkedHashMap<>();
         private static final Map<String, String> labelsEnd = new LinkedHashMap<>();
         private static final Map<String, String> labelsPayment = new LinkedHashMap<>();
-        {
+        static {
             formatsDate.put(new SimpleDateFormat("dd/MM/YY"), "fr");
             formatsDate.put(new SimpleDateFormat("d MMM YYYY"), "fr");
 
             formatsDate.put(new SimpleDateFormat("MMM d, YYYY"), "en");
             formatsDate.put(new SimpleDateFormat("d MMM, YYYY"), "en");
         }
-        {
+        static {
             labels.put("Période", "fr");
 
             labels.put("Period", "en");
         }
-        {
+        static {
             labelsStart.put("Du", "fr");
             labelsStart.put("Début de période", "fr");
 
             labelsStart.put("Start date", "en");
         }
-        {
+        static {
             labelsEnd.put("Au", "fr");
             labelsEnd.put("Fin de période", "fr");
 
             labelsEnd.put("End date", "en");
         }
-        {
+        static {
             labelsPayment.put("Date de paiement", "fr");
             labelsPayment.put("Paiement le", "fr");
 

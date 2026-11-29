@@ -147,7 +147,7 @@ public class InvoiceDate {
         private static final Map<String, String> labelsShipping = new LinkedHashMap<>();
         private static final Map<String, String> labelsPayment = new LinkedHashMap<>();
         private static final Map<String, String> labelsPaymentDue = new LinkedHashMap<>();
-        {
+        static {
             dataFormats.put(new SimpleDateFormat("MMM d, YYYY"), "en");
             dataFormats.put(new SimpleDateFormat("d MMM, YYYY"), "en");
             dataFormats.put(new SimpleDateFormat("dd/MM/YY"), "en");
@@ -158,7 +158,7 @@ public class InvoiceDate {
             // dataFormats.put(new SimpleDateFormat("dd/MM/YY"), "fr");
             dataFormats.put(new SimpleDateFormat("d MMM YYYY"), "fr");
         }
-        {
+        static {
             labelsInvoice.put("Du", "fr");
             labelsInvoice.put("Date de la facture", "fr");
 
@@ -166,7 +166,7 @@ public class InvoiceDate {
             labelsInvoice.put("Date", "en");
             labelsInvoice.put("Dated", "en");
         }
-        {
+        static {
             labelsOrder.put("Commandé le", "fr");
             labelsOrder.put("Date de commande", "fr");
 
@@ -176,7 +176,7 @@ public class InvoiceDate {
             labelsOrder.put("Date of Purchase", "en");
             labelsOrder.put("Purchased On", "en");
         }
-        {
+        static {
             labelsShipping.put("Expédié le", "fr");
             labelsShipping.put("Date d'expédition", "fr");
 
@@ -185,7 +185,7 @@ public class InvoiceDate {
             labelsShipping.put("Date of Shipment", "en");
             labelsShipping.put("Shipped On", "en");
         }
-        {
+        static {
             labelsPayment.put("Payé le", "fr");
             labelsPayment.put("Date de paiement", "fr");
 
@@ -193,7 +193,7 @@ public class InvoiceDate {
             labelsPayment.put("Date of Payment", "en");
             labelsPayment.put("Paid On", "en");
         }
-        {
+        static {
             labelsPaymentDue.put("Payé le", "fr");
             labelsPaymentDue.put("Date de paiement", "fr");
 

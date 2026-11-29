@@ -2,24 +2,21 @@ package com.ssdgen.generator.documents.data.model;
 
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.generator.ModelGenerator;
+import com.ssdgen.generator.documents.data.helper.HelperCommon;
 
-import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 
-import java.io.InputStreamReader;
-import java.io.Reader;
-import java.lang.reflect.Type;
 import java.text.DateFormat;
 import java.text.DecimalFormat;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Random;
+import java.util.function.Supplier;
 import java.util.logging.Logger;
 
 public class EmployeeInformation {
@@ -422,63 +419,30 @@ public class EmployeeInformation {
     public static class Generator implements ModelGenerator<EmployeeInformation> {
         // TODO HEADS AND CONTENT LISTS
 
-        private final List<DepartCommune> DepartsComm;
-        private static final String DepartCommFile = "payslips/employee/commonCodeInsee.json";
-        {
-            Reader jsonReader = new InputStreamReader(
-                    EmployeeInformation.class.getClassLoader().getResourceAsStream(DepartCommFile));
-            Gson gson = new Gson();
-            Type collectionType = new TypeToken<Collection<DepartCommune>>() {
-            }.getType();
-            DepartsComm = gson.fromJson(jsonReader, collectionType);
-        }
-
-        private final List<CategoryEmployee> CategoriesEmp;
-        private static final String CategoriesEmpFile = "payslips/employee/employeeCode.json";
-        {
-            Reader jsonReader = new InputStreamReader(
-                    EmployeeInformation.class.getClassLoader().getResourceAsStream(CategoriesEmpFile));
-            Gson gson = new Gson();
-            Type collectionType = new TypeToken<Collection<CategoryEmployee>>() {
-            }.getType();
-            CategoriesEmp = gson.fromJson(jsonReader, collectionType);
-        }
-
-        private final List<CategorieCoef> CategorieCoef;
-        private static final String CategoriesCoefFile = "payslips/employee/categorie_coeff.json";
-        {
-            Reader jsonReader = new InputStreamReader(
-                    EmployeeInformation.class.getClassLoader().getResourceAsStream(CategoriesCoefFile));
-            Gson gson = new Gson();
-            Type collectionType = new TypeToken<Collection<CategorieCoef>>() {
-            }.getType();
-            CategorieCoef = gson.fromJson(jsonReader, collectionType);
-        }
-
-        private final List<ConventionCollec> ConvColl;
-        private static final String ConvCollFile = "payslips/employee/conventions_list.json";
-        {
-            Reader jsonReader = new InputStreamReader(
-                    EmployeeInformation.class.getClassLoader().getResourceAsStream(ConvCollFile));
-            Gson gson = new Gson();
-            Type collectionType = new TypeToken<Collection<ConventionCollec>>() {
-            }.getType();
-            ConvColl = gson.fromJson(jsonReader, collectionType);
-        }
-
-        private final List<CoeffSalary> CoefSalary;
-        private static final String CoefSalaryFile = "payslips/employee/coeff_salary_min.json";
-        {
-            Reader jsonReader = new InputStreamReader(
-                    EmployeeInformation.class.getClassLoader().getResourceAsStream(CoefSalaryFile));
-            Gson gson = new Gson();
-            Type collectionType = new TypeToken<Collection<CoeffSalary>>() {
-            }.getType();
-            CoefSalary = gson.fromJson(jsonReader, collectionType);
-        }
+        // No code changes the rows of these files.
+        private static final Supplier<List<DepartCommune>> departsCommData = HelperCommon.loadJsonRows(
+                "payslips/employee/commonCodeInsee.json", new TypeToken<List<DepartCommune>>() {
+                }.getType());
+        private static final Supplier<List<CategoryEmployee>> categoriesEmpData = HelperCommon.loadJsonRows(
+                "payslips/employee/employeeCode.json", new TypeToken<List<CategoryEmployee>>() {
+                }.getType());
+        private static final Supplier<List<CategorieCoef>> categorieCoefData = HelperCommon.loadJsonRows(
+                "payslips/employee/categorie_coeff.json", new TypeToken<List<CategorieCoef>>() {
+                }.getType());
+        private static final Supplier<List<ConventionCollec>> convCollData = HelperCommon.loadJsonRows(
+                "payslips/employee/conventions_list.json", new TypeToken<List<ConventionCollec>>() {
+                }.getType());
+        private static final Supplier<List<CoeffSalary>> coefSalaryData = HelperCommon.loadJsonRows(
+                "payslips/employee/coeff_salary_min.json", new TypeToken<List<CoeffSalary>>() {
+                }.getType());
 
         @Override
         public EmployeeInformation generate(GenerationContext ctx) {
+            List<DepartCommune> DepartsComm = departsCommData.get();
+            List<CategoryEmployee> CategoriesEmp = categoriesEmpData.get();
+            List<CategorieCoef> CategorieCoef = categorieCoefData.get();
+            List<ConventionCollec> ConvColl = convCollData.get();
+            List<CoeffSalary> CoefSalary = coefSalaryData.get();
             Random rand = new Random();
             EmployeeInformation employeeInformation = new EmployeeInformation();
 

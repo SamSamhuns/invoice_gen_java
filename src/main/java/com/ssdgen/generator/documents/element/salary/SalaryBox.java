@@ -39,8 +39,7 @@ public class SalaryBox extends ElementBox {
     private static final Random rnd = new Random();
 
     private static final List<String[]> tableFormat = new ArrayList<>();
-    {
-        tableFormat.clear();
+    static {
         tableFormat.add(new String[] { "Rubrique", "Base", "TxSalarial", "CtSalarial", "TxPatrnl", "CotPatrnl" });
         tableFormat.add(new String[] { "Rubrique", "Base", "TxSalarial", "CtSalarial", "CotPatrnl" });
         tableFormat.add(
@@ -48,7 +47,7 @@ public class SalaryBox extends ElementBox {
     }
 
     private static final List<float[]> tableConfig = new ArrayList<>();
-    {
+    static {
         tableConfig.add(new float[] { 190f, 40f, 70f, 70f, 70f, 70f });
         tableConfig.add(new float[] { 190f, 90f, 90f, 70f, 70f });
         tableConfig.add(new float[] { 40f, 190f, 40f, 70f, 70f, 70f, 70f });

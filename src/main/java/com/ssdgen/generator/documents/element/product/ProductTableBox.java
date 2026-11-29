@@ -158,7 +158,7 @@ public class ProductTableBox extends ElementBox {
             Arrays.asList("SN", "Item", "Qty", "ItemRate", "Tax", "TaxRate", "SubTotal", "Total"));
     // item table list top info
     private static final Map<String, List<String>> candidateTableTopInfo = new HashMap<>();
-    {
+    static {
         candidateTableTopInfo.put("fr", Arrays.asList(
                 "(Transaction|Nature de la Transaction|Type de Transaction) : (Achat|Vente)",
                 "(Votre commande|Commande)",

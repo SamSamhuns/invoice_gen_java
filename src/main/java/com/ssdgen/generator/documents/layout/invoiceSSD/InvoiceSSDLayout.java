@@ -50,7 +50,7 @@ public class InvoiceSSDLayout implements SSDLayout {
     private List<String> leftInfoClasses;
 
     private static final List<PDFont[]> FONTS = new ArrayList<>();
-    {
+    static {
         FONTS.add(new PDFont[] {StandardFonts.HELVETICA, StandardFonts.HELVETICA_BOLD, StandardFonts.HELVETICA_OBLIQUE} );
         FONTS.add(new PDFont[] {StandardFonts.COURIER, StandardFonts.COURIER_BOLD, StandardFonts.COURIER_OBLIQUE} );
         FONTS.add(new PDFont[] {StandardFonts.TIMES_ROMAN, StandardFonts.TIMES_BOLD, StandardFonts.TIMES_ITALIC} );

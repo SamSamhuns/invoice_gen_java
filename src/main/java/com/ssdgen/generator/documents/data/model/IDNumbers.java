@@ -2,15 +2,15 @@ package com.ssdgen.generator.documents.data.model;
 
 import com.ssdgen.generator.documents.data.generator.ModelGenerator;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
+import com.ssdgen.generator.documents.data.helper.HelperCommon;
 import com.ssdgen.generator.documents.data.helper.HelperRegex;
 
-import java.io.FileReader;
-import java.io.BufferedReader;
-import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Random;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 public class IDNumbers {
@@ -101,15 +101,20 @@ public class IDNumbers {
         private static final Map<String, String> cidLabels = new HashMap<>();
         private static final Map<String, String> siretLabels = new HashMap<>();
         private static final Map<String, String> toaLabels = new HashMap<>();
+        // One APE code (type of activity) on each line
+        private static final String apeCodesFile = "common/apecodes.txt";
+        private static final Supplier<List<String>> apeCodes = HelperCommon.loadOnce(() -> HelperCommon.requireRows(
+                new String(HelperCommon.readResource(apeCodesFile), StandardCharsets.UTF_8).lines().toList(),
+                apeCodesFile));
 
-        {
+        static {
             // specific to french invoices
             siretLabels.put("Siret", "fr");
             siretLabels.put("N° Siret", "fr");
 
             siretLabels.put("Siret", "en");
         }
-        {
+        static {
             // specific to french invoices
             toaLabels.put("Code APE", "fr");
             toaLabels.put("NAF", "fr");
@@ -118,14 +123,14 @@ public class IDNumbers {
             toaLabels.put("APE", "en");
             toaLabels.put("NAF", "en");
         }
-        {
+        static {
             // specific to french invoices
             cidLabels.put("Siren", "fr");
             cidLabels.put("N° Siren", "fr");
 
             cidLabels.put("Siren", "en");
         }
-        {
+        static {
             vatLabels.put("Numéro de TVA", "fr");
             vatLabels.put("N° TVA Intracommunautaire", "fr");
             vatLabels.put("TVA intracommunautaire", "fr");
@@ -139,7 +144,7 @@ public class IDNumbers {
 
             vatLabels.put("(Tax|TAX|Vat|VAT|TRN|TIN) (No\\.|No|Number)", "en");
         }
-        {
+        static {
             vatValues.put("[0-9]{15}", "AE_en");
             vatValues.put("[0-9]{10}", "AE_en");
             vatValues.put("100[0-9]{13}", "AE_en");
@@ -187,11 +192,8 @@ public class IDNumbers {
                 int key = (12 + 3 * (siren % 97)) % 97; // To calculate key for VAT from SIREN
                 vatValue = "FR" + space + key + space + cidValue; // VAT number
 
-                try {
-                    toaValue = getToacode();
-                } catch (IOException e) {
-                    System.out.println("File Reading Exception");
-                }
+                List<String> codes = apeCodes.get();
+                toaValue = codes.get(ctx.getRandom().nextInt(codes.size()));
             }
 
             List<String> filteredvatLabel = vatLabels.entrySet().stream()
@@ -219,31 +221,6 @@ public class IDNumbers {
                     filteredtoaLabel.get(ctx.getRandom().nextInt(filteredtoaLabel.size())), ctx.getRandom());
 
             return new IDNumbers(vatValue, vatLabel, cidValue, cidLabel, siretValue, siretLabel, toaValue, toaLabel);
-        }
-
-        private String getToacode() throws IOException {
-            FileReader fileReader = null;
-            BufferedReader reader = null;
-            String lineIn = null;
-            Random random = new Random();
-            int random_line = random.nextInt(1267 - 1 + 1) + 1; // 1267 lines in file, each containg an ape code
-            try {
-                String codePath = this.getClass().getClassLoader().getResource("common/apecodes.txt").getFile();
-                fileReader = new FileReader(codePath);
-                reader = new BufferedReader(fileReader);
-                int i = 1;
-                while (((lineIn = reader.readLine()) != null) && i != random_line) {
-                    i++;
-                }
-
-            } catch (Exception e) {
-                System.out.println(e);
-                System.out.println("Cannot read from apecodes.txt file");
-            } finally {
-                if (lineIn != null)
-                    reader.close();
-            }
-            return lineIn;
         }
     }
 }

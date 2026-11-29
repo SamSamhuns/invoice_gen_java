@@ -28,6 +28,19 @@ public class Product {
     public Product() {
     }
 
+    /** Gives a new product with the catalogue values of this product. A document changes the copy. */
+    public Product copy() {
+        Product copy = new Product();
+        copy.name = name;
+        copy.description = description;
+        copy.ean = ean;
+        copy.sku = sku;
+        copy.brand = brand;
+        copy.language = language;
+        copy.price = price;
+        return copy;
+    }
+
     public String getName() {
         return name;
     }

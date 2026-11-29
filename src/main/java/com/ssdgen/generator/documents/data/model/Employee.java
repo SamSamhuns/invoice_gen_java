@@ -162,7 +162,7 @@ public class Employee {
         private static final Map<String, String> billingHeads = new LinkedHashMap<>();
         private static final Map<String, String> shippingHeads = new LinkedHashMap<>();
 
-        {
+        static {
             billingHeads.put("Destinataire", "fr");
             billingHeads.put("Adresse Facturation", "fr");
             billingHeads.put("Adresse de Facturation", "fr");
@@ -178,7 +178,7 @@ public class Employee {
 
         }
 
-        {
+        static {
             shippingHeads.put("Livraison à", "fr");
             shippingHeads.put("Adresse Livraison", "fr");
             shippingHeads.put("Adresse de Livraison", "fr");

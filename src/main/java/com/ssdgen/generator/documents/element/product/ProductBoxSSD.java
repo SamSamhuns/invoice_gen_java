@@ -37,7 +37,7 @@ public class ProductBoxSSD extends ElementBox {
     private static final Random rnd = new Random();
 
     private static final List<String[]> tableFormat = new ArrayList<>();
-    {
+    static {
         tableFormat.add(new String[] { "PD", "QTY", "UP", "TXR", "PTWTX" });
         tableFormat.add(new String[] { "QTY", "PD", "UP", "TXR", "PTWTX" });
         tableFormat.add(new String[] { "SNO", "PD", "QTY", "UP", "TXR", "PTWTX" });
@@ -45,7 +45,7 @@ public class ProductBoxSSD extends ElementBox {
     }
 
     private static final List<float[]> tableConfig = new ArrayList<>();
-    {
+    static {
         tableConfig.add(new float[] { 210f, 60f, 80f, 80f, 80f });
         tableConfig.add(new float[] { 60f, 210f, 80f, 80f, 80f });
         tableConfig.add(new float[] { 40f, 190f, 70f, 70f, 70f, 70f });

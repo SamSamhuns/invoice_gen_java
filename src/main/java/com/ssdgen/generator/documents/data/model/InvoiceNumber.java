@@ -109,7 +109,7 @@ public class InvoiceNumber {
         private static final Map<String, String> labelsInvoice = new LinkedHashMap<>();
         private static final Map<String, String> labelsOrder = new LinkedHashMap<>();
         private static final Map<String, String> labelsClient = new LinkedHashMap<>();
-        {
+        static {
             valuesInvoice.add("[A-D][H-N]-[A-Z]{2}-[0-9]{6}-[0-9]{2}");
             valuesInvoice.add("[0-9]{3}-[0-9]{5}-1[0-9]{4}");
             valuesInvoice.add("1[0-9]{6}");
@@ -121,7 +121,7 @@ public class InvoiceNumber {
             valuesInvoice.add("INV-[0-9]{4}");
             valuesInvoice.add("[0-9]{4}-7[0-9]{5}");
         }
-        {
+        static {
             valuesOrder.add("[A-D][H-N]-[A-Z]{2}-[0-9]{2}-[0-9]{2}");
             valuesOrder.add("[0-9]{3}-[0-9]{4}");
             valuesOrder.add("2[0-9]{6}");
@@ -133,7 +133,7 @@ public class InvoiceNumber {
             valuesOrder.add("COM-[0-9]{5}");
             valuesOrder.add("[0-9]{3}-9[0-9]{2}");
         }
-        {
+        static {
             valuesClient.add("[A-D][H-N]-[A-Z]{2}-[0-9]{3}-[0-9]{2}");
             valuesClient.add("[0-9]{3}-[0-9]{3}-1[0-9]{2}");
             valuesClient.add("7[0-9]{4}");
@@ -145,10 +145,10 @@ public class InvoiceNumber {
             valuesClient.add("CL-[0-9]{4}");
             valuesClient.add("[0-9]{3}-0[0-9]{3}");
         }
-        {
+        static {
             valuesBarcode.add("[0-9]{12}");
         }
-        {
+        static {
             labelsInvoice.put("Invoice Number", "en");
             labelsInvoice.put("Invoice No.", "en");
             labelsInvoice.put("Invoice ID", "en");
@@ -169,7 +169,7 @@ public class InvoiceNumber {
             labelsInvoice.put("FACTURE No", "fr");
             labelsInvoice.put("Référence de la facture", "fr");
         }
-        {
+        static {
             labelsOrder.put("Order Number", "en");
             labelsOrder.put("Order No.", "en");
             labelsOrder.put("Order ID", "en");
@@ -188,7 +188,7 @@ public class InvoiceNumber {
             labelsOrder.put("COMMANDE No", "fr");
             labelsOrder.put("Référence de la commande", "fr");
         }
-        {
+        static {
             labelsClient.put("Client Number", "en");
             labelsClient.put("Client No.", "en");
             labelsClient.put("Client ID", "en");

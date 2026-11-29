@@ -55,8 +55,7 @@ public class StampBox extends ElementBox {
     private void init() throws Exception {
         vContainer = new VerticalContainer(0, 0, 0);
 
-        String stampPath = HelperCommon.getResourceFullPath(this, "common/stamp/" + company.getStamp().getFullPath());
-        PDImageXObject stampImg = PDImageXObject.createFromFile(stampPath, document);
+        PDImageXObject stampImg = HelperCommon.loadImage(document, "common/stamp/" + company.getStamp().getFullPath());
 
         if (company.getStamp().getName().matches("(.*)" + "_rect")) {
             // For Rectangular stamps, set rotation angle to 0 and

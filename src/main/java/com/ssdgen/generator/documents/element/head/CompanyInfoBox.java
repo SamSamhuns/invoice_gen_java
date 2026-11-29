@@ -1,5 +1,6 @@
 package com.ssdgen.generator.documents.element.head;
 
+import com.ssdgen.generator.documents.data.helper.HelperCommon;
 import com.ssdgen.generator.documents.data.model.IDNumbers;
 import com.ssdgen.generator.documents.data.model.Model;
 import com.ssdgen.generator.documents.element.BoundingBox;
@@ -14,7 +15,6 @@ import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 
 import javax.xml.stream.XMLStreamWriter;
-import java.net.URI;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,7 +34,7 @@ public class CompanyInfoBox extends ElementBox {
     private String[] idNames;
     private List<String> contactOptClasses;
     private static final List<String[]> idNumbersOrder = new ArrayList<>();
-    {
+    static {
         // idNumbersOrder.add(new String[] {"Siret", "Toa", "Vat"} );
 
         idNumbersOrder.add(new String[] { "Cid", "Vat" });
@@ -64,12 +64,7 @@ public class CompanyInfoBox extends ElementBox {
         this.container = new VerticalContainer(0, 0, 0);
         this.hcontainer = new HorizontalContainer(0, 0);
         this.idnumObj = model.getCompany().getIdNumbers();
-        // note getResource returns URL with %20 for spaces etc, so it must be converted
-        // to URI that gives a working path with %20 convereted to ' '
-        URI uri = new URI(this.getClass().getClassLoader()
-                .getResource("common/logo/" + model.getCompany().getLogo().getFullPath()).getFile());
-        String logo_path = uri.getPath();
-        this.logo = PDImageXObject.createFromFile(logo_path, document);
+        this.logo = HelperCommon.loadImage(document, "common/logo/" + model.getCompany().getLogo().getFullPath());
         this.idNames = idNumbersOrder.get(model.getRandom().nextInt(idNumbersOrder.size()));
         this.init();
     }

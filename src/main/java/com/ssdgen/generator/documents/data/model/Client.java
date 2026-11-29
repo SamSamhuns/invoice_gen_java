@@ -132,7 +132,7 @@ public class Client {
         private static final Map<String, String> billingHeads = new LinkedHashMap<>();
         private static final Map<String, String> shippingHeads = new LinkedHashMap<>();
 
-        {
+        static {
             billingHeads.put("Destinataire", "fr");
             billingHeads.put("Adresse Facturation", "fr");
             billingHeads.put("Adresse de Facturation", "fr");
@@ -148,7 +148,7 @@ public class Client {
             billingHeads.put("Purchaser", "en");
             billingHeads.put("Customer", "en");
         }
-        {
+        static {
             shippingHeads.put("Livraison à", "fr");
             shippingHeads.put("Adresse Livraison", "fr");
             shippingHeads.put("Adresse de Livraison", "fr");
@@ -164,7 +164,7 @@ public class Client {
             shippingHeads.put("Delivery Receiver", "en");
             shippingHeads.put("Shipping Location", "en");
         }
-        {
+        static {
             // billingHeads and shippingHeads must have the same number of corresponding
             // values
             assert billingHeads.size() == shippingHeads.size();

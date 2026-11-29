@@ -46,12 +46,12 @@ public class BillingType {
 
         private static final Map<String, String> values = new HashMap<>();
         private static final Map<String, String> labels = new HashMap<>();
-        {
+        static {
             values.put("à domicile par Ducros", "fr");
 
             values.put("At home by Shipper", "en");
         }
-        {
+        static {
             labels.put("Méthode de livraison", "fr");
 
             labels.put("Delivery method", "en");

@@ -103,7 +103,7 @@ public class PayslipModel extends Model {
     public static class Generator implements ModelGenerator<PayslipModel> {
         private static final Map<String, String> headerLabels = new HashMap<>();
 
-        {
+        static {
             headerLabels.put("Payslip", "en");
 
             headerLabels.put("Bulletin de paie", "fr");

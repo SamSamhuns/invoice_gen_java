@@ -36,7 +36,7 @@ public class ReceiptGSTSammury extends ElementBox {
     private String[] chosenFormatHeaders;
 
     private static final List<String[]> tableFormat = new ArrayList<>();
-    {
+    static {
         tableFormat.add(new String[] { "CODE", "TAUX", "TTC", "VAT", "HT" });
         tableFormat.add(new String[] { "CODE", "TAUX", "HT", "VAT", "TTC" });
         tableFormat.add(new String[] { "CODE", "TAUX", "HT", "VAT" });
@@ -45,7 +45,7 @@ public class ReceiptGSTSammury extends ElementBox {
     }
 
     private static final List<float[]> tableConfig = new ArrayList<>();
-    {
+    static {
         tableConfig.add(new float[] { 70f, 70f, 70f, 70f, 70f });
         tableConfig.add(new float[] { 50f, 60f, 80f, 80f, 80f });
         tableConfig.add(new float[] { 120f, 60f, 80f, 80f });

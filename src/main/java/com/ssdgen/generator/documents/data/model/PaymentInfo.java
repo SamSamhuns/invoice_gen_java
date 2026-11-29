@@ -4,22 +4,20 @@ import com.ssdgen.generator.documents.data.generator.ModelGenerator;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.helper.Helper;
 import com.ssdgen.generator.documents.data.helper.HelperRegex;
+import com.ssdgen.generator.documents.data.helper.HelperCommon;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVRecord;
 
-import java.io.Reader;
-import java.io.InputStreamReader;
+import java.io.IOException;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 public class PaymentInfo {
-
-    private static final Logger LOGGER = Logger.getLogger(Company.class.getName());
 
     private String addressHeader;
     private String labelPaymentTerm;
@@ -306,7 +304,7 @@ public class PaymentInfo {
         private static final Map<String, String> labelsAccountCurrency = new HashMap<>();
         // Currency value is used from ctx.getCurrency()
 
-        {
+        static {
             addressHeaders.put("Adresse de Facturation", "fr");
 
             addressHeaders.put("Pay To", "en");
@@ -318,13 +316,13 @@ public class PaymentInfo {
             addressHeaders.put("Payment Instruction", "en");
             addressHeaders.put("Please Wire Funds To", "en");
         }
-        {
+        static {
             labelsPaymentTerm.put("Modalités de Paiement", "fr");
 
             labelsPaymentTerm.put("Terms", "en");
             labelsPaymentTerm.put("Payment Terms", "en");
         }
-        {
+        static {
             valuesPaymentTerm.put("Fin du Mois", "fr");
 
             valuesPaymentTerm.put("[1-5] MD", "en");
@@ -333,7 +331,7 @@ public class PaymentInfo {
             valuesPaymentTerm.put("(EOM|End of month)", "en");
             valuesPaymentTerm.put("(Cash|Pay) (on delivery|next delivery|before shipment|in advance|with order)", "en");
         }
-        {
+        static {
             labelsPaymentType.put("Payment de paiement", "fr");
             labelsPaymentType.put("Moyen de paiement", "fr");
             labelsPaymentType.put("Mode de règlement", "fr");
@@ -344,7 +342,7 @@ public class PaymentInfo {
             labelsPaymentType.put("Pay with", "en");
             labelsPaymentType.put("Pay by", "en");
         }
-        {
+        static {
             valuesPaymentType.put("Paypal ", "fr");
             valuesPaymentType.put("CB", "fr");
             valuesPaymentType.put("Virement", "fr");
@@ -357,21 +355,21 @@ public class PaymentInfo {
             valuesPaymentType.put("Bank Transfer", "en");
             valuesPaymentType.put("Cheque", "en");
         }
-        {
+        static {
             labelsBankName.put("Nom de banque", "fr");
 
             labelsBankName.put("Bank", "en");
             labelsBankName.put("Bank Name", "en");
         }
         // valueBankName is loaded from bank csv dataset
-        {
+        static {
             labelsAccountName.put("Nom du compte", "fr");
 
             labelsAccountName.put("Account Name", "en");
             labelsAccountName.put("A/C Name", "en");
         }
         // valueAccountName is same as Vendor/Company Name
-        {
+        static {
             labelsAccountNumber.put("Numéro de compte", "fr");
 
             labelsAccountNumber.put("Account Num", "en");
@@ -379,7 +377,7 @@ public class PaymentInfo {
             labelsAccountNumber.put("A/C Num", "en");
             labelsAccountNumber.put("A/C No", "en");
         }
-        {
+        static {
             valuesAccountNumber.put("[0-9]{12} ", "FR");
 
             valuesAccountNumber.put("[0-9]{13} ", "US");
@@ -387,7 +385,7 @@ public class PaymentInfo {
             valuesAccountNumber.put("[0-9]{13}", "AE_en");
             valuesAccountNumber.put("[0]{4}[0-9]{9}", "AE_en");
         }
-        {
+        static {
             labelsBranchName.put("Nom de la filiale", "fr");
 
             labelsBranchName.put("Branch", "en");
@@ -395,7 +393,7 @@ public class PaymentInfo {
             labelsBranchName.put("Branch Address", "en");
         }
         // valueBranchName is loaded from bank csv dataset
-        {
+        static {
             labelsIBANNumber.put("IBAN ", "fr");
             labelsIBANNumber.put("IBAN No ", "fr");
             labelsIBANNumber.put("IBAN Num ", "fr");
@@ -405,7 +403,7 @@ public class PaymentInfo {
             labelsIBANNumber.put("IBAN No", "en");
             labelsIBANNumber.put("IBAN Num", "en");
         }
-        {
+        static {
             valuesIBANNumber.put("FR[0-9]{8}", "FR");
 
             valuesIBANNumber.put("US[0-9]{8}", "US");
@@ -413,7 +411,7 @@ public class PaymentInfo {
             valuesIBANNumber.put("AE[0-9]{8}", "AE_en");
             valuesIBANNumber.put("AE[0]{3}[0-9]{5}", "AE_en");
         }
-        {
+        static {
             labelsRoutingNumber.put("Numéro de routage", "fr");
 
             labelsRoutingNumber.put("Routing #", "en");
@@ -421,12 +419,12 @@ public class PaymentInfo {
             labelsRoutingNumber.put("Routing Num", "en");
             labelsRoutingNumber.put("Routing Code", "en");
         }
-        {
+        static {
             valuesRoutingNumber.put("[0-9]{9} ", "FR");
 
             valuesRoutingNumber.put("[0-9]{9}", "AE_en");
         }
-        {
+        static {
             labelsSwiftCode.put("Code Rapide", "fr");
 
             labelsSwiftCode.put("Swift", "en");
@@ -434,12 +432,12 @@ public class PaymentInfo {
             labelsSwiftCode.put("Swift Code", "en");
             labelsSwiftCode.put("Swift Number", "en");
         }
-        {
+        static {
             valuesSwiftCode.put("[A-Z]{8,12}", "FR");
 
             valuesSwiftCode.put("[A-Z]{8,13}", "AE_en");
         }
-        {
+        static {
             labelsAccountCurrency.put("Devise", "fr");
 
             labelsAccountCurrency.put("Cur", "en");
@@ -448,37 +446,34 @@ public class PaymentInfo {
         }
 
         // Notes: fmt is "csv file, country, language"
-        List<List<String>> banksCsvCountryLangList = Arrays.asList(
+        private static final List<List<String>> banksCsvCountryLangList = Arrays.asList(
                 Arrays.asList("common/bank/ae_en.csv", "AE_en", "en"),
                 Arrays.asList("common/bank/fr.csv", "FR", "fr"));
-        private static final Map<Company, String> banksInfo = new HashMap<>();
-        {
-            for (int i = 0; i < banksCsvCountryLangList.size(); i++) {
-                String banksFile = banksCsvCountryLangList.get(i).get(0);
-                String bankCountry = banksCsvCountryLangList.get(i).get(1);
-                String bankLang = banksCsvCountryLangList.get(i).get(2);
-                try {
-                    Reader in = new InputStreamReader(Logo.class.getClassLoader().getResourceAsStream(banksFile));
-                    Iterable<CSVRecord> records = CSVFormat.newFormat(';').builder().setQuote('"')
-                            .setHeader().setSkipHeaderRecord(true).get().parse(in);
-                    for (CSVRecord record : records) {
-                        String bankName = record.get("name");
-                        String address = record.get("address");
-                        String country = bankCountry;
+        // The banks of each language. No code changes these banks.
+        private static final Supplier<Map<String, List<Company>>> banksInfo = HelperCommon.loadOnce(
+                Generator::loadBanks);
 
-                        Company bankCompany = new Company();
-                        bankCompany.setName(bankName);
-                        bankCompany.setIndustry("banking");
-                        bankCompany.setAddress(
-                                new Address(address, "", "", HelperRegex.generate("[0-9]{5}", Helper.getRandom()),
-                                        address, country));
-
-                        banksInfo.put(bankCompany, bankLang);
-                    }
-                } catch (Exception e) {
-                    LOGGER.log(Level.SEVERE, "unable to parse csv source: " + banksFile, e);
+        private static Map<String, List<Company>> loadBanks() throws IOException {
+            Map<String, List<Company>> byLanguage = new HashMap<>();
+            for (List<String> bankFile : banksCsvCountryLangList) {
+                String banksFile = bankFile.get(0);
+                String bankCountry = bankFile.get(1);
+                List<Company> banks = new ArrayList<>();
+                List<CSVRecord> records = HelperCommon.readCsv(banksFile, CSVFormat.newFormat(';').builder()
+                        .setQuote('"').setHeader().setSkipHeaderRecord(true).get());
+                for (CSVRecord record : records) {
+                    String address = record.get("address");
+                    Company bankCompany = new Company();
+                    bankCompany.setName(record.get("name"));
+                    bankCompany.setIndustry("banking");
+                    bankCompany.setAddress(
+                            new Address(address, "", "", HelperRegex.generate("[0-9]{5}", Helper.getRandom()),
+                                    address, bankCountry));
+                    banks.add(bankCompany);
                 }
+                byLanguage.put(bankFile.get(2), HelperCommon.requireRows(banks, banksFile));
             }
+            return Map.copyOf(byLanguage);
         }
 
         @Override
@@ -536,9 +531,7 @@ public class PaymentInfo {
                     .collect(Collectors.toList());
 
             // select a random bank
-            List<Company> filteredBanksCompanies = banksInfo.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
+            List<Company> filteredBanksCompanies = banksInfo.get().getOrDefault(ctx.getLanguage(), List.of());
             Company filteredBankCompany = filteredBanksCompanies
                     .get(ctx.getRandom().nextInt(filteredBanksCompanies.size()));
 

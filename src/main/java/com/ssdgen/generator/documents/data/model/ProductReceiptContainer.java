@@ -2,16 +2,10 @@ package com.ssdgen.generator.documents.data.model;
 
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.generator.ModelGenerator;
-import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
 
-import java.io.InputStreamReader;
-import java.io.Reader;
-import java.lang.reflect.Type;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -353,7 +347,7 @@ public class ProductReceiptContainer {
         private static final Map<String, String> withGSTtotalHeads = new LinkedHashMap<>();
         private static final Map<String, String> GSTHeads = new LinkedHashMap<>();
 
-        {
+        static {
             nameHeads.put("Désignation", "fr");
             nameHeads.put("Description", "fr");
             nameHeads.put("Désignation du Produit", "fr");
@@ -362,7 +356,7 @@ public class ProductReceiptContainer {
             nameHeads.put("Product Description", "en");
         }
 
-        {
+        static {
             snHeads.put("Non.", "fr");
             snHeads.put("S.Non.", "fr");
             snHeads.put("Numéro de série", "fr");
@@ -372,7 +366,7 @@ public class ProductReceiptContainer {
             snHeads.put("Serial Number", "en");
         }
 
-        {
+        static {
             qtyHeads.put("Qté", "fr");
             qtyHeads.put("Quantité", "fr");
 
@@ -380,7 +374,7 @@ public class ProductReceiptContainer {
             qtyHeads.put("Quantity", "en");
         }
 
-        {
+        static {
             unitPriceHeads.put("UP", "fr");
             unitPriceHeads.put("Prix Unitaire", "fr");
             unitPriceHeads.put("P.U. HT", "fr");
@@ -391,7 +385,7 @@ public class ProductReceiptContainer {
             unitPriceHeads.put("Price per unit", "en");
         }
 
-        {
+        static {
             taxRateHeads.put("Taux", "fr");
             taxRateHeads.put("%", "fr");
             taxRateHeads.put("Taux de TVA", "fr");
@@ -401,7 +395,7 @@ public class ProductReceiptContainer {
             taxRateHeads.put("vAT Rate", "en");
         }
 
-        {
+        static {
             taxHeads.put("TVA", "fr");
             taxHeads.put("Montant TVA", "fr");
 
@@ -409,7 +403,7 @@ public class ProductReceiptContainer {
             taxHeads.put("VAT Amount", "en");
         }
 
-        {
+        static {
             lineTotalHeads.put("Montant H.T.", "fr");
             lineTotalHeads.put("Montant HT", "fr");
 
@@ -417,7 +411,7 @@ public class ProductReceiptContainer {
             lineTotalHeads.put("Total", "en");
         }
 
-        {
+        static {
             totalHeads.put("Montant H.T.", "fr");
             totalHeads.put("Montant HT", "fr");
 
@@ -426,7 +420,7 @@ public class ProductReceiptContainer {
             totalHeads.put("Total without tax", "en");
         }
 
-        {
+        static {
             taxTotalHeads.put("Montant TVA", "fr");
             taxTotalHeads.put("TVA", "fr");
 
@@ -435,7 +429,7 @@ public class ProductReceiptContainer {
             taxTotalHeads.put("Total Tax", "en");
         }
 
-        {
+        static {
             withTaxTotalHeads.put("Montant TTC", "fr");
             withTaxTotalHeads.put("Total TTC", "fr");
             withTaxTotalHeads.put("Net à payer", "fr");
@@ -450,7 +444,7 @@ public class ProductReceiptContainer {
 
         }
 
-        {
+        static {
             discountHeads.put("TOTAL REMISE IMMEDIATE", "fr");
 
             discountHeads.put("@DISC", "en");
@@ -458,7 +452,7 @@ public class ProductReceiptContainer {
             discountHeads.put("DISC", "en");
         }
 
-        {
+        static {
             roundingHeads.put("Arrondi", "fr");
 
             roundingHeads.put("Rounding adj", "en");
@@ -466,7 +460,7 @@ public class ProductReceiptContainer {
             roundingHeads.put("Rounding", "en");
         }
 
-        {
+        static {
             roundedHeads.put("Total", "fr");
 
             roundedHeads.put("Rounded total", "en");
@@ -475,7 +469,7 @@ public class ProductReceiptContainer {
             roundedHeads.put("Total Sales", "en");
         }
 
-        {
+        static {
             cashHeads.put("ESPECES", "fr");
             cashHeads.put("Reçu", "fr");
 
@@ -484,7 +478,7 @@ public class ProductReceiptContainer {
             cashHeads.put("Cash Tendered", "en");
         }
 
-        {
+        static {
             changeHeads.put("Votre monnaie", "fr");
             changeHeads.put("Rendu", "fr");
 
@@ -492,21 +486,21 @@ public class ProductReceiptContainer {
             changeHeads.put("Change", "en");
         }
 
-        {
+        static {
             qtyTotalHeads.put("Qty(s)", "fr");
 
             qtyTotalHeads.put("Total Qty", "en");
             qtyTotalHeads.put("Qty(s)", "en");
         }
 
-        {
+        static {
             itemsTotalHeads.put("Article(s)", "fr");
 
             itemsTotalHeads.put("Total Items", "en");
             itemsTotalHeads.put("Item(s)", "en");
         }
 
-        {
+        static {
             withoutGSTtotalHeads.put("SUB TOTAL", "fr");
 
             withoutGSTtotalHeads.put("Total Sales", "en");
@@ -514,7 +508,7 @@ public class ProductReceiptContainer {
             withoutGSTtotalHeads.put("Total Sales(Excluding GST)", "en");
         }
 
-        {
+        static {
             withGSTtotalHeads.put("Total Sales(Including GST)", "fr");
 
             withGSTtotalHeads.put("Total (incl GST)", "en");
@@ -523,24 +517,13 @@ public class ProductReceiptContainer {
             withGSTtotalHeads.put("Total", "en");
         }
 
-        {
+        static {
             GSTHeads.put("Code TVA", "fr");
             GSTHeads.put("TVA", "fr");
 
             GSTHeads.put("Total GST", "en");
             GSTHeads.put("GST Summary", "en");
             GSTHeads.put("GST", "en");
-        }
-
-        private final List<Product> products;
-        private static final String productsFile = "common/product/en/householdandmedia_en.json";
-        {
-            Reader jsonReader = new InputStreamReader(
-                    ProductReceiptContainer.class.getClassLoader().getResourceAsStream(productsFile));
-            Gson gson = new Gson();
-            Type collectionType = new TypeToken<Collection<Product>>() {
-            }.getType();
-            products = gson.fromJson(jsonReader, collectionType);
         }
 
         @Override
@@ -614,6 +597,7 @@ public class ProductReceiptContainer {
             int idxGST = ctx.getRandom().nextInt(localGSTHeads.size());
 
             int maxProduct = 6;
+            List<Product> products = ProductContainer.Generator.productsOf("en");
             ProductReceiptContainer productContainer = new ProductReceiptContainer(ctx.getCurrency(),
                     localNameHeads.get(idxL), localQtyHeads.get(idxL),
                     localUPHeads.get(idxL), localTaxRateHeads.get(idxL), localTaxHeads.get(idxL),
@@ -625,7 +609,7 @@ public class ProductReceiptContainer {
                     localqtyTotalHeads.get(idxTQty), localitemsTotalHeads.get(idxTItm), localGSTHeads.get(idxGST));
             for (int i = 0; i < ctx.getRandom().nextInt(maxProduct - 1) + 1; i++) {
                 int maxQuantity = 5;
-                Product electibleProduct = products.get(ctx.getRandom().nextInt(products.size()));
+                Product electibleProduct = products.get(ctx.getRandom().nextInt(products.size())).copy();
                 electibleProduct.setQuantity(ctx.getRandom().nextInt(maxQuantity - 1) + 1);
                 electibleProduct.setCurrency(ctx.getCurrency());
 

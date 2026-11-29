@@ -3,7 +3,11 @@ package com.ssdgen.generator.documents.data.helper;
 import com.ssdgen.generator.documents.common.StandardFonts;
 import org.apache.pdfbox.pdmodel.font.PDType0Font;
 import org.apache.pdfbox.pdmodel.font.PDFont;
+import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.commons.csv.CSVFormat;
+import org.apache.commons.csv.CSVParser;
+import org.apache.commons.csv.CSVRecord;
 import org.apache.commons.lang3.text.WordUtils;
 
 import com.google.gson.reflect.TypeToken;
@@ -16,12 +20,29 @@ import java.lang.reflect.Type;
 import java.math.RoundingMode;
 import java.math.BigDecimal;
 import java.awt.Color;
+import java.io.ByteArrayInputStream;
+import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.io.UncheckedIOException;
 import java.net.URI;
-import java.io.File;
+import java.net.URISyntaxException;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.FileSystem;
+import java.nio.file.FileSystems;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.text.Normalizer;
 
-import java.util.Collections;
+import java.util.function.Function;
+import java.util.function.Supplier;
+import java.util.logging.Logger;
 import java.util.stream.Collectors;
-import java.util.ArrayList;
+import java.util.stream.Stream;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.HashMap;
 import java.util.Arrays;
 import java.util.List;
@@ -29,6 +50,8 @@ import java.util.Map;
 import java.util.Locale;
 
 public class HelperCommon extends Helper {
+
+    private static final Logger LOGGER = Logger.getLogger(HelperCommon.class.getName());
 
     public static class PDCustomFonts {
         private PDFont fontNormal;
@@ -100,12 +123,174 @@ public class HelperCommon extends Helper {
         return fmtr.format(bd);
     }
 
-    public static String getResourceFullPath(Object classObj, String resourcePath) throws Exception {
-        // note getResource returns URL with %20 for spaces etc,
-        // so it must be converted to URI that gives a working path with %20 convereted
-        // to ' '
-        URI resourceUri = new URI(classObj.getClass().getClassLoader().getResource(resourcePath).getFile());
-        return resourceUri.getPath();
+    /* //////////////////////////// Resources //////////////////////////// */
+
+    // All reads use streams, because in a packaged jar a resource is not a file (PKG-1).
+
+    private static final String COMMON = "common/";
+    private static final Supplier<CommonFiles> COMMON_FILES = loadOnce(
+            () -> new CommonFiles(HelperCommon.class.getClassLoader()));
+
+    /**
+     * The files under the classpath directory common/. The bundle has some file names in Unicode form NFD, and the
+     * metadata gives the same names in form NFC. Linux does not find a file if the form is different (STAB-4).
+     * Thus the index keys are the NFC names, and each lookup changes the name to NFC.
+     */
+    static final class CommonFiles {
+
+        private final ClassLoader loader;
+        private final Map<String, String> storedNames;
+
+        CommonFiles(ClassLoader loader) throws IOException {
+            this.loader = loader;
+            URL root = loader.getResource("common");
+            if (root == null) {
+                throw new FileNotFoundException("The classpath has no directory " + COMMON
+                        + ". Download the resource bundle as the README tells.");
+            }
+            try {
+                if (root.getProtocol().equals("jar")) {
+                    // jar:file:/path/app.jar!/common
+                    String spec = root.toURI().getRawSchemeSpecificPart();
+                    Path jar = Path.of(new URI(spec.substring(0, spec.indexOf("!/"))));
+                    try (FileSystem zip = FileSystems.newFileSystem(jar)) {
+                        this.storedNames = index(zip.getPath("/common"));
+                    }
+                } else {
+                    this.storedNames = index(Path.of(root.toURI()));
+                }
+            } catch (URISyntaxException e) {
+                throw new IOException("Cannot list the files of " + root, e);
+            }
+            LOGGER.info("Found " + storedNames.size() + " files in " + root);
+        }
+
+        private static Map<String, String> index(Path dir) throws IOException {
+            try (Stream<Path> files = Files.walk(dir)) {
+                return files.filter(Files::isRegularFile)
+                        .map(file -> COMMON + dir.relativize(file))
+                        .collect(Collectors.toUnmodifiableMap(HelperCommon::nfc, name -> name));
+            }
+        }
+
+        boolean has(String name) {
+            return storedNames.containsKey(nfc(name));
+        }
+
+        InputStream open(String name) throws IOException {
+            String stored = storedNames.get(nfc(name));
+            InputStream in = stored == null ? null : loader.getResourceAsStream(stored);
+            if (in == null) {
+                throw new FileNotFoundException("Missing resource: " + name);
+            }
+            return in;
+        }
+    }
+
+    private static String nfc(String text) {
+        return Normalizer.normalize(text, Normalizer.Form.NFC);
+    }
+
+    /** Loads a value with an operation that can throw an IOException. */
+    @FunctionalInterface
+    public interface Loader<T> {
+        T load() throws IOException;
+    }
+
+    /**
+     * Gives a supplier that loads the value at the first call and then keeps it. All threads get the same value.
+     * If the load fails, the call throws and the next call tries again. Do not load data in a static initializer:
+     * there, a failure becomes an Error, and the job handlers catch only exceptions.
+     */
+    public static <T> Supplier<T> loadOnce(Loader<T> loader) {
+        return new Supplier<>() {
+            private T value;
+
+            @Override
+            public synchronized T get() {
+                if (value == null) {
+                    try {
+                        value = loader.load();
+                    } catch (IOException e) {
+                        throw new UncheckedIOException(e);
+                    }
+                }
+                return value;
+            }
+        };
+    }
+
+    /**
+     * Opens a classpath resource, for example "common/company/companies_fr.csv". For a name in common/, the Unicode
+     * form of the name has no effect. If there is no resource with this name, the method throws.
+     */
+    public static InputStream openResource(String name) throws IOException {
+        if (name.startsWith(COMMON)) {
+            return COMMON_FILES.get().open(name);
+        }
+        InputStream in = HelperCommon.class.getClassLoader().getResourceAsStream(name);
+        if (in == null) {
+            throw new FileNotFoundException("Missing resource: " + name);
+        }
+        return in;
+    }
+
+    public static byte[] readResource(String name) throws IOException {
+        try (InputStream in = openResource(name)) {
+            return in.readAllBytes();
+        }
+    }
+
+    public static <T> T readJson(String name, Type type) throws IOException {
+        try (Reader reader = new InputStreamReader(openResource(name), StandardCharsets.UTF_8)) {
+            return new Gson().fromJson(reader, type);
+        }
+    }
+
+    public static List<CSVRecord> readCsv(String name, CSVFormat format) throws IOException {
+        try (Reader reader = new InputStreamReader(openResource(name), StandardCharsets.UTF_8);
+                CSVParser parser = format.parse(reader)) {
+            return parser.getRecords();
+        }
+    }
+
+    /** Puts an image file, for example "common/logo/fr/LDLC.png", into the document. */
+    public static PDImageXObject loadImage(PDDocument doc, String name) throws IOException {
+        return PDImageXObject.createFromByteArray(doc, readResource(name), name);
+    }
+
+    /** Gives a supplier of the rows of a JSON file. The supplier reads the file at the first call. */
+    public static <T> Supplier<List<T>> loadJsonRows(String name, Type listType) {
+        return loadOnce(() -> requireRows(readJson(name, listType), name));
+    }
+
+    /** Throws if a data file gives no rows. Returns the rows in a list that cannot change. */
+    public static <T> List<T> requireRows(List<T> rows, String name) {
+        if (rows == null || rows.isEmpty()) {
+            throw new IllegalStateException("No rows in resource: " + name);
+        }
+        return List.copyOf(rows);
+    }
+
+    /**
+     * Reads a metadata file of logos, stamps or signatures. The path of each entry is relative to assetDir, for
+     * example "common/logo/". The method logs and removes each entry that has no file.
+     */
+    public static <T> List<T> readAssetMetadata(String assetDir, String metadataFile, Type listType,
+            Function<T, String> fullPath) throws IOException {
+        List<T> entries = requireRows(readJson(metadataFile, listType), metadataFile);
+        CommonFiles files = COMMON_FILES.get();
+        List<T> resolved = entries.stream().filter(entry -> {
+            boolean found = files.has(assetDir + fullPath.apply(entry));
+            if (!found) {
+                LOGGER.warning(metadataFile + " gives " + fullPath.apply(entry) + ", but " + assetDir
+                        + " has no such file. The generator does not use this entry.");
+            }
+            return found;
+        }).toList();
+        LOGGER.info(metadataFile + ": " + entries.size() + " entries, "
+                + (entries.size() - resolved.size()) + " without a file");
+        return requireRows(resolved, metadataFile);
     }
 
     /* //////////////////////////// Colors //////////////////////////// */
@@ -165,76 +350,58 @@ public class HelperCommon extends Helper {
 
     /* //////////////////////////// Font //////////////////////////// */
 
+    // Each family is the normal, bold and italic files in common/font/.
+    private static final List<List<String>> TTF_FAMILIES = List.of(
+            List.of("Arial.ttf", "Arial Bold.ttf", "Arial Italic.ttf"),
+            List.of("Baskerville.ttf", "Baskerville Bold.ttf", "Baskerville Italic.ttf"),
+            List.of("Century Gothic.ttf", "Century Gothic Bold.ttf", "Century Gothic Italic.ttf"),
+            List.of("Futura.ttf", "Futura Bold.ttf", "Futura Italic.ttf"),
+            List.of("Georgia.ttf", "Georgia Bold.ttf", "Georgia Italic.ttf"),
+            List.of("Optima.ttf", "Optima Bold.ttf", "Optima Italic.ttf"),
+            List.of("Palatino.ttf", "Palatino Bold.ttf", "Palatino Italic.ttf"),
+            List.of("Univers.ttf", "UniversBlack.ttf", "Univers Italic.ttf"),
+            List.of("Verdana.ttf", "Verdana Bold.ttf", "Verdana Italic.ttf"),
+            List.of("bookman old style.ttf", "bookman old style Bold.ttf", "bookman old style Italic.ttf"));
+    private static final List<List<String>> NON_ANSI_TTF_FAMILIES = List.of(
+            List.of("A_Nefel_Sereke.ttf", "A_Nefel_Sereke_Bold.ttf", "A_Nefel_Sereke.ttf"));
+    private static final List<List<PDFont>> STANDARD_FAMILIES = List.of(
+            List.of(StandardFonts.HELVETICA, StandardFonts.HELVETICA_BOLD, StandardFonts.HELVETICA_OBLIQUE),
+            List.of(StandardFonts.COURIER, StandardFonts.COURIER_BOLD, StandardFonts.COURIER_OBLIQUE),
+            List.of(StandardFonts.TIMES_ROMAN, StandardFonts.TIMES_BOLD, StandardFonts.TIMES_ITALIC));
+    // The bytes of each font file. The generator reads a file one time (PERF-2).
+    private static final Map<String, byte[]> FONT_FILES = new ConcurrentHashMap<>();
+
+    /** Puts a TrueType font of common/font/, for example "Arial.ttf", into the document. */
+    public static PDFont loadFont(PDDocument doc, String file) throws IOException {
+        byte[] bytes = FONT_FILES.computeIfAbsent(file, name -> {
+            try {
+                return readResource("common/font/" + name);
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        });
+        return PDType0Font.load(doc, new ByteArrayInputStream(bytes));
+    }
+
+    private static PDCustomFonts loadFamily(PDDocument doc, List<String> files) throws IOException {
+        return new PDCustomFonts(loadFont(doc, files.get(0)), loadFont(doc, files.get(1)), loadFont(doc, files.get(2)));
+    }
+
     /*
      * When rendering non ANSI text, the useANSIEncoding must be set to false when
      * using SimpleTextBox
      */
-    public static PDCustomFonts getNonANSIRandomPDFontFamily(PDDocument doc, Object classObj) throws Exception {
-        final List<List<String>> ttfFontNBIList = Collections.singletonList(
-                Arrays.asList("A_Nefel_Sereke.ttf", "A_Nefel_Sereke_Bold.ttf", "A_Nefel_Sereke.ttf"));
-
-        List<PDFont> pdfontNormalList = new ArrayList<PDFont>();
-        List<PDFont> pdfontBoldList = new ArrayList<PDFont>();
-        List<PDFont> pdfontItalicList = new ArrayList<PDFont>();
-        for (List<String> fontNBI : ttfFontNBIList) {
-            pdfontNormalList.add(PDType0Font.load(doc,
-                    new File(HelperCommon.getResourceFullPath(classObj, "common/font/" + fontNBI.get(0)))));
-            pdfontBoldList.add(PDType0Font.load(doc,
-                    new File(HelperCommon.getResourceFullPath(classObj, "common/font/" + fontNBI.get(1)))));
-            pdfontItalicList.add(PDType0Font.load(doc,
-                    new File(HelperCommon.getResourceFullPath(classObj, "common/font/" + fontNBI.get(2)))));
-        }
-        assert pdfontNormalList.size() == pdfontBoldList.size() && pdfontNormalList.size() == pdfontItalicList.size();
-
-        int fontIdx = rnd.nextInt(pdfontNormalList.size());
-        return new PDCustomFonts(pdfontNormalList.get(fontIdx),
-                pdfontBoldList.get(fontIdx),
-                pdfontItalicList.get(fontIdx));
+    public static PDCustomFonts getNonANSIRandomPDFontFamily(PDDocument doc) throws IOException {
+        return loadFamily(doc, NON_ANSI_TTF_FAMILIES.get(rnd.nextInt(NON_ANSI_TTF_FAMILIES.size())));
     }
 
-    public static PDCustomFonts getRandomPDFontFamily(PDDocument doc, Object classObj) throws Exception {
-        // IMPORTANT: fonts must be arranged in normal, bold and italic parts
-
-        final List<List<String>> ttfFontNBIList = Arrays.asList(
-                Arrays.asList("Arial.ttf", "Arial Bold.ttf", "Arial Italic.ttf"),
-                Arrays.asList("Baskerville.ttf", "Baskerville Bold.ttf", "Baskerville Italic.ttf"),
-                Arrays.asList("Century Gothic.ttf", "Century Gothic Bold.ttf", "Century Gothic Italic.ttf"),
-                Arrays.asList("Futura.ttf", "Futura Bold.ttf", "Futura Italic.ttf"),
-                Arrays.asList("Georgia.ttf", "Georgia Bold.ttf", "Georgia Italic.ttf"),
-                Arrays.asList("Optima.ttf", "Optima Bold.ttf", "Optima Italic.ttf"),
-                Arrays.asList("Palatino.ttf", "Palatino Bold.ttf", "Palatino Italic.ttf"),
-                Arrays.asList("Univers.ttf", "UniversBlack.ttf", "Univers Italic.ttf"),
-                Arrays.asList("Verdana.ttf", "Verdana Bold.ttf", "Verdana Italic.ttf"),
-                Arrays.asList("bookman old style.ttf", "bookman old style Bold.ttf", "bookman old style Italic.ttf"));
-
-        List<PDFont> pdfontNormalList = new ArrayList<PDFont>();
-        List<PDFont> pdfontBoldList = new ArrayList<PDFont>();
-        List<PDFont> pdfontItalicList = new ArrayList<PDFont>();
-        for (List<String> fontNBI : ttfFontNBIList) {
-            pdfontNormalList.add(PDType0Font.load(doc,
-                    new File(HelperCommon.getResourceFullPath(classObj, "common/font/" + fontNBI.get(0)))));
-            pdfontBoldList.add(PDType0Font.load(doc,
-                    new File(HelperCommon.getResourceFullPath(classObj, "common/font/" + fontNBI.get(1)))));
-            pdfontItalicList.add(PDType0Font.load(doc,
-                    new File(HelperCommon.getResourceFullPath(classObj, "common/font/" + fontNBI.get(2)))));
+    /** Selects a font family at random. Only the fonts of the selected family go into the document. */
+    public static PDCustomFonts getRandomPDFontFamily(PDDocument doc) throws IOException {
+        int fontIdx = rnd.nextInt(TTF_FAMILIES.size() + STANDARD_FAMILIES.size());
+        if (fontIdx < TTF_FAMILIES.size()) {
+            return loadFamily(doc, TTF_FAMILIES.get(fontIdx));
         }
-
-        // add PDType1Font built-in fonts
-        pdfontNormalList.add(StandardFonts.HELVETICA);
-        pdfontBoldList.add(StandardFonts.HELVETICA_BOLD);
-        pdfontItalicList.add(StandardFonts.HELVETICA_OBLIQUE);
-        pdfontNormalList.add(StandardFonts.COURIER);
-        pdfontBoldList.add(StandardFonts.COURIER_BOLD);
-        pdfontItalicList.add(StandardFonts.COURIER_OBLIQUE);
-        pdfontNormalList.add(StandardFonts.TIMES_ROMAN);
-        pdfontBoldList.add(StandardFonts.TIMES_BOLD);
-        pdfontItalicList.add(StandardFonts.TIMES_ITALIC);
-
-        assert pdfontNormalList.size() == pdfontBoldList.size() && pdfontNormalList.size() == pdfontItalicList.size();
-
-        int fontIdx = rnd.nextInt(pdfontNormalList.size());
-        return new PDCustomFonts(pdfontNormalList.get(fontIdx),
-                pdfontBoldList.get(fontIdx),
-                pdfontItalicList.get(fontIdx));
+        List<PDFont> family = STANDARD_FAMILIES.get(fontIdx - TTF_FAMILIES.size());
+        return new PDCustomFonts(family.get(0), family.get(1), family.get(2));
     }
 }

@@ -69,9 +69,8 @@ public class SignatureBox extends ElementBox {
                 sigTextX + sigTextBox.getBBox().getWidth() + 10, sigTextY + 5,
                 lineStrokeColor);
 
-        String sigPath = HelperCommon.getResourceFullPath(this,
+        PDImageXObject sigImg = HelperCommon.loadImage(document,
                 "common/signature/" + company.getSignature().getFullPath());
-        PDImageXObject sigImg = PDImageXObject.createFromFile(sigPath, document);
 
         // resize maintaining aspect to (sigImgWidth, sigImgHeight)
         float sigScale = Math.min(sigImgWidth / sigImg.getWidth(), sigImgHeight / sigImg.getHeight());

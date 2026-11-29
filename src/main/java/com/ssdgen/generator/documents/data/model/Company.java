@@ -2,23 +2,20 @@ package com.ssdgen.generator.documents.data.model;
 
 import com.ssdgen.generator.documents.data.generator.ModelGenerator;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
+import com.ssdgen.generator.documents.data.helper.HelperCommon;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVRecord;
 
-import java.io.InputStreamReader;
-import java.io.Reader;
+import java.io.IOException;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.HashMap;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 public class Company {
-
-    private static final Logger LOGGER = Logger.getLogger(Company.class.getName());
 
     private Logo logo;
     private Stamp stamp;
@@ -142,7 +139,7 @@ public class Company {
 
         private static final Map<String, String> addressHeaders = new LinkedHashMap<>();
 
-        {
+        static {
             addressHeaders.put("Le Fournisseur", "fr");
 
             addressHeaders.put("TAX INVOICE", "en");
@@ -153,45 +150,35 @@ public class Company {
             addressHeaders.put("From", "en");
         }
 
-        private static final List<String> companiesFileList = Arrays.asList(
-                "common/company/companies_ae_en.csv",
-                "common/company/companies_fr.csv");
-        private static final List<String> companiesCountryList = Arrays.asList(
-                "AE_en",
-                "FR");
-        private static final Map<Company, String> companies = new HashMap<>();
-        {
-            assert companiesFileList.size() == companiesCountryList.size();
-            for (int i = 0; i < companiesFileList.size(); i++) {
-                String companiesFile = companiesFileList.get(i);
-                String companiesCountry = companiesCountryList.get(i);
-                try {
-                    Reader in = new InputStreamReader(Logo.class.getClassLoader().getResourceAsStream(companiesFile));
-                    Iterable<CSVRecord> records = CSVFormat.newFormat(';').builder().setQuote('"')
-                            .setHeader().setSkipHeaderRecord(true).get().parse(in);
-                    for (CSVRecord record : records) {
-                        String name = record.get("name");
-                        String website = record.get("domain");
-                        String industry = record.get("industry");
-                        String addressL1 = record.get("address1");
-                        String addressL2 = record.get("address2");
-                        String postcode = record.get("postcode");
-                        String city = record.get("city");
-                        String country = record.get("country");
-                        if (name.length() > 3) {
-                            Company comp = new Company();
-                            comp.setName(name);
-                            comp.setWebsite(website);
-                            comp.setIndustry(industry);
-                            Address companyAddress = new Address(addressL1, addressL2, "", postcode, city, country);
-                            comp.setAddress(companyAddress);
-                            companies.put(comp, companiesCountry);
-                        }
+        // The file of companies for each country
+        private static final Map<String, String> companiesFiles = Map.of(
+                "AE_en", "common/company/companies_ae_en.csv",
+                "FR", "common/company/companies_fr.csv");
+        // The companies of each country. A document gets a copy, thus these companies do not change.
+        private static final Supplier<Map<String, List<Company>>> companies = HelperCommon.loadOnce(
+                Generator::loadCompanies);
+
+        private static Map<String, List<Company>> loadCompanies() throws IOException {
+            Map<String, List<Company>> byCountry = new HashMap<>();
+            for (Map.Entry<String, String> file : companiesFiles.entrySet()) {
+                List<Company> countryCompanies = new ArrayList<>();
+                List<CSVRecord> records = HelperCommon.readCsv(file.getValue(), CSVFormat.newFormat(';').builder()
+                        .setQuote('"').setHeader().setSkipHeaderRecord(true).get());
+                for (CSVRecord record : records) {
+                    String name = record.get("name");
+                    if (name.length() > 3) {
+                        Company comp = new Company();
+                        comp.setName(name);
+                        comp.setWebsite(record.get("domain"));
+                        comp.setIndustry(record.get("industry"));
+                        comp.setAddress(new Address(record.get("address1"), record.get("address2"), "",
+                                record.get("postcode"), record.get("city"), record.get("country")));
+                        countryCompanies.add(comp);
                     }
-                } catch (Exception e) {
-                    LOGGER.log(Level.SEVERE, "unable to parse csv source: " + companiesFile, e);
                 }
+                byCountry.put(file.getKey(), HelperCommon.requireRows(countryCompanies, file.getValue()));
             }
+            return Map.copyOf(byCountry);
         }
 
         @Override
@@ -199,10 +186,13 @@ public class Company {
             List<String> filteredAddressHeaders = addressHeaders.entrySet().stream()
                     .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
                     .collect(Collectors.toList());
-            List<Company> goodCompanies = companies.entrySet().stream()
-                    .filter(comp -> comp.getValue().matches(ctx.getCountry())).map(comp -> comp.getKey())
-                    .collect(Collectors.toList());
-            Company company = goodCompanies.get(ctx.getRandom().nextInt(goodCompanies.size()));
+            List<Company> goodCompanies = companies.get().getOrDefault(ctx.getCountry(), List.of());
+            Company source = goodCompanies.get(ctx.getRandom().nextInt(goodCompanies.size()));
+            Company company = new Company();
+            company.setName(source.getName());
+            company.setWebsite(source.getWebsite());
+            company.setIndustry(source.getIndustry());
+            company.setAddress(source.getAddress());
             company.setLogo(new Logo(ctx, company.getName()));
             company.setAddressHeader(
                     filteredAddressHeaders.get(ctx.getRandom().nextInt(filteredAddressHeaders.size())));

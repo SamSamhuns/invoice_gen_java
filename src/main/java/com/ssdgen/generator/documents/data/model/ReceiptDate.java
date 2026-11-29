@@ -79,7 +79,7 @@ public class ReceiptDate {
         private static final Map<String, String> labelsPayment = new LinkedHashMap<>();
         private static final Map<String, String> labelsTime = new LinkedHashMap<>();
         private static final Map<String, String> labelsPrintedDate = new LinkedHashMap<>();
-        {
+        static {
             formatsDate.put(new SimpleDateFormat("dd/MM/YY"), "fr");
             formatsDate.put(new SimpleDateFormat("d MMM YYYY "), "fr");
 
@@ -87,14 +87,14 @@ public class ReceiptDate {
             formatsDate.put(new SimpleDateFormat("YYYY-MM-dd"), "en");
             formatsDate.put(new SimpleDateFormat("d MMM, YYYY "), "en");
         }
-        {
+        static {
             formatsTime.put(new SimpleDateFormat("HH:mm:ss"), "fr");
             formatsTime.put(new SimpleDateFormat("HH:mm"), "fr");
 
             formatsTime.put(new SimpleDateFormat("hh:mm:ss aa"), "en");
             formatsTime.put(new SimpleDateFormat("HH:mm:ss "), "en");
         }
-        {
+        static {
             labels.put("Date de la facture", "fr");
             labels.put("Du", "fr");
 
@@ -102,30 +102,30 @@ public class ReceiptDate {
             labels.put("Date", "en");
             labels.put("Dated", "en");
         }
-        {
+        static {
             labelsOrder.put("Commandé le", "fr");
             labelsOrder.put("Date de commande", "fr");
 
             labelsOrder.put("Order date", "en");
         }
-        {
+        static {
             labelsShipping.put("Expédié le", "fr");
             labelsShipping.put("Date d'expédition", "fr");
 
             labelsShipping.put("Expedition date", "en");
         }
-        {
+        static {
             labelsPayment.put("Payé le", "fr");
             labelsPayment.put("Date de paiement", "fr");
 
             labelsPayment.put("Purchase date", "en");
         }
-        {
+        static {
             labelsTime.put("Heure", "fr");
 
             labelsTime.put("Time", "en");
         }
-        {
+        static {
             labelsPrintedDate.put("Imprimé le", "fr");
 
             labelsPrintedDate.put("Printed Date", "en");

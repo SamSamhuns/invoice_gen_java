@@ -94,20 +94,20 @@ public class ReceiptModel extends Model {
 
     public static class Generator implements ModelGenerator<ReceiptModel> {
         private static final Map<String, String> headerLabels = new HashMap<>();
-        {
+        static {
             headerLabels.put("CASH BILL", "en");
             headerLabels.put("Receipt", "fr");
             headerLabels.put("Invoice", "fr");
             headerLabels.put("CASH RECEIPT", "fr");
         }
         private static final Map<String, String> cashierLabels = new HashMap<>();
-        {
+        static {
             cashierLabels.put("Cashier", "en");
             cashierLabels.put("Caisse", "fr");
             cashierLabels.put("CAISSE", "fr");
         }
         private static final Map<List<String>, String> footnotesLabels = new HashMap<>();
-        {
+        static {
             footnotesLabels.put(Arrays.asList("Thank You ! Please Come Again ", "Goods Sold are not Returnable",
                     "Dealing In Wholesale And Retail"), "en");
             footnotesLabels.put(Arrays.asList("GOODS SOLD ARE NOT RETURNABLE ARE NOT RETURNABLE OR EXCHANGEABLE",
