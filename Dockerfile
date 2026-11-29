@@ -1,6 +1,13 @@
 # Maven dockerfiles available from https://github.com/carlossg/docker-maven
 FROM maven:3.9-eclipse-temurin-25
 
+# Metric-compatible substitutes for the standard-14 PDF fonts (Liberation Sans, Serif and Mono for Helvetica,
+# Times and Courier), which PDFBox uses to rasterize the JPGs. Without them it draws all three with its bundled
+# LiberationSans, so Times and Courier text comes out as spaced-out sans.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends fonts-liberation \
+    && rm -rf /var/lib/apt/lists/*
+
 # set work directory
 WORKDIR /ssd_gen
 
