@@ -275,10 +275,6 @@ public class SimpleTextBox extends ElementBox {
         this.backgroundColor = color;
     }
 
-    public void setTextColor(Color color) {
-        this.textColor = color;
-    }
-
     public void setHalign(HAlign halign) {
         this.halign = halign;
     }

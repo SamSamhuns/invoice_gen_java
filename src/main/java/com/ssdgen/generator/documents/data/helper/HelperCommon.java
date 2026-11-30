@@ -110,13 +110,6 @@ public class HelperCommon {
         return WordUtils.capitalizeFully(fmtr.format(num));
     }
 
-    public static String ordinalize_number(int num, Locale locale) {
-        // conv 1 -> 1st, 2 -> 2nd, etc.
-        BigDecimal bd = new BigDecimal(Integer.toString(num));
-        NumberFormat fmtr = new RuleBasedNumberFormat(locale, RuleBasedNumberFormat.ORDINAL);
-        return fmtr.format(bd);
-    }
-
     /* //////////////////////////// Resources //////////////////////////// */
 
     // All reads use streams, because in a packaged jar a resource is not a file (PKG-1).

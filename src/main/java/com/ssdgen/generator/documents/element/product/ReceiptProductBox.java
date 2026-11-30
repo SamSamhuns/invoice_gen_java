@@ -31,8 +31,6 @@ public class ReceiptProductBox extends ElementBox {
     private final PDFont font;
     private final PDFont fontB;
     private final float fontSize;
-    private Color headBackgroundColor;
-    private Color bodyBackgroundColor;
     private final VerticalContainer container;
     private final ProductReceiptContainer productContainer;
     private final Random rnd;
@@ -122,11 +120,9 @@ public class ReceiptProductBox extends ElementBox {
             container.addElement(head);
         }
 
-        int productNum = 0;
         for (Product product : productContainer.getProducts()) {
             TableRowBox productLine = new TableRowBox(configRow, 0, 0);
             HAlign halign;
-            productNum++;
             String productElement;
             // The JSON item has the values of the columns that the table shows. The line amount has no tax.
             InvoiceAnnotModel.Item item = new InvoiceAnnotModel.Item();

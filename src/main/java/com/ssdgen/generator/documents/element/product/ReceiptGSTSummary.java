@@ -26,8 +26,6 @@ public class ReceiptGSTSummary extends ElementBox {
     private final PDFont font;
     private final PDFont fontB;
     private final float fontSize;
-    private Color headBackgroundColor;
-    private Color bodyBackgroundColor;
     private final VerticalContainer container;
     private final ProductReceiptContainer productContainer;
     private final Random rnd;

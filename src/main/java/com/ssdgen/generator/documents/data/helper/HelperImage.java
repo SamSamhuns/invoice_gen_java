@@ -50,34 +50,6 @@ public class HelperImage {
         return image;
     }
 
-    public static void drawLine(PDPageContentStream stream, float x1, float y1, float x2, float y2) throws Exception {
-        drawLine(stream, x1, y1, x2, y2, Color.BLACK);
-    }
-
-    public static void drawLine(PDPageContentStream stream, float x1, float y1, float x2, float y2, Color strokeColor)
-            throws Exception {
-        stream.moveTo(x1, y1);
-        stream.lineTo(x2, y2);
-        stream.closePath();
-        stream.setStrokingColor(strokeColor);
-        stream.stroke();
-    }
-
-    public static void drawPolygon(PDPageContentStream stream, float[] x, float[] y) throws IOException {
-        if (x.length != y.length) {
-            throw new IllegalArgumentException("Error: some points are missing coordinate");
-        }
-        for (int i = 0; i < x.length; i++) {
-            if (i == 0) {
-                stream.moveTo(x[i], y[i]);
-            } else {
-                stream.lineTo(x[i], y[i]);
-            }
-        }
-        stream.closePath();
-        stream.stroke();
-    }
-
     public static BufferedImage getRotatedImage(BufferedImage buffImage, double angle) {
         // Stackoverflow https://stackoverflow.com/a/66189875
         double radian = Math.toRadians(angle);

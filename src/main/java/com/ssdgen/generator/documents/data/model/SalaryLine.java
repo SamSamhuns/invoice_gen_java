@@ -99,24 +99,4 @@ public class SalaryLine {
                 '}';
     }
 
-    /*
-     * public String getFmtPrice() {
-     * return String.format("%.2f", this.getPrice()) + " " + currency;
-     * }
-     */
-
-    /*
-     * "price": "479.0",
-     * "ean": "8806088499048",
-     * "name": "Lave linge hublot Samsung ADD WASH WW90K4437YW",
-     * "brand": "Samsung",
-     * "sku": "000000000001079579",
-     * "categories": [
-     * "Gros électroménager",
-     * "Lave-linge",
-     * "Lave-linge hublot"
-     * ]
-     *
-     */
-
 }

@@ -43,10 +43,6 @@ public class VerticalLineBox extends ElementBox {
         this.box = new BoundingBox(posX, posY, 0, 0);
     }
 
-    public void setStrokeColor(Color strokeColor) {
-        this.strokeColor = strokeColor;
-    }
-
     @Override
     public BoundingBox getBBox() {
         return box;
