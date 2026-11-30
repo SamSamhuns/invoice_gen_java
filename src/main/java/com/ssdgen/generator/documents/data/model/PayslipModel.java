@@ -4,10 +4,8 @@ import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.generator.ModelGenerator;
 import com.ssdgen.generator.documents.data.helper.HelperRegex;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 public class PayslipModel extends Model {
     private PayslipDate date;
@@ -101,15 +99,9 @@ public class PayslipModel extends Model {
     }
 
     public static class Generator implements ModelGenerator<PayslipModel> {
-        private static final Map<String, String> headerLabels = new HashMap<>();
-
-        static {
-            headerLabels.put("Payslip", "en");
-
-            headerLabels.put("Bulletin de paie", "fr");
-            headerLabels.put("Fiche de paie", "fr");
-            headerLabels.put("Bulletin de salaire", "fr");
-        }
+        private static final Map<String, List<String>> headerLabels = Map.of(
+                "en", List.of("Payslip"),
+                "fr", List.of("Bulletin de paie", "Fiche de paie", "Bulletin de salaire"));
 
         @Override
         public PayslipModel generate(GenerationContext ctx) {
@@ -124,11 +116,8 @@ public class PayslipModel extends Model {
                     model.getEmployeeInformation().getMonthlyPay()));
             model.setLeaveInformation(new LeaveInformation.Generator().generate(ctx));
             model.setSumUpSalary(new SumUpSalary.Generator().generate(ctx));
-            List<String> localizedHeaderLabel = headerLabels.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguagePayslip())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            int idxvL = ctx.getRandom().nextInt(localizedHeaderLabel.size());
-            model.setHeadTitle(HelperRegex.generate(localizedHeaderLabel.get(idxvL), ctx.getRandom()));
+            model.setHeadTitle(HelperRegex.generate(ctx.pick(headerLabels.get(ctx.getLanguagePayslip())),
+                    ctx.getRandom()));
             return model;
         }
     }

@@ -9,9 +9,7 @@ import java.util.Map;
 import java.util.List;
 import java.util.Arrays;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.function.Supplier;
-import java.util.stream.Collectors;
 
 public class Signature {
 
@@ -62,22 +60,11 @@ public class Signature {
 
     public static class Generator implements ModelGenerator<Signature> {
 
-        private static final Map<String, String> signatureLabels = new LinkedHashMap<>();
-
-        static {
-            signatureLabels.put("Signature du service des finances", "fr");
-            signatureLabels.put("Signataire autorisé", "fr");
-            signatureLabels.put("Représentation légale", "fr");
-            signatureLabels.put("Responsable des finances", "fr");
-            signatureLabels.put("Gestionnaire de crédit", "fr");
-
-            signatureLabels.put("Finance Dep. Signature", "en");
-            signatureLabels.put("Authorized Signatory", "en");
-            signatureLabels.put("Legal Representation", "en");
-            signatureLabels.put("Finance Manager", "en");
-            signatureLabels.put("Credit Manager", "en");
-            signatureLabels.put("Approved by", "en");
-        }
+        private static final Map<String, List<String>> signatureLabels = Map.of(
+                "fr", List.of("Signature du service des finances", "Signataire autorisé", "Représentation légale",
+                        "Responsable des finances", "Gestionnaire de crédit"),
+                "en", List.of("Finance Dep. Signature", "Authorized Signatory", "Legal Representation",
+                        "Finance Manager", "Credit Manager", "Approved by"));
 
         private static final List<String> signaturesFileList = Arrays.asList(
                 "common/signature/kaggle_real_forged/metadata.json",
@@ -98,11 +85,7 @@ public class Signature {
             List<Signature> all = signatures.get();
             Signature source = all.get(ctx.getRandom().nextInt(all.size()));
             Signature signatureObj = new Signature(source.getFullPath(), source.getName());
-            List<String> sigLabels = signatureLabels.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            int idxS = ctx.getRandom().nextInt(sigLabels.size());
-            signatureObj.setLabel(sigLabels.get(idxS));
+            signatureObj.setLabel(ctx.pick(signatureLabels.get(ctx.getLanguage())));
             return signatureObj;
         }
     }

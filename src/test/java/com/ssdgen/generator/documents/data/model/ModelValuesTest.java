@@ -22,9 +22,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
+import static com.ssdgen.generator.documents.data.model.ProductReceiptContainer.Generator.*;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -33,8 +35,9 @@ import static org.junit.Assume.assumeNotNull;
 /**
  * Regression tests for values that the model makes: the number of products (VAL-6), the SWIFT codes (VAL-9), the date
  * formats (VAL-3), the client names (ANN-2), the amounts of invoices (VAL-1) and receipts (RCPT-1), the payslip
- * salary (PAY-2), and the language of the receipt labels and products (DATA-4). The tests that use the resource
- * bundle are skipped without it.
+ * salary (PAY-2), the language of the receipt labels and products (DATA-4), the labels that two languages share
+ * (DATA-3), and the labels of each receipt list (DATA-5). The tests that use the resource bundle are skipped without
+ * it.
  */
 public class ModelValuesTest {
 
@@ -195,6 +198,7 @@ public class ModelValuesTest {
         for (int seed = 0; seed < 200; seed++) {
             english.addAll(receiptLabels(receipt(seed, "en")));
         }
+        english.remove("%"); // a French label too (DATA-3)
         for (int seed = 0; seed < 200; seed++) {
             ReceiptModel receipt = receipt(seed, "fr");
             for (String label : receiptLabels(receipt)) {
@@ -230,6 +234,80 @@ public class ModelValuesTest {
     // The amount in a formatted value, for example 12.50 in "12.50" or in "12.50 EUR"
     private static BigDecimal amount(String text) {
         return new BigDecimal(text.split(" ")[0]);
+    }
+
+    @Test
+    public void eachLanguageKeepsTheLabelsAndPatternsThatAnotherLanguageHasToo() {
+        requireBundle();
+        // Before the fix, each map had the label or the pattern as the key and the language or the country as the
+        // value. Thus the second language of a label replaced the first, and the first never got the label (DATA-3).
+        assertDrawn("Tel", "fr", "FR", ctx -> new ContactNumber.Generator().generate(ctx).getPhoneLabel());
+        assertDrawn("Fax", "fr", "FR", ctx -> new ContactNumber.Generator().generate(ctx).getFaxLabel());
+        assertDrawn("[0-9]{2} [0-9]{2}", "fr", "FR", ctx -> new ContactNumber.Generator().generate(ctx).getFaxValue());
+        assertDrawn("[0-9]{10}", "en", "AE_en", ctx -> new IDNumbers.Generator().generate(ctx).getVatValue());
+        assertDrawn("Siren", "fr", "FR", ctx -> new IDNumbers.Generator().generate(ctx).getCidLabel());
+        assertDrawn("Siret", "fr", "FR", ctx -> new IDNumbers.Generator().generate(ctx).getSiretLabel());
+        assertDrawn("NAF", "fr", "FR", ctx -> new IDNumbers.Generator().generate(ctx).getToaLabel());
+        assertDrawn("Description", "fr", "FR", ctx -> new ProductContainer.Generator().generate(ctx).getNameHead());
+        assertDrawn("%", "fr", "FR", ctx -> new ProductReceiptContainer.Generator().generate(ctx).getTaxRateHead());
+        assertDrawn("Base", "fr", "FR",
+                ctx -> new SalaryCotisationTable.Generator().generate(ctx, "1780.01").getBaseHead());
+    }
+
+    // Fails if no value of 300 documents in the language and the country matches the regular expression
+    private static void assertDrawn(String regex, String language, String country,
+            Function<GenerationContext, String> value) {
+        Set<String> values = new TreeSet<>();
+        for (int seed = 0; seed < 300; seed++) {
+            GenerationContext ctx = GenerationContext.generate(seed, NOW);
+            ctx.setLanguage(language);
+            ctx.setLanguagePayslip(language);
+            ctx.setCountry(country);
+            values.add(value.apply(ctx));
+        }
+        assertTrue(language + " " + country + ": no " + regex + " in " + values,
+                values.stream().anyMatch(v -> v.matches(regex)));
+    }
+
+    @Test
+    public void receiptsUseEachLabelOfEachList() {
+        requireBundle();
+        // Before the fix, one random index from the 2 quantity labels selected the labels of 10 lists. Thus only the
+        // first 2 labels of each list occurred, for example never "Total Net", "TOTAL AMT" or "GRAND TOTAL" (DATA-5).
+        for (String language : List.of("en", "fr")) {
+            List<ProductReceiptContainer> receipts = new ArrayList<>();
+            for (int seed = 0; seed < 300; seed++) {
+                GenerationContext ctx = GenerationContext.generate(seed, NOW);
+                ctx.setLanguage(language);
+                receipts.add(new ProductReceiptContainer.Generator().generate(ctx));
+            }
+            assertEachLabel(receipts, nameHeads.get(language), ProductReceiptContainer::getNameHead);
+            assertEachLabel(receipts, qtyHeads.get(language), ProductReceiptContainer::getQtyHead);
+            assertEachLabel(receipts, unitPriceHeads.get(language), ProductReceiptContainer::getUPHead);
+            assertEachLabel(receipts, taxRateHeads.get(language), ProductReceiptContainer::getTaxRateHead);
+            assertEachLabel(receipts, taxHeads.get(language), ProductReceiptContainer::getTaxHead);
+            assertEachLabel(receipts, lineTotalHeads.get(language), ProductReceiptContainer::getLineTotalHead);
+            assertEachLabel(receipts, totalHeads.get(language), ProductReceiptContainer::getTotalHead);
+            assertEachLabel(receipts, taxTotalHeads.get(language), ProductReceiptContainer::getTaxTotalHead);
+            assertEachLabel(receipts, withTaxTotalHeads.get(language), ProductReceiptContainer::getWithTaxTotalHead);
+            assertEachLabel(receipts, snHeads.get(language), ProductReceiptContainer::getsnHead);
+            assertEachLabel(receipts, discountHeads.get(language), ProductReceiptContainer::getDiscountHead);
+            assertEachLabel(receipts, roundedHeads.get(language), ProductReceiptContainer::getRoundedHead);
+            assertEachLabel(receipts, roundingHeads.get(language), ProductReceiptContainer::getRoundingHead);
+            assertEachLabel(receipts, cashHeads.get(language), ProductReceiptContainer::getCashHead);
+            assertEachLabel(receipts, changeHeads.get(language), ProductReceiptContainer::getChangeHead);
+            assertEachLabel(receipts, qtyTotalHeads.get(language), ProductReceiptContainer::getQtyTotalHead);
+            assertEachLabel(receipts, itemsTotalHeads.get(language), ProductReceiptContainer::getItemsTotalHead);
+            assertEachLabel(receipts, GSTHeads.get(language), ProductReceiptContainer::getGSTHead);
+        }
+    }
+
+    // Fails if a label of the list is not the head of a receipt, or if a head of a receipt is not in the list
+    private static void assertEachLabel(List<ProductReceiptContainer> receipts, List<String> labels,
+            Function<ProductReceiptContainer, String> head) {
+        Set<String> heads = new TreeSet<>();
+        receipts.forEach(receipt -> heads.add(head.apply(receipt)));
+        assertEquals(new TreeSet<>(labels), heads);
     }
 
     @Test
@@ -305,7 +383,8 @@ public class ModelValuesTest {
         return lines.subList(0, gross + 1);
     }
 
-    // The DateTimeFormatter objects in the static fields of the document classes, also in maps and lists
+    // The DateTimeFormatter objects in the static fields of the document classes, also in maps, in the lists of maps,
+    // and in lists
     private static List<DateTimeFormatter> staticDateFormatters() throws Exception {
         Path classes = Path.of(GenerationContext.class.getProtectionDomain().getCodeSource().getLocation().toURI());
         List<DateTimeFormatter> formatters = new ArrayList<>();
@@ -321,6 +400,11 @@ public class ModelValuesTest {
                     List<Object> candidates = new ArrayList<>();
                     if (value instanceof Map<?, ?> map) {
                         candidates.addAll(map.keySet());
+                        for (Object item : map.values()) {
+                            if (item instanceof Collection<?> collection) {
+                                candidates.addAll(collection);
+                            }
+                        }
                     } else if (value instanceof Collection<?> collection) {
                         candidates.addAll(collection);
                     } else {

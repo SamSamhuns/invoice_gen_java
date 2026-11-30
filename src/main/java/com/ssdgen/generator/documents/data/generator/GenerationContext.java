@@ -136,6 +136,11 @@ public class GenerationContext {
         return random;
     }
 
+    /** Gives a random item of the list. */
+    public <T> T pick(List<T> items) {
+        return items.get(random.nextInt(items.size()));
+    }
+
     public ZonedDateTime getNow() {
         return now;
     }

@@ -5,12 +5,10 @@ import com.ssdgen.generator.documents.data.helper.HelperCommon;
 import com.google.gson.reflect.TypeToken;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.function.Supplier;
-import java.util.stream.Collectors;
 
 public class SalaryCotisationTable {
 
@@ -196,82 +194,27 @@ public class SalaryCotisationTable {
 
     public static class Generator {// implements ModelGenerator<SalaryCotisationTable> {
 
-        private static final Map<String, String> codeElementHeads = new LinkedHashMap<>();
-        private static final Map<String, String> headingHeads = new LinkedHashMap<>();
-        private static final Map<String, String> baseHeads = new LinkedHashMap<>();
-        private static final Map<String, String> salaryRateHeads = new LinkedHashMap<>();
-        private static final Map<String, String> employeeContrHeads = new LinkedHashMap<>();
-        private static final Map<String, String> employerRateHeads = new LinkedHashMap<>();
-        private static final Map<String, String> employerContrHeads = new LinkedHashMap<>();
-
-        static {
-            codeElementHeads.put("Élément", "fr");
-            codeElementHeads.put("Element", "en");
-        }
-
-        static {
-            headingHeads.put("Désignation", "fr");
-            headingHeads.put("Rubriques", "fr");
-            headingHeads.put("libellé", "fr");
-
-            headingHeads.put("Designation", "en");
-            headingHeads.put("Headings", "en");
-            headingHeads.put("Wording", "en");
-        }
-
-        static {
-            baseHeads.put("Base", "fr");
-            baseHeads.put("Nombre ou base", "fr");
-            baseHeads.put("Quantité ou base", "fr");
-
-            baseHeads.put("Base", "en");
-            baseHeads.put("Number or base", "en");
-            baseHeads.put("Quantity or base", "en");
-
-        }
-
-        static {
-            salaryRateHeads.put("Taux salarial", "fr");
-            salaryRateHeads.put("Taux ou %", "fr");
-            salaryRateHeads.put("Tx. SAL", "fr");
-            salaryRateHeads.put("TAUX", "fr");
-
-            salaryRateHeads.put("Wage Rate", "en");
-            salaryRateHeads.put("Rate or %", "en");
-            salaryRateHeads.put("RATE", "en");
-        }
-
-        static {
-            employeeContrHeads.put("Cot. Salariales", "fr");
-            employeeContrHeads.put("Montant", "fr");
-            employeeContrHeads.put("Mt. SAL", "fr");
-            employeeContrHeads.put("Montant salarial", "fr");
-            employeeContrHeads.put("À déduire", "fr");
-
-            employeeContrHeads.put("Cost Salaries", "en");
-            employeeContrHeads.put("Raise", "en");
-            employeeContrHeads.put("Salary Amount", "en");
-        }
-
-        static {
-            employerRateHeads.put("Taux patronal", "fr");
-            employerRateHeads.put("Tx. PAT", "fr");
-            employerRateHeads.put("Taux", "fr");
-
-            employerRateHeads.put("To employers", "en");
-            employerRateHeads.put("Rate", "en");
-        }
-
-        static {
-            employerContrHeads.put("Cot. Patronales", "fr");
-            employerContrHeads.put("Montant", "fr");
-            employerContrHeads.put("Mt. PAT", "fr");
-            employerContrHeads.put("Mt. Patronal", "fr");
-
-            employerContrHeads.put("Cost Employers", "en");
-            employerContrHeads.put("Raise", "en");
-
-        }
+        private static final Map<String, List<String>> codeElementHeads = Map.of(
+                "fr", List.of("Élément"),
+                "en", List.of("Element"));
+        private static final Map<String, List<String>> headingHeads = Map.of(
+                "fr", List.of("Désignation", "Rubriques", "libellé"),
+                "en", List.of("Designation", "Headings", "Wording"));
+        private static final Map<String, List<String>> baseHeads = Map.of(
+                "fr", List.of("Base", "Nombre ou base", "Quantité ou base"),
+                "en", List.of("Base", "Number or base", "Quantity or base"));
+        private static final Map<String, List<String>> salaryRateHeads = Map.of(
+                "fr", List.of("Taux salarial", "Taux ou %", "Tx. SAL", "TAUX"),
+                "en", List.of("Wage Rate", "Rate or %", "RATE"));
+        private static final Map<String, List<String>> employeeContrHeads = Map.of(
+                "fr", List.of("Cot. Salariales", "Montant", "Mt. SAL", "Montant salarial", "À déduire"),
+                "en", List.of("Cost Salaries", "Raise", "Salary Amount"));
+        private static final Map<String, List<String>> employerRateHeads = Map.of(
+                "fr", List.of("Taux patronal", "Tx. PAT", "Taux"),
+                "en", List.of("To employers", "Rate"));
+        private static final Map<String, List<String>> employerContrHeads = Map.of(
+                "fr", List.of("Cot. Patronales", "Montant", "Mt. PAT", "Mt. Patronal"),
+                "en", List.of("Cost Employers", "Raise"));
 
         // Each file has groups of salary lines. A document gets a copy of one group, thus the groups do not change.
         // health contributions
@@ -324,36 +267,15 @@ public class SalaryCotisationTable {
             float base;
             List<SalaryLine> listCotisations = new ArrayList<SalaryLine>();
 
-            List<String> localcodeElementHead = codeElementHeads.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguagePayslip())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> localheadingHead = headingHeads.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguagePayslip())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> localbaseHead = baseHeads.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguagePayslip())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> localsalaryRateHead = salaryRateHeads.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguagePayslip())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> localemployeeContrHead = employeeContrHeads.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguagePayslip())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> localemployerRateHead = employerRateHeads.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguagePayslip())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> localemployerContrHead = employerContrHeads.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguagePayslip())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-
+            String language = ctx.getLanguagePayslip();
             SalaryCotisationTable salaryTableContainer = new SalaryCotisationTable(
-                    localcodeElementHead.get(ctx.getRandom().nextInt(localcodeElementHead.size())),
-                    localheadingHead.get(ctx.getRandom().nextInt(localheadingHead.size())),
-                    localbaseHead.get(ctx.getRandom().nextInt(localbaseHead.size())),
-                    localsalaryRateHead.get(ctx.getRandom().nextInt(localsalaryRateHead.size())),
-                    localemployeeContrHead.get(ctx.getRandom().nextInt(localemployeeContrHead.size())),
-                    localemployerRateHead.get(ctx.getRandom().nextInt(localemployerRateHead.size())),
-                    localemployerContrHead.get(ctx.getRandom().nextInt(localemployerContrHead.size())),
+                    ctx.pick(codeElementHeads.get(language)),
+                    ctx.pick(headingHeads.get(language)),
+                    ctx.pick(baseHeads.get(language)),
+                    ctx.pick(salaryRateHeads.get(language)),
+                    ctx.pick(employeeContrHeads.get(language)),
+                    ctx.pick(employerRateHeads.get(language)),
+                    ctx.pick(employerContrHeads.get(language)),
                     ctx.getRandom());
 
             // composantes remun

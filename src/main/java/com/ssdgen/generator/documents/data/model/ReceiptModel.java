@@ -4,12 +4,8 @@ import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.generator.ModelGenerator;
 import com.ssdgen.generator.documents.data.helper.HelperRegex;
 
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 public class ReceiptModel extends Model {
     private ReceiptDate date;
@@ -93,40 +89,28 @@ public class ReceiptModel extends Model {
     }
 
     public static class Generator implements ModelGenerator<ReceiptModel> {
-        private static final Map<String, String> headerLabels = new HashMap<>();
-        static {
-            headerLabels.put("CASH BILL", "en");
-            headerLabels.put("Receipt", "en");
-            headerLabels.put("Invoice", "en");
-            headerLabels.put("CASH RECEIPT", "en");
-
-            headerLabels.put("Reçu", "fr");
-            headerLabels.put("Facture", "fr");
-            headerLabels.put("TICKET DE CAISSE", "fr");
-        }
-        private static final Map<String, String> cashierLabels = new HashMap<>();
-        static {
-            cashierLabels.put("Cashier", "en");
-            cashierLabels.put("Caisse", "fr");
-            cashierLabels.put("CAISSE", "fr");
-        }
-        private static final Map<List<String>, String> footnotesLabels = new HashMap<>();
-        static {
-            footnotesLabels.put(Arrays.asList("Thank You ! Please Come Again ", "Goods Sold are not Returnable",
-                    "Dealing In Wholesale And Retail"), "en");
-            footnotesLabels.put(Arrays.asList("GOODS SOLD ARE NOT RETURNABLE ARE NOT RETURNABLE OR EXCHANGEABLE",
-                    "THANK YOU", "PLEASE COME AGAIN"), "en");
-            footnotesLabels.put(Arrays.asList("EXCHANGE ARE ALLOWED WITHIN 7 DAYS WITH RECEIPT.",
-                    "STRICTLY NO CASH REFUND."), "en");
-            footnotesLabels.put(Collections.singletonList("THANKS YOUR SUPPORT"), "en");
-            footnotesLabels.put(Arrays.asList("********* THANK YOU **********",
-                    "ANY GOODS RETURN PLEASE DO WITHIN 7 DAYS WITH ORIGINAL RECEIPT TQ^^"), "en");
-            footnotesLabels.put(Arrays.asList("THANK YOU FOR SHOPPING", "GOODS SOLD ARE NOT RETURNABLE."), "en");
-            footnotesLabels.put(Arrays.asList("THANK YOU! PLEASE COME AGAIN!", "\"GOODS ARE NOT RETURNABLE",
-                    "DEALING IN WHOLESALE AND RETAIL"), "en");
-            footnotesLabels.put(Collections.singletonList("Merci de votre visite"), "fr");
-            footnotesLabels.put(Arrays.asList("TICKET CLIENT", "A CONSERVER", "MERCI ET A BIENTOT"), "fr");
-        }
+        private static final Map<String, List<String>> headerLabels = Map.of(
+                "en", List.of("CASH BILL", "Receipt", "Invoice", "CASH RECEIPT"),
+                "fr", List.of("Reçu", "Facture", "TICKET DE CAISSE"));
+        private static final Map<String, List<String>> cashierLabels = Map.of(
+                "en", List.of("Cashier"),
+                "fr", List.of("Caisse", "CAISSE"));
+        private static final Map<String, List<List<String>>> footnotesLabels = Map.of(
+                "en", List.of(
+                        List.of("Thank You ! Please Come Again ", "Goods Sold are not Returnable",
+                                "Dealing In Wholesale And Retail"),
+                        List.of("GOODS SOLD ARE NOT RETURNABLE ARE NOT RETURNABLE OR EXCHANGEABLE", "THANK YOU",
+                                "PLEASE COME AGAIN"),
+                        List.of("EXCHANGE ARE ALLOWED WITHIN 7 DAYS WITH RECEIPT.", "STRICTLY NO CASH REFUND."),
+                        List.of("THANKS YOUR SUPPORT"),
+                        List.of("********* THANK YOU **********",
+                                "ANY GOODS RETURN PLEASE DO WITHIN 7 DAYS WITH ORIGINAL RECEIPT TQ^^"),
+                        List.of("THANK YOU FOR SHOPPING", "GOODS SOLD ARE NOT RETURNABLE."),
+                        List.of("THANK YOU! PLEASE COME AGAIN!", "\"GOODS ARE NOT RETURNABLE",
+                                "DEALING IN WHOLESALE AND RETAIL")),
+                "fr", List.of(
+                        List.of("Merci de votre visite"),
+                        List.of("TICKET CLIENT", "A CONSERVER", "MERCI ET A BIENTOT")));
 
         @Override
         public ReceiptModel generate(GenerationContext ctx) {
@@ -137,21 +121,10 @@ public class ReceiptModel extends Model {
             model.setProductReceiptContainer(new ProductReceiptContainer.Generator().generate(ctx));
             model.setReference(new InvoiceNumber.Generator().generate(ctx));
             model.setClient(new Client.Generator().generate(ctx));
-            List<String> localizedHeaderLabel = headerLabels.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            int idxvL = ctx.getRandom().nextInt(localizedHeaderLabel.size());
-            model.setHeadTitle(HelperRegex.generate(localizedHeaderLabel.get(idxvL), ctx.getRandom()));
-            List<String> localizedCashierLabels = cashierLabels.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            int idxCL = ctx.getRandom().nextInt(localizedCashierLabels.size());
-            model.setCashierLabel(HelperRegex.generate(localizedCashierLabels.get(idxCL), ctx.getRandom()));
-            List<List<String>> localizedFootNotes = footnotesLabels.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            int idxFL = ctx.getRandom().nextInt(localizedFootNotes.size());
-            model.setFootnotes(localizedFootNotes.get(idxFL));
+            String language = ctx.getLanguage();
+            model.setHeadTitle(HelperRegex.generate(ctx.pick(headerLabels.get(language)), ctx.getRandom()));
+            model.setCashierLabel(HelperRegex.generate(ctx.pick(cashierLabels.get(language)), ctx.getRandom()));
+            model.setFootnotes(ctx.pick(footnotesLabels.get(language)));
             return model;
         }
     }

@@ -7,11 +7,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.TemporalAdjusters;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 public class PayslipDate {
     private String label;
@@ -118,75 +116,43 @@ public class PayslipDate {
         private static final long from = 1483228800; // 252493200
 
         private static final DateTimeFormatter formatsPeriod = DateTimeFormatter.ofPattern("MMM yyyy", Locale.ENGLISH);
-        private static final Map<DateTimeFormatter, String> formatsDate = new LinkedHashMap<>();
-        private static final Map<String, String> labels = new LinkedHashMap<>();
-        private static final Map<String, String> labelsStart = new LinkedHashMap<>();
-        private static final Map<String, String> labelsEnd = new LinkedHashMap<>();
-        private static final Map<String, String> labelsPayment = new LinkedHashMap<>();
-        static {
-            formatsDate.put(DateTimeFormatter.ofPattern("dd/MM/yy", Locale.FRENCH), "fr");
-            formatsDate.put(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.FRENCH), "fr");
-
-            formatsDate.put(DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ENGLISH), "en");
-            formatsDate.put(DateTimeFormatter.ofPattern("d MMM, yyyy", Locale.ENGLISH), "en");
-        }
-        static {
-            labels.put("Période", "fr");
-
-            labels.put("Period", "en");
-        }
-        static {
-            labelsStart.put("Du", "fr");
-            labelsStart.put("Début de période", "fr");
-
-            labelsStart.put("Start date", "en");
-        }
-        static {
-            labelsEnd.put("Au", "fr");
-            labelsEnd.put("Fin de période", "fr");
-
-            labelsEnd.put("End date", "en");
-        }
-        static {
-            labelsPayment.put("Date de paiement", "fr");
-            labelsPayment.put("Paiement le", "fr");
-
-            labelsPayment.put("Payment date", "en");
-        }
+        private static final Map<String, List<DateTimeFormatter>> formatsDate = Map.of(
+                "fr", List.of(DateTimeFormatter.ofPattern("dd/MM/yy", Locale.FRENCH),
+                        DateTimeFormatter.ofPattern("d MMM yyyy", Locale.FRENCH)),
+                "en", List.of(DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ENGLISH),
+                        DateTimeFormatter.ofPattern("d MMM, yyyy", Locale.ENGLISH)));
+        private static final Map<String, List<String>> labels = Map.of(
+                "fr", List.of("Période"),
+                "en", List.of("Period"));
+        // The start label and the end label of a document have the same index
+        private static final Map<String, List<String>> labelsStart = Map.of(
+                "fr", List.of("Du", "Début de période"),
+                "en", List.of("Start date"));
+        private static final Map<String, List<String>> labelsEnd = Map.of(
+                "fr", List.of("Au", "Fin de période"),
+                "en", List.of("End date"));
+        private static final Map<String, List<String>> labelsPayment = Map.of(
+                "fr", List.of("Date de paiement", "Paiement le"),
+                "en", List.of("Payment date"));
 
         @Override
         public PayslipDate generate(GenerationContext ctx) {
             long seconds = ctx.getRandom().nextInt((int) (ctx.getNow().toEpochSecond() - from)) + from;
             ctx.setDate(seconds * 1000);
-            List<DateTimeFormatter> localizedFormats = formatsDate.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            int idxF = ctx.getRandom().nextInt(localizedFormats.size());
-
-            List<String> localizedLabels = labels.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> localizedLabelsStart = labelsStart.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> localizedLabelsEnd = labelsEnd.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> localizedLabelsPayment = labelsPayment.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            int idxL = ctx.getRandom().nextInt(localizedLabels.size());
-            int idxLS = ctx.getRandom().nextInt(localizedLabelsStart.size());
-            int idxLP = ctx.getRandom().nextInt(localizedLabelsPayment.size());
+            String language = ctx.getLanguage();
+            DateTimeFormatter format = ctx.pick(formatsDate.get(language));
+            String label = ctx.pick(labels.get(language));
+            int idxLS = ctx.getRandom().nextInt(labelsStart.get(language).size());
+            String labelPayment = ctx.pick(labelsPayment.get(language));
 
             LocalDate payslipDate = Instant.ofEpochSecond(seconds).atZone(ctx.getNow().getZone()).toLocalDate();
             LocalDate startDate = payslipDate.withDayOfMonth(1);
             LocalDate endDate = payslipDate.with(TemporalAdjusters.lastDayOfMonth());
 
-            return new PayslipDate(localizedLabels.get(idxL), formatsPeriod.format(payslipDate),
-                    localizedLabelsStart.get(idxLS), localizedFormats.get(idxF).format(startDate),
-                    localizedLabelsEnd.get(idxLS), localizedFormats.get(idxF).format(endDate),
-                    localizedLabelsPayment.get(idxLP), localizedFormats.get(idxF).format(endDate));
+            return new PayslipDate(label, formatsPeriod.format(payslipDate),
+                    labelsStart.get(language).get(idxLS), format.format(startDate),
+                    labelsEnd.get(language).get(idxLS), format.format(endDate),
+                    labelPayment, format.format(endDate));
         }
 
     }

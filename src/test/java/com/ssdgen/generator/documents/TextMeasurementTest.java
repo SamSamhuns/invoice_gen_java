@@ -262,10 +262,11 @@ public class TextMeasurementTest {
     public void paymentBoxOnTheRightEndsInThePage() throws Exception {
         requireBundle();
         Path folder = tmp.newFolder("payment").toPath();
-        // These seeds put the payment box on the right half of the page, as a table or as label and value lines
+        // These seeds put the payment box on the right half of the page, first as a table, then as label and value
+        // lines. A change of the random values of the model can move the box: then select new seeds.
         Map<String, InvoiceLayout> layouts = Map.of("Amazon", new AmazonLayout(), "NatureDecouvertes",
                 new NatureDecouvertesLayout());
-        Map<String, List<Long>> seeds = Map.of("Amazon", List.of(17L, 39L), "NatureDecouvertes", List.of(2L, 8L));
+        Map<String, List<Long>> seeds = Map.of("Amazon", List.of(41L, 1L), "NatureDecouvertes", List.of(12L, 14L));
         for (String name : layouts.keySet()) {
             for (long seed : seeds.get(name)) {
                 String stem = "invoice_" + name + "_" + seed;
@@ -287,8 +288,9 @@ public class TextMeasurementTest {
     public void receiptTextStaysInItsColumn() throws Exception {
         requireBundle();
         Path folder = tmp.newFolder("receipt").toPath();
-        // These seeds give two columns of receipt information
-        for (long seed : List.of(546L, 1386L, 1419L, 1684L)) {
+        // These seeds give two columns of receipt information, with the receipt number, the order number and the
+        // client reference. A change of the random values of the model can change the columns: then select new seeds.
+        for (long seed : List.of(4L, 9L, 33L, 35L)) {
             ReceiptModel model = new ReceiptModel.Generator().generate(GenerationContext.generate(seed, NOW));
             model.setFootnotes(List.of("ANY GOODS RETURN PLEASE DO WITHIN 7 DAYS WITH ORIGINAL RECEIPT TQ^^",
                     "GOODS SOLD ARE NOT RETURNABLE ARE NOT RETURNABLE OR EXCHANGEABLE"));

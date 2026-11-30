@@ -11,9 +11,7 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
-import java.util.stream.Collectors;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -326,198 +324,75 @@ public class ProductContainer {
 
     public static class Generator implements ModelGenerator<ProductContainer> {
 
-        private static final Map<String, String> nameHeads = new LinkedHashMap<>();
-        private static final Map<String, String> codeHeads = new LinkedHashMap<>();
-        private static final Map<String, String> qtyHeads = new LinkedHashMap<>();
-        private static final Map<String, String> qtySuffixes = new LinkedHashMap<>();
-        private static final Map<String, String> unitPriceHeads = new LinkedHashMap<>();
-        private static final Map<String, String> lineTotalHeads = new LinkedHashMap<>();
-        private static final Map<String, String> snHeads = new LinkedHashMap<>();
-
-        private static final Map<String, String> taxHeads = new LinkedHashMap<>();
-        private static final Map<String, String> taxRateHeads = new LinkedHashMap<>();
-        private static final Map<String, String> taxRateTotalHeads = new LinkedHashMap<>();
-        private static final Map<String, String> taxTotalHeads = new LinkedHashMap<>();
-
-        private static final Map<String, String> discountHeads = new LinkedHashMap<>();
-        private static final Map<String, String> discountRateHeads = new LinkedHashMap<>();
-        private static final Map<String, String> discountRateTotalHeads = new LinkedHashMap<>();
-        private static final Map<String, String> discountTotalHeads = new LinkedHashMap<>();
-
-        private static final Map<String, String> totalHeads = new LinkedHashMap<>();
-        private static final Map<String, String> withTaxTotalHeads = new LinkedHashMap<>();
-        private static final Map<String, String> withDiscountTotalHeads = new LinkedHashMap<>();
-        private static final Map<String, String> withTaxAndDiscountTotalHeads = new LinkedHashMap<>();
-
         // Primary heads //
-        static {
-            nameHeads.put("Désignation", "fr");
-            nameHeads.put("Description", "fr");
-            nameHeads.put("Désignation du Produit", "fr");
-
-            nameHeads.put("Item", "en");
-            nameHeads.put("Name", "en");
-            nameHeads.put("Goods", "en");
-            nameHeads.put("Activity", "en");
-            nameHeads.put("Services", "en");
-            nameHeads.put("Service Type", "en");
-            nameHeads.put("Description", "en");
-            nameHeads.put("Particulars", "en");
-            nameHeads.put("Product Desc", "en");
-            nameHeads.put("Product Details", "en");
-            nameHeads.put("Item Description", "en");
-            nameHeads.put("Item & Description", "en");
-            nameHeads.put("Product Description", "en");
-            nameHeads.put("Description of Goods", "en");
-        }
-        static {
-            codeHeads.put("Code Produit", "fr");
-
-            codeHeads.put("ID", "en");
-            codeHeads.put("Item ID", "en");
-            codeHeads.put("Item Ref", "en");
-            codeHeads.put("Product\n Ref", "en");
-            codeHeads.put("Product\n ID", "en");
-            codeHeads.put("Product\n Code", "en");
-        }
-        static {
-            qtyHeads.put("Qté", "fr");
-            qtyHeads.put("Quantité", "fr");
-
-            qtyHeads.put("Qty", "en");
-            qtyHeads.put("Quantity", "en");
-        }
-        static {
-            qtySuffixes.put("Pc", "fr");
-
-            qtySuffixes.put("PC", "en");
-            qtySuffixes.put("PCs", "en");
-            qtySuffixes.put("Unit", "en");
-            qtySuffixes.put("units", "en");
-        }
-        static {
-            unitPriceHeads.put("UP", "fr");
-            unitPriceHeads.put("Prix Unitaire", "fr");
-            unitPriceHeads.put("P.U. HT", "fr");
-            unitPriceHeads.put("P.U.", "fr");
-
-            unitPriceHeads.put("Rate", "en");
-            unitPriceHeads.put("Unit Price", "en");
-            unitPriceHeads.put("Price\n per unit", "en");
-        }
-        static {
-            lineTotalHeads.put("Montant H.T.", "fr");
-            lineTotalHeads.put("Montant HT", "fr");
-
-            lineTotalHeads.put("Amount", "en");
-            lineTotalHeads.put("Total", "en");
-            lineTotalHeads.put("Gross", "en");
-            lineTotalHeads.put("Net Amount", "en");
-        }
-        static {
-            snHeads.put("Non.", "fr");
-            snHeads.put("S.Non.", "fr");
-            snHeads.put("Numéro de série", "fr");
-
-            snHeads.put("#", "en");
-            snHeads.put("No.", "en");
-            snHeads.put("SN.", "en");
-            snHeads.put("S.No.", "en");
-            snHeads.put("SI No.", "en");
-            snHeads.put("Serial\n No.", "en");
-        }
+        private static final Map<String, List<String>> nameHeads = Map.of(
+                "fr", List.of("Désignation", "Description", "Désignation du Produit"),
+                "en", List.of("Item", "Name", "Goods", "Activity", "Services", "Service Type", "Description",
+                        "Particulars", "Product Desc", "Product Details", "Item Description", "Item & Description",
+                        "Product Description", "Description of Goods"));
+        private static final Map<String, List<String>> codeHeads = Map.of(
+                "fr", List.of("Code Produit"),
+                "en", List.of("ID", "Item ID", "Item Ref", "Product\n Ref", "Product\n ID", "Product\n Code"));
+        private static final Map<String, List<String>> qtyHeads = Map.of(
+                "fr", List.of("Qté", "Quantité"),
+                "en", List.of("Qty", "Quantity"));
+        private static final Map<String, List<String>> qtySuffixes = Map.of(
+                "fr", List.of("Pc"),
+                "en", List.of("PC", "PCs", "Unit", "units"));
+        private static final Map<String, List<String>> unitPriceHeads = Map.of(
+                "fr", List.of("UP", "Prix Unitaire", "P.U. HT", "P.U."),
+                "en", List.of("Rate", "Unit Price", "Price\n per unit"));
+        private static final Map<String, List<String>> lineTotalHeads = Map.of(
+                "fr", List.of("Montant H.T.", "Montant HT"),
+                "en", List.of("Amount", "Total", "Gross", "Net Amount"));
+        private static final Map<String, List<String>> snHeads = Map.of(
+                "fr", List.of("Non.", "S.Non.", "Numéro de série"),
+                "en", List.of("#", "No.", "SN.", "S.No.", "SI No.", "Serial\n No."));
         // tax heads //
-        static {
-            taxHeads.put("TVA", "fr");
-            taxHeads.put("Montant TVA", "fr");
-
-            taxHeads.put("VAT Tax", "en");
-            taxHeads.put("(Tax|TAX|Vat|VAT)", "en");
-            taxHeads.put("(Tax|TAX|Vat|VAT) (Amt|Amount)", "en");
-        }
-        static {
-            taxRateHeads.put("TVA", "fr");
-            taxRateHeads.put("Taux de TVA", "fr");
-
-            taxRateHeads.put("(Tax|TAX|Vat|VAT)\\%", "en");
-            taxRateHeads.put("\\@(Tax|TAX|Vat|VAT)", "en");
-            taxRateHeads.put("(Tax|TAX|Vat|VAT) Rate", "en");
-        }
-        static {
-            taxRateTotalHeads.put("Taux d'imposition Total", "fr");
-
-            taxRateTotalHeads.put("(Total|Final) \\@(Tax|TAX|Vat|VAT)", "en");
-            taxRateTotalHeads.put("(Total|Final) (Tax|TAX|Vat|VAT)\\%", "en");
-            taxRateTotalHeads.put("(Total|Final) (Tax|TAX|Vat|VAT) Rate", "en");
-        }
-        static {
-            taxTotalHeads.put("Montant TVA", "fr");
-            taxTotalHeads.put("TVA", "fr");
-
-            taxTotalHeads.put("(Tax|TAX|Vat|VAT) (Amt|Amount)", "en");
-            taxTotalHeads.put("Total (Tax|TAX|Vat|VAT)", "en");
-            taxTotalHeads.put("Sales (Tax|TAX)", "en");
-        }
+        private static final Map<String, List<String>> taxHeads = Map.of(
+                "fr", List.of("TVA", "Montant TVA"),
+                "en", List.of("VAT Tax", "(Tax|TAX|Vat|VAT)", "(Tax|TAX|Vat|VAT) (Amt|Amount)"));
+        private static final Map<String, List<String>> taxRateHeads = Map.of(
+                "fr", List.of("TVA", "Taux de TVA"),
+                "en", List.of("(Tax|TAX|Vat|VAT)\\%", "\\@(Tax|TAX|Vat|VAT)", "(Tax|TAX|Vat|VAT) Rate"));
+        private static final Map<String, List<String>> taxRateTotalHeads = Map.of(
+                "fr", List.of("Taux d'imposition Total"),
+                "en", List.of("(Total|Final) \\@(Tax|TAX|Vat|VAT)", "(Total|Final) (Tax|TAX|Vat|VAT)\\%",
+                        "(Total|Final) (Tax|TAX|Vat|VAT) Rate"));
+        private static final Map<String, List<String>> taxTotalHeads = Map.of(
+                "fr", List.of("Montant TVA", "TVA"),
+                "en", List.of("(Tax|TAX|Vat|VAT) (Amt|Amount)", "Total (Tax|TAX|Vat|VAT)", "Sales (Tax|TAX)"));
         // discount heads //
-        static {
-            discountHeads.put("TOTAL REMISE IMMEDIATE", "fr");
-
-            discountHeads.put("(Disc|Discount)", "en");
-        }
-        static {
-            discountRateHeads.put("Remise", "fr");
-
-            discountRateHeads.put("\\@DISC", "en");
-            discountRateHeads.put("Disc \\%", "en");
-            discountRateHeads.put("(Disc\\.|Disc|Discount) Rate", "en");
-        }
-        static {
-            discountRateTotalHeads.put("Taux d'actualisation Total", "fr");
-
-            discountRateTotalHeads.put("(Total|Final) Disc\\%", "en");
-            discountRateTotalHeads.put("(Total|Final) \\@(Disc|Discount)", "en");
-            discountRateTotalHeads.put("(Total|Final) (Disc\\.|Disc|Discount) Rate", "en");
-        }
-        static {
-            discountTotalHeads.put("Montant de la remise", "fr");
-
-            discountTotalHeads.put("Discount (Amt|Amount)", "en");
-            discountTotalHeads.put("(Total|Final|Gross) (Disc|Discount)", "en");
-        }
+        private static final Map<String, List<String>> discountHeads = Map.of(
+                "fr", List.of("TOTAL REMISE IMMEDIATE"),
+                "en", List.of("(Disc|Discount)"));
+        private static final Map<String, List<String>> discountRateHeads = Map.of(
+                "fr", List.of("Remise"),
+                "en", List.of("\\@DISC", "Disc \\%", "(Disc\\.|Disc|Discount) Rate"));
+        private static final Map<String, List<String>> discountRateTotalHeads = Map.of(
+                "fr", List.of("Taux d'actualisation Total"),
+                "en", List.of("(Total|Final) Disc\\%", "(Total|Final) \\@(Disc|Discount)",
+                        "(Total|Final) (Disc\\.|Disc|Discount) Rate"));
+        private static final Map<String, List<String>> discountTotalHeads = Map.of(
+                "fr", List.of("Montant de la remise"),
+                "en", List.of("Discount (Amt|Amount)", "(Total|Final|Gross) (Disc|Discount)"));
         // total, total+tax, total+discount, total+tax+discount heads //
-        static {
-            totalHeads.put("Montant H\\.T\\.", "fr");
-            totalHeads.put("Montant HT", "fr");
-
-            totalHeads.put("(Total|Amt|Amount|Gross)", "en");
-            totalHeads.put("Total Net (Amt|Amount)", "en");
-            totalHeads.put("Total (w\\.o\\.|w/o|without|Excl\\.) (Tax|TAX|Vat|VAT)", "en");
-        }
-        static {
-            withTaxTotalHeads.put("Montant TTC", "fr");
-
-            withTaxTotalHeads.put("Total (Amt|Amount) (with|w/) (Tax|TAX|Vat|VAT)", "en");
-            withTaxTotalHeads.put("(Total|Amt|Amount) (with|w/) (Tax|TAX|Vat|VAT)", "en");
-        }
-        static {
-            withDiscountTotalHeads.put("Montant avec remise", "fr");
-
-            withDiscountTotalHeads.put("Net (Amt|Amount)", "en");
-            withDiscountTotalHeads.put("(Total|Final) Amount w/ (Disc|Discount)", "en");
-            withDiscountTotalHeads.put("(Total|Final) (w/|with) (Disc|Discount)", "en");
-        }
-        static {
-            withTaxAndDiscountTotalHeads.put("Montant TTC", "fr");
-            withTaxAndDiscountTotalHeads.put("Total TTC", "fr");
-            withTaxAndDiscountTotalHeads.put("Net à payer", "fr");
-
-            withTaxAndDiscountTotalHeads.put("(Amt|Amount|Balance) to pay", "en");
-            withTaxAndDiscountTotalHeads.put("(Total|Final) (Amt|Amount|Payable|Due)", "en");
-            withTaxAndDiscountTotalHeads.put("Gross (Amt|Amount)", "en");
-            withTaxAndDiscountTotalHeads.put("Balance Due", "en");
-            withTaxAndDiscountTotalHeads.put("Total Net", "en");
-            withTaxAndDiscountTotalHeads.put("Total", "en");
-        }
+        private static final Map<String, List<String>> totalHeads = Map.of(
+                "fr", List.of("Montant H\\.T\\.", "Montant HT"),
+                "en", List.of("(Total|Amt|Amount|Gross)", "Total Net (Amt|Amount)",
+                        "Total (w\\.o\\.|w/o|without|Excl\\.) (Tax|TAX|Vat|VAT)"));
+        private static final Map<String, List<String>> withTaxTotalHeads = Map.of(
+                "fr", List.of("Montant TTC"),
+                "en", List.of("Total (Amt|Amount) (with|w/) (Tax|TAX|Vat|VAT)",
+                        "(Total|Amt|Amount) (with|w/) (Tax|TAX|Vat|VAT)"));
+        private static final Map<String, List<String>> withDiscountTotalHeads = Map.of(
+                "fr", List.of("Montant avec remise"),
+                "en", List.of("Net (Amt|Amount)", "(Total|Final) Amount w/ (Disc|Discount)",
+                        "(Total|Final) (w/|with) (Disc|Discount)"));
+        private static final Map<String, List<String>> withTaxAndDiscountTotalHeads = Map.of(
+                "fr", List.of("Montant TTC", "Total TTC", "Net à payer"),
+                "en", List.of("(Amt|Amount|Balance) to pay", "(Total|Final) (Amt|Amount|Payable|Due)",
+                        "Gross (Amt|Amount)", "Balance Due", "Total Net", "Total"));
 
         // The file of products for each language
         private static final Map<String, String> productsFiles = Map.of(
@@ -550,91 +425,30 @@ public class ProductContainer {
 
         @Override
         public ProductContainer generate(GenerationContext ctx) {
-
-            List<String> localNameHeads = nameHeads.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> localCodeHeads = codeHeads.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> localQtyHeads = qtyHeads.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> localQtySuffixes = qtySuffixes.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> localUPHeads = unitPriceHeads.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> localLineTotalHeads = lineTotalHeads.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> localSNHeads = snHeads.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-
-            List<String> localTaxHeads = taxHeads.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> localTaxRateHeads = taxRateHeads.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> localTaxRateTotalHeads = taxRateTotalHeads.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> localTaxTotalHeads = taxTotalHeads.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-
-            List<String> localDiscountHeads = discountHeads.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> localDiscountRateHeads = discountRateHeads.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> localDiscountRateTotalHeads = discountRateTotalHeads.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> localDiscountTotalHeads = discountTotalHeads.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-
-            List<String> localTotalHeads = totalHeads.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> localWithTaxTotalHeads = withTaxTotalHeads.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> localWithDiscountTotalHeads = withDiscountTotalHeads.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> localWithTaxAndDiscountTotalHeads = withTaxAndDiscountTotalHeads.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-
-            List<Product> productsLangFiltered = productsOf(ctx.getLanguage());
+            String language = ctx.getLanguage();
+            List<Product> productsLangFiltered = productsOf(language);
 
             ProductContainer productContainer = new ProductContainer(
                     ctx.getCurrency(),
-                    localNameHeads.get(ctx.getRandom().nextInt(localNameHeads.size())),
-                    localCodeHeads.get(ctx.getRandom().nextInt(localCodeHeads.size())),
-                    localQtyHeads.get(ctx.getRandom().nextInt(localQtyHeads.size())),
-                    localQtySuffixes.get(ctx.getRandom().nextInt(localQtySuffixes.size())),
-                    localUPHeads.get(ctx.getRandom().nextInt(localUPHeads.size())),
-                    localLineTotalHeads.get(ctx.getRandom().nextInt(localLineTotalHeads.size())),
-                    localSNHeads.get(ctx.getRandom().nextInt(localSNHeads.size())),
-                    randomHead(localTaxHeads, ctx),
-                    randomHead(localTaxRateHeads, ctx),
-                    randomHead(localTaxRateTotalHeads, ctx),
-                    randomHead(localTaxTotalHeads, ctx),
-                    randomHead(localDiscountHeads, ctx),
-                    randomHead(localDiscountRateHeads, ctx),
-                    randomHead(localDiscountRateTotalHeads, ctx),
-                    randomHead(localDiscountTotalHeads, ctx),
-                    randomHead(localTotalHeads, ctx),
-                    randomHead(localWithTaxTotalHeads, ctx),
-                    randomHead(localWithDiscountTotalHeads, ctx),
-                    randomHead(localWithTaxAndDiscountTotalHeads, ctx));
+                    ctx.pick(nameHeads.get(language)),
+                    ctx.pick(codeHeads.get(language)),
+                    ctx.pick(qtyHeads.get(language)),
+                    ctx.pick(qtySuffixes.get(language)),
+                    ctx.pick(unitPriceHeads.get(language)),
+                    ctx.pick(lineTotalHeads.get(language)),
+                    ctx.pick(snHeads.get(language)),
+                    randomHead(taxHeads.get(language), ctx),
+                    randomHead(taxRateHeads.get(language), ctx),
+                    randomHead(taxRateTotalHeads.get(language), ctx),
+                    randomHead(taxTotalHeads.get(language), ctx),
+                    randomHead(discountHeads.get(language), ctx),
+                    randomHead(discountRateHeads.get(language), ctx),
+                    randomHead(discountRateTotalHeads.get(language), ctx),
+                    randomHead(discountTotalHeads.get(language), ctx),
+                    randomHead(totalHeads.get(language), ctx),
+                    randomHead(withTaxTotalHeads.get(language), ctx),
+                    randomHead(withDiscountTotalHeads.get(language), ctx),
+                    randomHead(withTaxAndDiscountTotalHeads.get(language), ctx));
 
             Boolean discountAvailable = false; // ctx.getRandom().nextInt(100) < 10; TODO uncomment
             productContainer.setDiscountAvailable(discountAvailable);
@@ -691,7 +505,7 @@ public class ProductContainer {
 
         // Selects one head pattern and makes its text
         private static String randomHead(List<String> heads, GenerationContext ctx) {
-            return HelperRegex.generate(heads.get(ctx.getRandom().nextInt(heads.size())), ctx.getRandom());
+            return HelperRegex.generate(ctx.pick(heads), ctx.getRandom());
         }
 
     }

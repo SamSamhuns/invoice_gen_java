@@ -8,12 +8,10 @@ import org.apache.commons.csv.CSVRecord;
 
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
-import java.util.stream.Collectors;
 
 public class Company {
 
@@ -137,18 +135,9 @@ public class Company {
 
     public static class Generator implements ModelGenerator<Company> {
 
-        private static final Map<String, String> addressHeaders = new LinkedHashMap<>();
-
-        static {
-            addressHeaders.put("Le Fournisseur", "fr");
-
-            addressHeaders.put("TAX INVOICE", "en");
-            addressHeaders.put("Sold by", "en");
-            addressHeaders.put("Supplier", "en");
-            addressHeaders.put("Seller", "en");
-            addressHeaders.put("Vendor", "en");
-            addressHeaders.put("From", "en");
-        }
+        private static final Map<String, List<String>> addressHeaders = Map.of(
+                "fr", List.of("Le Fournisseur"),
+                "en", List.of("TAX INVOICE", "Sold by", "Supplier", "Seller", "Vendor", "From"));
 
         // The file of companies for each country
         private static final Map<String, String> companiesFiles = Map.of(
@@ -183,9 +172,6 @@ public class Company {
 
         @Override
         public Company generate(GenerationContext ctx) {
-            List<String> filteredAddressHeaders = addressHeaders.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
             List<Company> goodCompanies = companies.get().getOrDefault(ctx.getCountry(), List.of());
             Company source = goodCompanies.get(ctx.getRandom().nextInt(goodCompanies.size()));
             Company company = new Company();
@@ -194,8 +180,7 @@ public class Company {
             company.setIndustry(source.getIndustry());
             company.setAddress(source.getAddress());
             company.setLogo(new Logo(ctx, company.getName()));
-            company.setAddressHeader(
-                    filteredAddressHeaders.get(ctx.getRandom().nextInt(filteredAddressHeaders.size())));
+            company.setAddressHeader(ctx.pick(addressHeaders.get(ctx.getLanguage())));
             company.setStamp(new Stamp(ctx, company.getName()));
             company.setIdNumbers(new IDNumbers.Generator().generate(ctx));
             company.setContact(new ContactNumber.Generator().generate(ctx));
