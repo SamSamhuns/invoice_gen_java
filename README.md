@@ -56,6 +56,12 @@ bash scripts/build_docker.sh
 bash scripts/run_docker.sh -p EXPOSED_HTTP_PORT  # optionally set the container name with -n CONTAINER_NAME (default: sdd_gen_cont)
 ```
 
+The build uses Maven to make the jar. Docker keeps the dependencies in a layer, and uses it again while `pom.xml` does not change. The image has only a Java runtime (`eclipse-temurin:25-jre-alpine`) and the jar, with the resources in the jar. It does not have Maven or the sources. Build the image again after each change of the sources or the resources.
+
+The container does not run as root: `run_docker.sh` gives it the user id and the group id of your user. The container keeps its database in memory. Thus, each start makes a new database: the list of jobs is empty, but the documents in `generated_data/` stay.
+
+If the image has no resources, the app starts, but it logs an error, and each job fails. The health check reports DOWN: <http://localhost:EXPOSED_HTTP_PORT/q/health> gives HTTP 503, and after about 90 seconds `docker ps` shows the container as `unhealthy`. Download the resources, then build the image again.
+
 Re-running `run_docker.sh` replaces any existing container with the same name. The script publishes the port on `127.0.0.1` only. Thus, you can connect to the app from this computer, but not from other computers on the network.
 
 ### Generating SSDs
@@ -68,7 +74,9 @@ Generate the desired SSD with the `Generate Content` button (1 to 10000 document
 
 The file names have the form `<type>[_<layout>]_<number>.<extension>`, for example `invoice_Amazon_12.pdf`, `payslip_3.xml` and `receipt_7.pdf`. The files of one document have the same name before the extension. The numbers continue after the highest number of the same type in the workspace. Thus, a new job does not overwrite the documents of an earlier job.
 
-The documents are also saved on the host in `generated_data/<username>/` (e.g. `generated_data/admin/`), which is created in the directory `run_docker.sh` is run from. This folder is mounted into the container, so the documents persist after the container stops. All documents can also be downloaded as a zip from the page with `Download All` > `Format zip`.
+The documents are also saved on the host in `generated_data/<username>/` (e.g. `generated_data/admin/`), which is created in the directory `run_docker.sh` is run from. This folder is mounted into the container (at `/data/workspaces`), so the documents persist after the container stops. The files belong to your user. All documents can also be downloaded as a zip from the page with `Download All` > `Format zip`.
+
+Earlier images ran as root. On Linux, the files that they wrote to `generated_data/` belong to root, and the new container cannot write to these folders. Give them to your user with `sudo chown -R "$(id -u):$(id -g)" generated_data`.
 
 ### Local build
 
@@ -77,7 +85,7 @@ The documents are also saved on the host in `generated_data/<username>/` (e.g. `
 - `Java Development Kit 25`
 - `Maven 3.9`, or the Maven wrapper in this repository (`./mvnw` in place of `mvn`), which downloads Maven 3.9.16
 
-Tested with JDK 25 (Temurin) and Maven 3.9.16 on Linux, in the Docker image above. Recommended to install from archived `tar.gz` files available from <https://www.oracle.com/java/technologies/java-se-glance.html> for JDK files and <https://maven.apache.org/download.cgi> for Maven.
+Tested with JDK 25 (Temurin) and Maven 3.9.16 on Linux, in the Maven image `maven:3.9-eclipse-temurin-25` (the build stage of the Docker image above). Recommended to install from archived `tar.gz` files available from <https://www.oracle.com/java/technologies/java-se-glance.html> for JDK files and <https://maven.apache.org/download.cgi> for Maven.
 
 Add the following the bash or the current editor profile/rc files.
 
@@ -102,7 +110,15 @@ mvn quarkus:dev -Dmaven.test.skip=true
 
 `-Dmaven.test.skip=true` keeps dev mode from compiling the test sources: it ignores the test exclusions in `pom.xml`, and the excluded launchers don't compile.
 
-Local runs keep the database (users and job history) in `~/.deeptech/db/generator.mv.db`. This location is not in the folder of the workspaces (`~/.deeptech/generator/workspaces`). Earlier versions used the file `~/.deeptech/generator/db.mv.db`. The application does not use that file now, and you can delete it. The Docker image is not affected, because it makes a new database at each start.
+Without a local JDK, run dev mode in the Maven image. In a container, the app must listen on all interfaces:
+
+```shell
+docker run --rm -it -p 127.0.0.1:9080:9080 -v "$PWD":/src -v ssdgen-m2:/root/.m2 -w /src maven:3.9-eclipse-temurin-25 mvn quarkus:dev -Dmaven.test.skip=true -Dquarkus.http.host=0.0.0.0
+```
+
+The packaged jar runs without Maven: `mvn package -Dmaven.test.skip=true`, then `java -jar target/quarkus-app/quarkus-run.jar`. The app listens on `127.0.0.1` only. Thus, other computers on the network cannot connect to it.
+
+Local runs keep the database (users and job history) in `~/.deeptech/db/generator.mv.db`. This location is not in the folder of the workspaces (`~/.deeptech/generator/workspaces`). Earlier versions used the file `~/.deeptech/generator/db.mv.db`. The application does not use that file now, and you can delete it. The Docker image is not affected, because it keeps its database in memory.
 
 The API will be hosted at <http://localhost:9080/api/ws/> which can be accessed with a default username: `admin` and password: `admin`.
 

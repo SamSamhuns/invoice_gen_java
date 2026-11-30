@@ -139,7 +139,7 @@ public class HelperCommon {
             URL root = loader.getResource("common");
             if (root == null) {
                 throw new FileNotFoundException("The classpath has no directory " + COMMON
-                        + ". Download the resource bundle as the README tells.");
+                        + ". Download the resource bundle as the README tells, then build the jar or the image again.");
             }
             try {
                 if (root.getProtocol().equals("jar")) {
@@ -164,6 +164,10 @@ public class HelperCommon {
                         .map(file -> COMMON + dir.relativize(file))
                         .collect(Collectors.toUnmodifiableMap(HelperCommon::nfc, name -> name));
             }
+        }
+
+        int size() {
+            return storedNames.size();
         }
 
         boolean has(String name) {
@@ -211,6 +215,15 @@ public class HelperCommon {
                 return value;
             }
         };
+    }
+
+    /**
+     * Makes the index of common/ now, and not at the first read. Returns the number of files. The app calls it at
+     * startup, thus a missing resource bundle shows at once (PKG-2). If the classpath has no directory common/, the
+     * method throws an UncheckedIOException.
+     */
+    public static int indexCommonFiles() {
+        return COMMON_FILES.get().size();
     }
 
     /**

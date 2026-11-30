@@ -33,8 +33,9 @@ if docker ps -a --format '{{.Names}}' | grep -Fxq "$container_name"; then
     docker rm -f "$container_name" > /dev/null
 fi
 
-# Generated documents are written to <fs.generator.home>/workspaces/<username> inside the container
-# (see src/main/resources/application.properties). Mount it so the documents persist on the host
+# Generated documents are written to /data/workspaces/<username> inside the container (see the Dockerfile).
+# Mount generated_data there, so the documents persist on the host. The container runs with the user id and the
+# group id of the user of this script, thus the documents belong to this user.
 mkdir -p "$PWD/generated_data"
 
 echo "Check http://localhost:$port/api/ws/ to access SSD gen api. Use username and password admin/admin to login"
@@ -44,6 +45,7 @@ echo "Generated documents will be saved under $PWD/generated_data/<username>"
 # In the container, the app listens on all interfaces. Docker can publish the port only in this condition.
 docker run --rm -d \
       --name "$container_name" \
+      --user "$(id -u):$(id -g)" \
       -p "127.0.0.1:$port":9080 \
-      -v "$PWD/generated_data":/root/.deeptech/generator/workspaces \
+      -v "$PWD/generated_data":/data/workspaces \
       "$image_name"

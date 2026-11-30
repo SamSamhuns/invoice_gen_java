@@ -1,29 +1,49 @@
-# Maven dockerfiles available from https://github.com/carlossg/docker-maven
-FROM maven:3.9-eclipse-temurin-25
+# Build stage: Maven and the JDK make the application. The runtime stage does not contain them.
+FROM maven:3.9-eclipse-temurin-25 AS build
+WORKDIR /build
 
-# Metric-compatible substitutes for the standard-14 PDF fonts (Liberation Sans, Serif and Mono for Helvetica,
-# Times and Courier), which PDFBox uses to rasterize the JPGs. Without them it draws all three with its bundled
-# LiberationSans, so Times and Courier text comes out as spaced-out sans.
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends fonts-liberation \
-    && rm -rf /var/lib/apt/lists/*
+# Get the build plugins and the dependencies first. Docker uses this layer again while pom.xml does not change.
+COPY pom.xml .
+RUN mvn -B org.apache.maven.plugins:maven-dependency-plugin:3.11.0:go-offline quarkus:go-offline
 
-# set work directory
-WORKDIR /ssd_gen
+# The sources and the resource bundle src/main/resources/common/ (README, "Download resources"). The bundle goes into
+# the jar. Without it, the app starts, but each job fails and the health check reports DOWN.
+COPY src/main src/main
+RUN mvn -B package -Dmaven.test.skip=true
 
-# Pre-fetch everything Maven and Quarkus need, so this layer is reused while pom.xml is unchanged:
-# - dependency:go-offline: the build plugins and their dependencies
-# - quarkus:go-offline: the application dependencies for the build, tests and dev mode
-# - quarkus:dev with the JVM option -version: resolves the dev mode launcher's own classpath, then the
-#   launched JVM prints its version and exits, so dev mode ends instead of serving
-COPY pom.xml /ssd_gen
-RUN mvn -B org.apache.maven.plugins:maven-dependency-plugin:3.11.0:go-offline quarkus:go-offline \
-    && mvn -B quarkus:dev -Djvm.args=-version -Dquarkus.analytics.disabled=true
+# Runtime stage: a Java runtime (JRE) on Alpine Linux and the application, without Maven and the sources.
+FROM eclipse-temurin:25-jre-alpine
 
-# freq changing files are added below
-COPY . /ssd_gen
+# - font-liberation: metric-compatible substitutes for the standard-14 PDF fonts (Liberation Sans, Serif and Mono for
+#   Helvetica, Times and Courier), which PDFBox uses to rasterize the JPGs. Without them it draws all three with its
+#   bundled LiberationSans, so Times and Courier text comes out as spaced-out sans.
+# - The documents go to /data/workspaces. The default user (uid 1000) can write there.
+RUN apk add --no-cache font-liberation \
+    && mkdir -p /data/workspaces \
+    && chown -R 1000:1000 /data
 
-# use this to run the api server. Dev mode listens on localhost only unless quarkus.http.host is set.
-# maven.test.skip: dev mode compiles the test sources without pom.xml's testExcludes, and the excluded
-# launchers don't compile
-CMD ["mvn", "quarkus:dev", "-Dquarkus.http.host=0.0.0.0", "-Dquarkus.analytics.disabled=true", "-Dmaven.test.skip=true"]
+WORKDIR /app
+# The dependencies are in a layer of their own. Docker uses it again when only the application changes.
+COPY --from=build /build/target/quarkus-app/lib/ lib/
+COPY --from=build /build/target/quarkus-app/*.jar ./
+COPY --from=build /build/target/quarkus-app/app/ app/
+COPY --from=build /build/target/quarkus-app/quarkus/ quarkus/
+
+# - QUARKUS_HTTP_HOST: listen on all interfaces of the container. Docker can publish a port only in this condition.
+#   scripts/run_docker.sh publishes the port on 127.0.0.1 of the host only.
+# - FS_GENERATOR_HOME: the documents go to /data/workspaces/<user>. Mount a folder of the host there to keep them.
+# - QUARKUS_DATASOURCE_JDBC_URL: the database is in memory, thus each start makes a new database.
+# - HOME: Fontconfig and PDFBox write their font caches to the home folder. A user id without an entry in /etc/passwd
+#   gets the home folder /, which it cannot write to.
+# The app then writes only to /data/workspaces and /tmp. Thus any user id can run it. scripts/run_docker.sh gives the
+# user id of the host user, thus the documents belong to that user.
+ENV QUARKUS_HTTP_HOST=0.0.0.0 \
+    FS_GENERATOR_HOME=/data \
+    QUARKUS_DATASOURCE_JDBC_URL="jdbc:h2:mem:generator;DB_CLOSE_DELAY=-1" \
+    HOME=/tmp
+
+USER 1000:1000
+EXPOSE 9080
+# The container is "unhealthy" when /q/health reports DOWN, for example when the image has no resource bundle.
+HEALTHCHECK CMD wget -q -O /dev/null http://127.0.0.1:9080/q/health || exit 1
+CMD ["java", "-jar", "/app/quarkus-run.jar"]
