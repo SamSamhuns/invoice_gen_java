@@ -161,6 +161,16 @@ public class SimpleTextBox extends ElementBox {
         return fontSize * font.getStringWidth(s) / 1000;
     }
 
+    /** The smallest box width that breaks the text only at white space: the widest word and the padding. */
+    public float getWidestWordWidth() throws IOException {
+        float widest = 0;
+        Matcher word = WORD.matcher(text);
+        while (word.find()) {
+            widest = Math.max(widest, width(word.group()));
+        }
+        return widest + padding.getHorizontalPadding();
+    }
+
     /** Sets the width of the box, padding included. The text wraps to the width that is left for it. */
     @Override
     public void setWidth(float width) throws IOException {

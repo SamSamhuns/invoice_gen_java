@@ -15,6 +15,7 @@ import com.ssdgen.generator.documents.data.model.IDNumbers;
 import com.ssdgen.generator.documents.data.model.Company;
 import com.ssdgen.generator.documents.data.model.ProductContainer;
 
+import com.ssdgen.generator.documents.element.ElementBox;
 import com.ssdgen.generator.documents.element.EntityTag;
 import com.ssdgen.generator.documents.element.head.BillingInfoBox;
 import com.ssdgen.generator.documents.element.head.ShippingInfoBox;
@@ -65,8 +66,8 @@ public class LDLCLayout implements InvoiceLayout {
         writer.writeStartElement("DL_PAGE");
         writer.writeAttribute("gedi_type", "DL_PAGE");
         writer.writeAttribute("pageID", "1");
-        writer.writeAttribute("width", "2480");
-        writer.writeAttribute("height", "3508");
+        writer.writeAttribute("width", "" + ElementBox.pixels(page.getMediaBox().getWidth()));
+        writer.writeAttribute("height", "" + ElementBox.pixels(page.getMediaBox().getHeight()));
 
         // init invoice annotation objects
         annot.setVendor(new InvoiceAnnotModel.Vendor());
@@ -222,14 +223,17 @@ public class LDLCLayout implements InvoiceLayout {
         annot.getInvoice().setInvoiceId(ref.getValueInvoice());
         annot.getInvoice().setInvoiceOrderId(ref.getValueOrder());
 
-        float refBoxW = vertLabelCont.getBBox().getWidth() + vertValueCont.getBBox().getWidth();
         float refBoxH = Math.max(vertLabelCont.getBBox().getHeight(), vertValueCont.getBBox().getHeight()) + 10;
         float refPosX = docTitleBox.getBBox().getPosX() + docTitleBox.getBBox().getWidth() + 15;
         float refPosY = pageHeight - topPageMargin -5;
+        // the values start 105 pt right of the labels, or after the longest label (VAL-7)
+        float refValueX = refPosX + 5 + Math.max(105, vertLabelCont.getBBox().getWidth() + 5);
+        float refBoxW = Math.max(vertLabelCont.getBBox().getWidth() + vertValueCont.getBBox().getWidth() + 55,
+                refValueX - refPosX + vertValueCont.getBBox().getWidth() + 5);
 
-        new BorderBox(lineStrokeColor,white,1, refPosX, refPosY-refBoxH, refBoxW+55, refBoxH).build(stream,writer);
+        new BorderBox(lineStrokeColor,white,1, refPosX, refPosY-refBoxH, refBoxW, refBoxH).build(stream,writer);
         vertLabelCont.translate(refPosX+5, refPosY-5);
-        vertValueCont.translate(refPosX+110, refPosY-5);
+        vertValueCont.translate(refValueX, refPosY-5);
         vertLabelCont.build(stream,writer);
         vertValueCont.build(stream,writer);
 
@@ -241,12 +245,12 @@ public class LDLCLayout implements InvoiceLayout {
         float billX = leftX; float billY = infoCompanyCont.getBBox().getPosY() - infoCompanyCont.getBBox().getHeight() - 10;
         float shipX = rightX; float shipY = infoCompanyCont.getBBox().getPosY() - infoCompanyCont.getBBox().getHeight() - 10;
 
-        // Billing Address
-        BillingInfoBox billingInfoBox = new BillingInfoBox(fontN,fontNB,fontI,9,9,250,lineStrokeColor,model,annot,proba);
+        // Billing Address, in its 170 pt border (VAL-7)
+        BillingInfoBox billingInfoBox = new BillingInfoBox(fontN,fontNB,fontI,9,9,160,lineStrokeColor,model,annot,proba);
         billingInfoBox.translate(billX+5, billY-10);
 
-        // Shipping Address
-        ShippingInfoBox shippingInfoBox = new ShippingInfoBox(fontN,fontNB,fontI,9,9,250,lineStrokeColor,model,annot,proba);
+        // Shipping Address, in its 170 pt border
+        ShippingInfoBox shippingInfoBox = new ShippingInfoBox(fontN,fontNB,fontI,9,9,160,lineStrokeColor,model,annot,proba);
         shippingInfoBox.translate(shipX+5, shipY-10);
 
         float billH = billingInfoBox.getBBox().getHeight();
@@ -388,12 +392,14 @@ public class LDLCLayout implements InvoiceLayout {
             new ImageBox(sigImg, sigIX, sigIY, sigW, sigH, "signature").build(stream,writer);
         }
 
-        // Barcode bottom
+        // Barcode bottom. The note ends left of it (VAL-7).
+        float noteWidth = pageWidth - leftPageMargin - rightPageMargin;
         if (proba.get("barcode_bottom") && !proba.get("barcode_top") && !proba.get("signature_bottom") && !proba.get("stamp_bottom")) {
             float bW = barcodeImg.getWidth() - 50, bH = barcodeImg.getHeight() - 80;
             ImageBox botBarcode = new ImageBox(barcodeImg,0,0, bW,bH, "barcode:"+barcodeNum);
             botBarcode.translate(pageWidth-bW-rightPageMargin, bH+bottomPageMargin);
             botBarcode.build(stream,writer);
+            noteWidth = botBarcode.getBBox().getPosX() - 10 - leftPageMargin;
         }
 
         // Add company stamp watermark
@@ -415,10 +421,14 @@ public class LDLCLayout implements InvoiceLayout {
             stampBox.translate(xPosStamp, yPosStamp + stampBox.getBBox().getHeight());
             stampBox.build(stream,writer);
         }
-        // if no signature anåd no stamp, then add a footer note
+        // if no signature and no stamp, then add a footer note
         else if (!proba.get("signature_bottom")) {
             String noStampMsg = "*This document is computer generated and does not require a signature or \nthe Company's stamp in order to be considered valid";
-            new SimpleTextBox(fontN, 7, leftPageMargin, 45, noStampMsg).build(stream,writer);
+            SimpleTextBox noteBox = new SimpleTextBox(fontN, 7, leftPageMargin, 45, noStampMsg);
+            if (noteBox.getBBox().getWidth() > noteWidth) {
+                noteBox.setWidth(noteWidth);
+            }
+            noteBox.build(stream,writer);
         }
 
         // Add bg logo watermark or confidential stamp, but not both at once

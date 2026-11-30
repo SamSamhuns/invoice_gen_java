@@ -13,6 +13,7 @@ import com.ssdgen.generator.documents.data.model.PaymentInfo;
 import com.ssdgen.generator.documents.data.model.Company;
 import com.ssdgen.generator.documents.data.model.Client;
 
+import com.ssdgen.generator.documents.element.ElementBox;
 import com.ssdgen.generator.documents.element.EntityTag;
 import com.ssdgen.generator.documents.element.HAlign;
 import com.ssdgen.generator.documents.element.head.VendorInfoBox;
@@ -65,8 +66,8 @@ public class NatureDecouvertesLayout implements InvoiceLayout {
         writer.writeStartElement("DL_PAGE");
         writer.writeAttribute("gedi_type", "DL_PAGE");
         writer.writeAttribute("pageID", "1");
-        writer.writeAttribute("width", "2480");
-        writer.writeAttribute("height", "3508");
+        writer.writeAttribute("width", "" + ElementBox.pixels(page.getMediaBox().getWidth()));
+        writer.writeAttribute("height", "" + ElementBox.pixels(page.getMediaBox().getHeight()));
 
         // init invoice annotation objects
         annot.setVendor(new InvoiceAnnotModel.Vendor());
@@ -150,11 +151,13 @@ public class NatureDecouvertesLayout implements InvoiceLayout {
 
         float topAddrX = 307;
         float topAddrY = pageHeight - topPageMargin;
+        ElementBox topBox; // the box at the top right
         // company/vendor info top (switch with billing address sometimes)
         if (proba.get("vendor_address_top")) {
             VendorInfoBox vendorInfoBox = new VendorInfoBox(fontN,fontB,fontI,9,11,250,lineStrokeColor,model,annot,proba);
             vendorInfoBox.translate(topAddrX, topAddrY);
             vendorInfoBox.build(stream,writer);
+            topBox = vendorInfoBox;
         }
         else { // add the Payment Info and address
             float pAX = topAddrX;
@@ -165,6 +168,7 @@ public class NatureDecouvertesLayout implements InvoiceLayout {
             PaymentInfoBox paymentBox = new PaymentInfoBox(fontN,fontB,fontI,8,9,pAW,lineStrokeColor,model,annot,proba);
             paymentBox.translate(pAX, pAY);
             paymentBox.build(stream,writer);
+            topBox = paymentBox;
         }
 
         // check if billing and shipping addresses should be switched
@@ -173,7 +177,9 @@ public class NatureDecouvertesLayout implements InvoiceLayout {
         if (proba.get("switch_bill_ship_addresses")) {
             float tmp = leftAddrX; leftAddrX=rightAddrX; rightAddrX=tmp;
         }
-        float billX = leftAddrX; float billY = pageHeight - topPageMargin - 100;
+        // the addresses start below the box at the top right (VAL-7)
+        float billX = leftAddrX;
+        float billY = Math.min(pageHeight - topPageMargin - 100, topBox.getBBox().getPosY() - topBox.getBBox().getHeight() - 5);
         float shipX = rightAddrX; float shipY = billY;
 
         // billing address
@@ -186,36 +192,44 @@ public class NatureDecouvertesLayout implements InvoiceLayout {
         shippingInfoBox.translate(shipX, shipY);
         shippingInfoBox.build(stream,writer);
 
-        // table top order num, order id, invoice id, inv date and due date info
-        float tableTopY = billingInfoBox.getBBox().getPosY() - billingInfoBox.getBBox().getHeight() - 25;
+        // table top order num, order id, invoice id, inv date and due date info, below the taller address box. A
+        // container puts each line one line height below the line above it (VAL-7).
+        float tableTopY = Math.min(billingInfoBox.getBBox().getPosY() - billingInfoBox.getBBox().getHeight(),
+                shippingInfoBox.getBBox().getPosY() - shippingInfoBox.getBBox().getHeight()) - 25;
+        VerticalContainer leftInfo = new VerticalContainer(leftPageMargin, tableTopY, 0);
+        VerticalContainer rightInfo = new VerticalContainer(topAddrX, tableTopY, 0);
 
         if (proba.get("currency_top")) {
-            new SimpleTextBox(fontB,12, leftPageMargin,tableTopY, List.of(new Part(payment.getLabelAccountCurrency()+": "),
-                    new Part(cur,EntityTag.CUR))).build(stream,writer);
+            leftInfo.addElement(new SimpleTextBox(fontB,12,0,0, List.of(new Part(payment.getLabelAccountCurrency()+": "),
+                    new Part(cur,EntityTag.CUR))));
             annot.getTotal().setCurrency(cur);
         }
         else if (proba.get("purchase_order_number_top")) {
-            new SimpleTextBox(fontB,12, leftPageMargin,tableTopY, List.of(new Part(model.getReference().getLabelOrder()+": "),
-                    new Part(model.getReference().getValueOrder(),EntityTag.ONUM))).build(stream,writer);
+            leftInfo.addElement(new SimpleTextBox(fontB,12,0,0, List.of(new Part(model.getReference().getLabelOrder()+": "),
+                    new Part(model.getReference().getValueOrder(),EntityTag.ONUM))));
             annot.getInvoice().setInvoiceOrderId(model.getReference().getValueOrder());
 
-            new SimpleTextBox(fontNB,12, leftPageMargin,tableTopY-13, List.of(new Part(model.getDate().getLabelPaymentDue()+": "),
-                    new Part(model.getDate().getValuePaymentDue(),EntityTag.DDATE))).build(stream,writer);
+            leftInfo.addElement(new SimpleTextBox(fontNB,12,0,0, List.of(new Part(model.getDate().getLabelPaymentDue()+": "),
+                    new Part(model.getDate().getValuePaymentDue(),EntityTag.DDATE))));
             annot.getInvoice().setInvoiceDueDate(model.getDate().getValuePaymentDue());
         }
         if (proba.get("invoice_number_top")) {
-            new SimpleTextBox(fontB,12, topAddrX,tableTopY, List.of(new Part(model.getReference().getLabelInvoice()+": "),
-                    new Part(model.getReference().getValueInvoice(),EntityTag.IN))).build(stream,writer);
+            rightInfo.addElement(new SimpleTextBox(fontB,12,0,0, List.of(new Part(model.getReference().getLabelInvoice()+": "),
+                    new Part(model.getReference().getValueInvoice(),EntityTag.IN))));
             annot.getInvoice().setInvoiceId(model.getReference().getValueInvoice());
 
-            new SimpleTextBox(fontNB,12, topAddrX,tableTopY-13, List.of(new Part(model.getDate().getLabelInvoice()+": "),
-                    new Part(model.getDate().getValueInvoice(),EntityTag.IDATE))).build(stream,writer);
+            rightInfo.addElement(new SimpleTextBox(fontNB,12,0,0, List.of(new Part(model.getDate().getLabelInvoice()+": "),
+                    new Part(model.getDate().getValueInvoice(),EntityTag.IDATE))));
             annot.getInvoice().setInvoiceDate(model.getDate().getValueInvoice());
         }
+        leftInfo.build(stream,writer);
+        rightInfo.build(stream,writer);
         ////////////////////////////////////      Building Table      ////////////////////////////////////
 
+        // the table starts below the info lines
         float tableTopPosX = leftPageMargin;
-        float tableTopPosY = tableTopY-35;
+        float tableTopPosY = Math.min(tableTopY - 35,
+                tableTopY - Math.max(leftInfo.getBBox().getHeight(), rightInfo.getBBox().getHeight()) - 2);
         float tableWidth = pageWidth - leftPageMargin - rightPageMargin;
         int maxHdrNum = 14;
         ProductTableBox productTableBox = new ProductTableBox(
@@ -224,7 +238,9 @@ public class NatureDecouvertesLayout implements InvoiceLayout {
 
         float xPos = leftPageMargin;
         float yPos = tableTopPosY-12;
-        float tableHeight = 350;
+        // The frame of the table is 350 pt high. Its bottom is at y = 250 or higher, thus the total, the tax table and
+        // the signature below the frame end above the footer (VAL-7).
+        float tableHeight = Math.min(350, yPos - 250);
         float[] configRow = productTableBox.getConfigRow();
 
         // table footer payment & total info
@@ -302,12 +318,20 @@ public class NatureDecouvertesLayout implements InvoiceLayout {
 
         taxFCont.build(stream,writer);
 
-        // Add Signature at bottom right
+        // Add Signature at bottom right. The signature image is below the tax table (VAL-7).
+        float taxBottom = taxFCont.getBBox().getPosY() - taxFCont.getBBox().getHeight();
         if (proba.get("signature_bottom")) {
             String compSignatureName = company.getName();
             compSignatureName = compSignatureName.length() < 25? compSignatureName: "";
+            PDImageXObject sigImg = HelperCommon.loadImage(document, "common/signature/" + company.getSignature().getFullPath());
+
+            float maxSW = 100, maxSH = 60;
+            float sigScale = Math.min(maxSW/sigImg.getWidth(), maxSH/sigImg.getHeight());
+            float sigW = sigImg.getWidth() * sigScale;
+            float sigH = sigImg.getHeight() * sigScale;
+
             float sigTX = tFX;
-            float sigTY = taxFCont.getBBox().getPosY() - taxFCont.getBBox().getHeight() - 60;
+            float sigTY = Math.min(taxBottom - 60, taxBottom - 15 - sigH);
             SimpleTextBox sigTextBox = new SimpleTextBox(fontN, 8,sigTX,sigTY, List.of(new Part(company.getSignature().getLabel()+" "),
                     new Part(compSignatureName, EntityTag.SN)));
             sigTextBox.build(stream,writer);
@@ -317,12 +341,6 @@ public class NatureDecouvertesLayout implements InvoiceLayout {
                     sigTX + sigTextBox.getBBox().getWidth() + 5, sigTY + 5,
                     lineStrokeColor).build(stream,writer);
 
-            PDImageXObject sigImg = HelperCommon.loadImage(document, "common/signature/" + company.getSignature().getFullPath());
-
-            float maxSW = 100, maxSH = 60;
-            float sigScale = Math.min(maxSW/sigImg.getWidth(), maxSH/sigImg.getHeight());
-            float sigW = sigImg.getWidth() * sigScale;
-            float sigH = sigImg.getHeight() * sigScale;
             // align signature to center of sigTextBox bbox
             float sigIX = sigTextBox.getBBox().getPosX() + sigTextBox.getBBox().getWidth()/2 - sigW/2;
             float sigIY = sigTY + sigH + 10;
@@ -350,10 +368,11 @@ public class NatureDecouvertesLayout implements InvoiceLayout {
             stampBox.translate(xPosStamp, yPosStamp + stampBox.getBBox().getHeight());
             stampBox.build(stream,writer);
         }
-        // if no signature and no stamp, then add a footer note
+        // if no signature and no stamp, then add a footer note at the place of the signature. On the left, the note can
+        // meet the label to stick on the package (VAL-7).
         else if (!proba.get("signature_bottom")) {
             String noStampText = "*This document is computer generated and does not require a signature or \nthe Company's stamp in order to be considered valid";
-            VerticalContainer noStampCont = new VerticalContainer(leftPageMargin,tFY,240);
+            VerticalContainer noStampCont = new VerticalContainer(tFX, taxBottom - 20, pageWidth - rightPageMargin - tFX);
             noStampCont.addElement(new SimpleTextBox(fontN,7,0,0, noStampText));
             noStampCont.build(stream,writer);
         }

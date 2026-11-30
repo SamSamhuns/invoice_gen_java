@@ -14,6 +14,7 @@ import com.ssdgen.generator.documents.data.model.Company;
 import com.ssdgen.generator.documents.data.model.IDNumbers;
 import com.ssdgen.generator.documents.data.model.ProductContainer;
 
+import com.ssdgen.generator.documents.element.ElementBox;
 import com.ssdgen.generator.documents.element.product.ProductTableBox;
 import com.ssdgen.generator.documents.element.payment.PaymentInfoBox;
 import com.ssdgen.generator.documents.element.head.VendorInfoBox;
@@ -64,8 +65,8 @@ public class DartyLayout implements InvoiceLayout {
         writer.writeStartElement("DL_PAGE");
         writer.writeAttribute("gedi_type", "DL_PAGE");
         writer.writeAttribute("pageID", "1");
-        writer.writeAttribute("width", "2480");
-        writer.writeAttribute("height", "3508");
+        writer.writeAttribute("width", "" + ElementBox.pixels(page.getMediaBox().getWidth()));
+        writer.writeAttribute("height", "" + ElementBox.pixels(page.getMediaBox().getHeight()));
 
         // init invoice annotation objects
         annot.setVendor(new InvoiceAnnotModel.Vendor());
@@ -227,20 +228,47 @@ public class DartyLayout implements InvoiceLayout {
         tableFooterInfo.addElement(payCont);
         tableFooterInfo.addElement(new SimpleTextBox(fontN,8,0,0, "The contract of the trust specifies the guarantees and services you benefit from"));
         tableFooterInfo.build(stream,writer);
+        float tableBottom = productTableBox.getBBox().getPosY() - productTableBox.getBBox().getHeight();
+        float footerInfoBottom = tableFooterInfo.getBBox().getPosY() - tableFooterInfo.getBBox().getHeight();
 
-        // Payment Info and Address
-        if (proba.get("payment_address")) {
-            float pAW = 350;
-            float pAX = proba.get("signature_bottom_left") ? billX: leftPageMargin;
-            float pAY = tableFooterInfo.getBBox().getPosY() - tableFooterInfo.getBBox().getHeight() - 15;
+        // The disclaimer and the company info are at the page bottom, the company info above the disclaimer. The
+        // payment box, the signature and the note are drawn only in the space between these blocks and the text above
+        // them (VAL-7).
+        HorizontalContainer footerExtraInfo = new HorizontalContainer(0,0);
+        footerExtraInfo.addElement(new SimpleTextBox(fontN,7,0,0, "Disclaimer: The legal terms and conditions that apply to this Order shall be exclusively as per the company's Purchase Order Conditions"));
+        footerExtraInfo.translate(pageMiddleX-footerExtraInfo.getBBox().getWidth()/2, bottomPageMargin+10);
+        footerExtraInfo.build(stream,writer);
+        float footerTop = footerExtraInfo.getBBox().getPosY();
 
-            proba.put("vendor_tax_number_top", proba.get("vendor_address_tax_number"));
-            PaymentInfoBox paymentBox = new PaymentInfoBox(fontN,fontB,fontI,9,10,pAW,lineStrokeColor,model,annot,proba);
-            paymentBox.translate(pAX, pAY);
-            paymentBox.build(stream,writer);
+        // Footer company info
+        if (proba.get("vendor_info_footer")) {
+            int fSize = 7 + rnd.nextInt(3);
+            FootCompanyBox footCompanyBox = new FootCompanyBox(fontN,fontB,fontI,fSize,fSize+1,themeColor, pageWidth-leftPageMargin-rightPageMargin,model,annot,proba);
+            float fW = footCompanyBox.getBBox().getWidth();
+            footCompanyBox.alignElements(HAlign.CENTER, fW);
+            footerTop = Math.max(60, footerTop + 2 + footCompanyBox.getBBox().getHeight());
+            footCompanyBox.translate(pageMiddleX-fW/2, footerTop);
+            footCompanyBox.build(stream,writer);
         }
 
-        // Add Signature at bottom
+        // Payment Info and Address, on the other side from the signature
+        PaymentInfoBox paymentBox = null;
+        if (proba.get("payment_address")) {
+            float pAX = proba.get("signature_bottom_left") ? billX: leftPageMargin;
+            float pAW = Math.min(350, pageWidth - rightPageMargin - pAX); // the box ends in the page (VAL-10)
+            float pAY = footerInfoBottom - 15;
+
+            proba.put("vendor_tax_number_top", proba.get("vendor_address_tax_number"));
+            paymentBox = new PaymentInfoBox(fontN,fontB,fontI,9,10,pAW,lineStrokeColor,model,annot,proba);
+            if (pAY - paymentBox.getBBox().getHeight() >= footerTop + 3) {
+                paymentBox.translate(pAX, pAY);
+                paymentBox.build(stream,writer);
+            } else {
+                paymentBox = null;
+            }
+        }
+
+        // Add Signature at bottom, below the text above it
         if (proba.get("signature_bottom")) {
             String sigName = company.getName().length() < 25 ? company.getName() : "";
             SimpleTextBox sigTextBox = new SimpleTextBox(fontN,8,0,0,List.of(new Part(company.getSignature().getLabel()+" "),
@@ -254,12 +282,6 @@ public class DartyLayout implements InvoiceLayout {
                 sigTX = pageWidth - sigTextBox.getBBox().getWidth() - 50;
             }
             sigTextBox.translate(sigTX, sigTY);
-            sigTextBox.build(stream,writer);
-
-            new HorizontalLineBox(
-                    sigTX - 10, sigTY + 5,
-                    sigTX + sigTextBox.getBBox().getWidth() + 5, sigTY + 5,
-                    lineStrokeColor).build(stream,writer);
 
             PDImageXObject sigImg = HelperCommon.loadImage(document, "common/signature/" + company.getSignature().getFullPath());
 
@@ -271,7 +293,24 @@ public class DartyLayout implements InvoiceLayout {
             float sigIX = sigTextBox.getBBox().getPosX() + sigTextBox.getBBox().getWidth()/2 - sigW/2;
             float sigIY = sigTY + sigH + 10;
 
-            new ImageBox(sigImg, sigIX, sigIY, sigW, sigH, "signature").build(stream,writer);
+            // The lowest text above the signature: the table, and the boxes below it that the signature is under
+            float sigLeft = Math.min(sigTX - 10, sigIX);
+            float sigRight = Math.max(sigTX + sigTextBox.getBBox().getWidth() + 5, sigIX + sigW);
+            float above = tableBottom;
+            for (ElementBox box : new ElementBox[] {tableFooterInfo, paymentBox}) {
+                if (box != null && box.getBBox().getPosX() < sigRight
+                        && box.getBBox().getPosX() + box.getBBox().getWidth() > sigLeft) {
+                    above = Math.min(above, box.getBBox().getPosY() - box.getBBox().getHeight());
+                }
+            }
+            if (sigIY <= above - 3) {
+                sigTextBox.build(stream,writer);
+                new HorizontalLineBox(
+                        sigTX - 10, sigTY + 5,
+                        sigTX + sigTextBox.getBBox().getWidth() + 5, sigTY + 5,
+                        lineStrokeColor).build(stream,writer);
+                new ImageBox(sigImg, sigIX, sigIY, sigW, sigH, "signature").build(stream,writer);
+            }
         }
 
         // Add company stamp watermark
@@ -293,10 +332,21 @@ public class DartyLayout implements InvoiceLayout {
             stampBox.translate(xPosStamp, yPosStamp + stampBox.getBBox().getHeight());
             stampBox.build(stream,writer);
         }
-        // if no signature anåd no stamp, then add a footer note
+        // if no signature and no stamp, then add a footer note below the text on the left, left of a payment box on
+        // the right
         else if (!proba.get("signature_bottom")) {
             String noStampMsg = "*This document is computer generated and does not require a signature or \nthe Company's stamp in order to be considered valid";
-            new SimpleTextBox(fontN, 7, tableFooterInfo.getBBox().getPosX(), tableFooterInfo.getBBox().getPosY()-40, noStampMsg).build(stream,writer);
+            float noteY = footerInfoBottom - 10;
+            if (paymentBox != null && paymentBox.getBBox().getPosX() == leftPageMargin) {
+                noteY = paymentBox.getBBox().getPosY() - paymentBox.getBBox().getHeight() - 10;
+            }
+            SimpleTextBox noteBox = new SimpleTextBox(fontN, 7, leftPageMargin, noteY, noStampMsg);
+            if (noteBox.getBBox().getWidth() > billX - 10 - leftPageMargin) {
+                noteBox.setWidth(billX - 10 - leftPageMargin);
+            }
+            if (noteY - noteBox.getBBox().getHeight() >= footerTop + 3) {
+                noteBox.build(stream,writer);
+            }
         }
 
         // Add bg logo watermark or confidential stamp, but not both at once
@@ -308,21 +358,6 @@ public class DartyLayout implements InvoiceLayout {
             // Add watermarked background logo
             HelperImage.addWatermarkImagePDF(document, page, logoImg, rnd);
         }
-
-        // Footer company info
-        if (proba.get("vendor_info_footer")) {
-            int fSize = 7 + rnd.nextInt(3);
-            FootCompanyBox footCompanyBox = new FootCompanyBox(fontN,fontB,fontI,fSize,fSize+1,themeColor, pageWidth-leftPageMargin-rightPageMargin,model,annot,proba);
-            float fW = footCompanyBox.getBBox().getWidth();
-            footCompanyBox.alignElements(HAlign.CENTER, fW);
-            footCompanyBox.translate(pageMiddleX-fW/2,60);
-            footCompanyBox.build(stream,writer);
-        }
-
-        HorizontalContainer footerExtraInfo = new HorizontalContainer(0,0);
-        footerExtraInfo.addElement(new SimpleTextBox(fontN,7,0,0, "Disclaimer: The legal terms and conditions that apply to this Order shall be exclusively as per the company's Purchase Order Conditions"));
-        footerExtraInfo.translate(pageMiddleX-footerExtraInfo.getBBox().getWidth()/2, bottomPageMargin+10);
-        footerExtraInfo.build(stream,writer);
 
         stream.close();
         writer.writeEndElement();

@@ -16,7 +16,6 @@ import com.ssdgen.generator.documents.element.EntityTag;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
-import org.apache.pdfbox.pdmodel.font.PDFontDescriptor;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.pdfbox.text.TextPosition;
 import org.w3c.dom.Element;
@@ -24,6 +23,7 @@ import org.w3c.dom.NodeList;
 
 import javax.imageio.ImageIO;
 import javax.xml.parsers.DocumentBuilderFactory;
+import java.awt.geom.Point2D;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -74,10 +74,10 @@ final class OutputValidator {
     enum Rule {
         // id, title, status for invoices, status for payslips, status for receipts
         FILES("1", "pdf, jpg, xml and json exist and can be read", ENFORCED, ENFORCED, ENFORCED),
-        IMAGE_SIZE("2", "the JPG size is the XML page size", "ANN-7", "ANN-7", ENFORCED),
-        IN_PAGE("3a", "each XML zone is in the page", "VAL-7 VAL-10", "PAY-5", ENFORCED),
+        IMAGE_SIZE("2", "the JPG size is the XML page size", ENFORCED, ENFORCED, ENFORCED),
+        IN_PAGE("3a", "each XML zone is in the page", ENFORCED, "PAY-5", ENFORCED),
         WORD_BOXES("3b", "each word box is at the position of its PDF text", ENFORCED, ENFORCED, ENFORCED),
-        NO_OVERLAP("3c", "XML zones do not overlap", "VAL-7", "PAY-5", ENFORCED),
+        NO_OVERLAP("3c", "XML zones do not overlap", ENFORCED, "PAY-5", ENFORCED),
         JSON_ON_PAGE("4", "each JSON string is on the page", ENFORCED, ENFORCED, ENFORCED),
         MONEY("5", "amounts agree to the cent, and the total in words is the total", ENFORCED, ENFORCED, ENFORCED),
         TAGS("6", "tags and image names are in the list, and each JSON value has its tag", ENFORCED, ENFORCED,
@@ -325,8 +325,13 @@ final class OutputValidator {
         }
     }
 
-    /** One word of the PDF text, in points from the top left page corner. Top and bottom are the font box. */
-    private record PdfWord(String text, float left, float right, float top, float bottom, float baseline) {
+    /**
+     * One word of the PDF text, in points from the top left page corner. The box holds the advance and the font box of
+     * each glyph. The baseline of a word that is turned by 90 or 270 degrees is vertical: baseline is then its x
+     * value, not its y value.
+     */
+    private record PdfWord(String text, float left, float right, float top, float bottom, boolean vertical,
+            float baseline) {
     }
 
     /** Collects the glyphs of page 1 in the order of the content stream. Each text operation starts a new run. */
@@ -452,23 +457,22 @@ final class OutputValidator {
             d.cropBox = document.getPage(0).getCropBox();
             GlyphCollector collector = new GlyphCollector();
             collector.getText(document);
+            float pageHeight = d.cropBox.getHeight();
             StringBuilder text = new StringBuilder();
             StringBuilder word = new StringBuilder();
             TextPosition first = null;
-            TextPosition last = null;
+            // the box of the word: left, right, top, bottom
+            float[] box = null;
             int run = -1;
             for (int i = 0; i <= collector.glyphs.size(); i++) {
                 TextPosition g = i < collector.glyphs.size() ? collector.glyphs.get(i) : null;
                 boolean newRun = g == null || collector.runs.get(i) != run;
                 boolean space = g != null && g.getUnicode().isBlank();
                 if ((newRun || space) && first != null) {
-                    PDFontDescriptor font = first.getFont().getFontDescriptor();
-                    float size = first.getFontSizeInPt() / 1000;
-                    float baseline = first.getYDirAdj();
-                    d.pdfWords.add(new PdfWord(word.toString(), first.getXDirAdj(),
-                            last.getXDirAdj() + last.getWidthDirAdj(),
-                            baseline - font.getFontBoundingBox().getUpperRightY() * size,
-                            baseline - font.getFontBoundingBox().getLowerLeftY() * size, baseline));
+                    boolean vertical = first.getDir() == 90 || first.getDir() == 270;
+                    Point2D.Float origin = first.getTextMatrix().transformPoint(0, 0);
+                    d.pdfWords.add(new PdfWord(word.toString(), box[0], box[1], box[2], box[3], vertical,
+                            vertical ? origin.x : pageHeight - origin.y));
                     word.setLength(0);
                     first = null;
                 }
@@ -481,12 +485,34 @@ final class OutputValidator {
                 }
                 text.append(g.getUnicode());
                 if (!space) {
-                    first = first == null ? g : first;
-                    last = g;
+                    if (first == null) {
+                        first = g;
+                        box = new float[] {Float.MAX_VALUE, -Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE};
+                    }
+                    addGlyphBox(g, pageHeight, box);
                     word.append(g.getUnicode());
                 }
             }
             d.pageText = text.toString();
+        }
+    }
+
+    /**
+     * Adds the page area of a glyph to the box (left, right, top, bottom). The area is the advance and the font box of
+     * the glyph, placed with the text matrix of the glyph. Thus the area is correct for text in each direction, for
+     * example the rotated words of the Darty layout.
+     */
+    private static void addGlyphBox(TextPosition g, float pageHeight, float[] box) throws IOException {
+        PDRectangle fontBox = g.getFont().getFontDescriptor().getFontBoundingBox();
+        float advance = g.getFont().getWidth(g.getCharacterCodes()[0]) / 1000;
+        for (float u : new float[] {0, advance}) {
+            for (float v : new float[] {fontBox.getLowerLeftY() / 1000, fontBox.getUpperRightY() / 1000}) {
+                Point2D.Float p = g.getTextMatrix().transformPoint(u, v);
+                box[0] = Math.min(box[0], p.x);
+                box[1] = Math.max(box[1], p.x);
+                box[2] = Math.min(box[2], pageHeight - p.y);
+                box[3] = Math.max(box[3], pageHeight - p.y);
+            }
         }
     }
 
@@ -523,13 +549,14 @@ final class OutputValidator {
             }
             // the PDF word with the same text, a baseline in the box, and the nearest box
             List<float[]> diffs = byText.getOrDefault(z.contents(), List.of()).stream()
-                    .filter(p -> p.baseline() * sy >= z.row() - BOX_TOLERANCE_PX
-                            && p.baseline() * sy <= z.bottom() + BOX_TOLERANCE_PX)
+                    .filter(p -> p.vertical() ? between(p.baseline() * sx, z.col(), z.right())
+                            : between(p.baseline() * sy, z.row(), z.bottom()))
                     .map(p -> new float[] {z.col() - p.left() * sx, z.right() - p.right() * sx,
                             z.row() - p.top() * sy, z.bottom() - p.bottom() * sy})
                     .toList();
             if (diffs.isEmpty()) {
-                c.add(Rule.WORD_BOXES, "no PDF text " + z.name() + " on the line at row " + z.row());
+                c.add(Rule.WORD_BOXES, "no PDF text " + z.name() + " with a baseline in the box at col " + z.col()
+                        + ", row " + z.row());
                 continue;
             }
             float[] diff = diffs.stream().min(Comparator.comparingDouble(OutputValidator::largest)).orElseThrow();
@@ -541,6 +568,11 @@ final class OutputValidator {
         }
     }
 
+    /** True if the pixel value is in the range from start to end, with the tolerance of rule 3b. */
+    private static boolean between(float value, int start, int end) {
+        return value >= start - BOX_TOLERANCE_PX && value <= end + BOX_TOLERANCE_PX;
+    }
+
     private static double largest(float[] values) {
         double largest = 0;
         for (float v : values) {
@@ -549,17 +581,19 @@ final class OutputValidator {
         return largest;
     }
 
-    // Rule 3c. A stamp on its signature is part of the layout design.
+    /**
+     * Rule 3c. A stamp can overlap other zones: the layouts draw a stamp with the multiply blend mode and an alpha of
+     * 0.6 to 0.8, and the stamp images of the bundle are blue. Thus the text and the signature under a stamp stay
+     * readable, as on a stamped paper document.
+     */
     private static void checkOverlaps(Checker c) {
-        List<Zone> zones = c.d().zones.stream().filter(z -> z.width() > 0 && z.height() > 0).toList();
+        List<Zone> zones = c.d().zones.stream()
+                .filter(z -> z.width() > 0 && z.height() > 0 && !(z.contents().equals("stamp") && !z.isWord()))
+                .toList();
         for (int i = 0; i < zones.size(); i++) {
             Zone a = zones.get(i);
             for (int j = i + 1; j < zones.size(); j++) {
                 Zone b = zones.get(j);
-                String pair = a.contents() + "+" + b.contents();
-                if (pair.equals("signature+stamp") || pair.equals("stamp+signature")) {
-                    continue;
-                }
                 int x = Math.min(a.right(), b.right()) - Math.max(a.col(), b.col());
                 int y = Math.min(a.bottom(), b.bottom()) - Math.max(a.row(), b.row());
                 double limit = OVERLAP_PART * Math.min(a.height(), b.height());

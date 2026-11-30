@@ -2,6 +2,7 @@ package com.ssdgen.generator.documents.data.generator;
 
 import com.ssdgen.generator.documents.data.helper.HelperCommon;
 import com.google.gson.reflect.TypeToken;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
 
 import java.time.ZonedDateTime;
 import java.util.Map;
@@ -76,7 +77,7 @@ public class GenerationContext {
     // The top left corner of the page area that the image shows, in PDF points. The XML zones are in pixels from this
     // corner. The invoice and payslip images show the A4 page. A receipt image shows a crop of the page (RCPT-2).
     private float imageLeft = 0;
-    private float imageTop = 842;
+    private float imageTop = PDRectangle.A4.getHeight();
     private String country;
     private String language;
     private String locale;

@@ -2,6 +2,7 @@ package com.ssdgen.generator.documents.layout.receipt;
 
 import com.ssdgen.generator.documents.common.StandardFonts;
 import com.ssdgen.generator.documents.common.VerifCharEncoding;
+import com.ssdgen.generator.documents.data.model.IDNumbers;
 import com.ssdgen.generator.documents.data.model.ProductReceiptContainer;
 import com.ssdgen.generator.documents.data.model.ReceiptAnnotModel;
 import com.ssdgen.generator.documents.data.model.ReceiptModel;
@@ -550,25 +551,29 @@ public class GenericReceiptLayout implements ReceiptLayout {
             TableRowBox companyInfoPart = new TableRowBox(configRow1v1, 0, 0);
             VerticalContainer companyInfoV = new VerticalContainer(0, 0, 0);
             HorizontalContainer companyInfoH= new HorizontalContainer(0,0);
-            companyInfoH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, model.getCompany().getIdNumbers().getSiretLabel(),Color.BLACK, null, HAlign.CENTER ));
-            companyInfoH.addElement(new BorderBox(Color.WHITE,Color.WHITE, 0,0, 0, 5, 0));
-            companyInfoH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, model.getCompany().getIdNumbers().getSiretValue(),Color.BLACK, null, HAlign.CENTER, EntityTag.SSIRET));
-            companyInfoH.addElement(new BorderBox(Color.WHITE,Color.WHITE, 0,0, 0, 5, 0));
-            companyInfoH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, model.getCompany().getIdNumbers().getVatLabel(),Color.BLACK, null, HAlign.CENTER ));
-            companyInfoH.addElement(new BorderBox(Color.WHITE,Color.WHITE, 0,0, 0, 5, 0));
-            companyInfoH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, model.getCompany().getIdNumbers().getVatValue(),Color.BLACK, null, HAlign.CENTER, EntityTag.SVAT ));
-            annot.getVendor().setVendorTrn(VerifCharEncoding.shownText(model.getCompany().getIdNumbers().getVatValue(), fonts[0]));
-            companyInfoH.addElement(new BorderBox(Color.WHITE,Color.WHITE, 0,0, 0, 5, 0));
-            companyInfoH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, model.getCompany().getIdNumbers().getToaLabel(),Color.BLACK, null, HAlign.CENTER ));
-            companyInfoH.addElement(new BorderBox(Color.WHITE,Color.WHITE, 0,0, 0, 5, 0));
-            companyInfoH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, model.getCompany().getIdNumbers().getToaValue(),Color.BLACK, null, HAlign.CENTER, EntityTag.STOA ));
-            if(modeEval) {
-                pos_element++;
-                new SimpleTextBoxForEvaluation("siret", pos_element).build(writerEval);
-                pos_element++;
-                new SimpleTextBoxForEvaluation("vat", pos_element).build(writerEval);
-                pos_element++;
-                new SimpleTextBoxForEvaluation("toa", pos_element).build(writerEval);
+            // The row shows only the IDs with a value. A company that is not French has no Siret and no NAF (RCPT-5).
+            record Id(String evalName, String label, String value, EntityTag tag) {
+            }
+            IDNumbers ids = model.getCompany().getIdNumbers();
+            for (Id id : List.of(new Id("siret", ids.getSiretLabel(), ids.getSiretValue(), EntityTag.SSIRET),
+                    new Id("vat", ids.getVatLabel(), ids.getVatValue(), EntityTag.SVAT),
+                    new Id("toa", ids.getToaLabel(), ids.getToaValue(), EntityTag.STOA))) {
+                if (id.value().isEmpty()) {
+                    continue;
+                }
+                if (companyInfoH.getBBox().getWidth() > 0) {
+                    companyInfoH.addElement(new BorderBox(Color.WHITE,Color.WHITE, 0,0, 0, 5, 0));
+                }
+                companyInfoH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, id.label(),Color.BLACK, null, HAlign.CENTER ));
+                companyInfoH.addElement(new BorderBox(Color.WHITE,Color.WHITE, 0,0, 0, 5, 0));
+                companyInfoH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, id.value(),Color.BLACK, null, HAlign.CENTER, id.tag()));
+                if (id.tag() == EntityTag.SVAT) {
+                    annot.getVendor().setVendorTrn(VerifCharEncoding.shownText(id.value(), fonts[0]));
+                }
+                if(modeEval) {
+                    pos_element++;
+                    new SimpleTextBoxForEvaluation(id.evalName(), pos_element).build(writerEval);
+                }
             }
             companyInfoV.addElement(companyInfoH);
             companyInfoV.alignElements(HAlign.CENTER,300);

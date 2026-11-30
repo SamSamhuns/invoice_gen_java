@@ -15,6 +15,7 @@ import com.ssdgen.generator.documents.data.model.Address;
 import com.ssdgen.generator.documents.data.model.ProductContainer;
 import com.ssdgen.generator.documents.data.model.InvoiceAnnotModel;
 
+import com.ssdgen.generator.documents.element.ElementBox;
 import com.ssdgen.generator.documents.element.EntityTag;
 import com.ssdgen.generator.documents.element.HAlign;
 import com.ssdgen.generator.documents.element.head.BillingInfoBox;
@@ -65,8 +66,8 @@ public class BDmobilierLayout implements InvoiceLayout {
         writer.writeStartElement("DL_PAGE");
         writer.writeAttribute("gedi_type", "DL_PAGE");
         writer.writeAttribute("pageID", "1");
-        writer.writeAttribute("width", "2480");
-        writer.writeAttribute("height", "3508");
+        writer.writeAttribute("width", "" + ElementBox.pixels(page.getMediaBox().getWidth()));
+        writer.writeAttribute("height", "" + ElementBox.pixels(page.getMediaBox().getHeight()));
 
         // init invoice annotation objects
         annot.setVendor(new InvoiceAnnotModel.Vendor());
@@ -136,9 +137,9 @@ public class BDmobilierLayout implements InvoiceLayout {
             annot.setTitle(docTitle);
         }
         // Top right company header info
-        // top right document title
+        // top right document title, if the page has no title at the top center (VAL-5)
         VerticalContainer headerCont = new VerticalContainer(0, pageHeight-topPageMargin, 250);  // PosX is reset later for alignment
-        if (proba.get("doc_title_top_right") && !proba.get("doc_title_top_right")) {
+        if (proba.get("doc_title_top_right") && !proba.get("doc_title_top_center")) {
             headerCont.addElement(new SimpleTextBox(fontB,13,0,0,docTitle,EntityTag.TITLE));
             headerCont.addElement(new BorderBox(Color.WHITE, Color.WHITE, 0, 0, 0, 0, 5));
             annot.setTitle(docTitle);
@@ -179,8 +180,10 @@ public class BDmobilierLayout implements InvoiceLayout {
         if (proba.get("switch_bill_ship_addresses")) {
             float tmp = leftAddrX; leftAddrX=rightAddrX; rightAddrX=tmp;
         }
-        float billX = leftAddrX; float billY = pageHeight-110;
-        float shipX = rightAddrX; float shipY = pageHeight-110;
+        // the addresses start below the header at the top right (VAL-7)
+        float billX = leftAddrX;
+        float billY = Math.min(pageHeight-110, headerCont.getBBox().getPosY() - headerCont.getBBox().getHeight() - 5);
+        float shipX = rightAddrX; float shipY = billY;
 
         // Billing Address
         BillingInfoBox billingInfoBox = new BillingInfoBox(fontN,fontNB,fontI,9,9,250,lineStrokeColor,model,annot,proba);
@@ -232,8 +235,11 @@ public class BDmobilierLayout implements InvoiceLayout {
         }
         infoOrder.build(stream,writer);
 
-        // table top horizontal line, will be built after verticalTableItems
-        float ttx1 = 85; float tty1 = billingInfoBox.getBBox().getPosY() - billingInfoBox.getBBox().getHeight() - 15;
+        // table top horizontal line, will be built after verticalTableItems. The table starts below the taller address
+        // box (VAL-7).
+        float ttx1 = 85;
+        float tty1 = Math.min(billingInfoBox.getBBox().getPosY() - billingInfoBox.getBBox().getHeight(),
+                shippingInfoBox.getBBox().getPosY() - shippingInfoBox.getBBox().getHeight()) - 15;
         float ttx2 = pageWidth-rightPageMargin; float tty2 = tty1;
         HorizontalLineBox tableTopInfoLine = new HorizontalLineBox(ttx1, tty1, ttx2, tty2, lineStrokeColor);
 

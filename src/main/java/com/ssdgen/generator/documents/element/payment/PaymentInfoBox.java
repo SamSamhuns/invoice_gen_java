@@ -35,6 +35,10 @@ public class PaymentInfoBox extends ElementBox {
     private final Map<String, Boolean> proba;
 
     private VerticalContainer vContainer;
+    // The JSON values of the box. The box writes them to the annotation when it is drawn. Thus a layout can make a box,
+    // measure it and not draw it (VAL-7).
+    private final InvoiceAnnotModel.Paymentto paymentto = new InvoiceAnnotModel.Paymentto();
+    private String vendorTrn;
 
     public PaymentInfoBox(PDFont fontN, PDFont fontB, PDFont fontI,
             float fontSizeSmall, float fontSizeBig,
@@ -58,7 +62,6 @@ public class PaymentInfoBox extends ElementBox {
         PDFont fontNB = model.getRandom().nextBoolean() ? fontN : fontB;
         Company company = model.getCompany();
         PaymentInfo payment = model.getPaymentInfo();
-        annot.setPaymentto(new InvoiceAnnotModel.Paymentto());
 
         SimpleTextBox paymentHeader = new SimpleTextBox(fontB, fontSizeBig, 0, 0, payment.getAddressHeader());
         SimpleTextBox bankNameLabel = new SimpleTextBox(fontNB, fontSizeSmall, 0, 0, payment.getLabelBankName() + ": ");
@@ -109,55 +112,55 @@ public class PaymentInfoBox extends ElementBox {
             bankNameCont.addElement(bankNameLabel);
             bankNameCont.addElement(bankNameValue);
             vContainer.addElement(bankNameCont);
-            annot.getPaymentto().setBankName(VerifCharEncoding.shownText(payment.getValueBankName(), fontN));
+            paymentto.setBankName(VerifCharEncoding.shownText(payment.getValueBankName(), fontN));
 
             TableRowBox accountNameCont = new TableRowBox(configRow, 0, 0);
             accountNameCont.addElement(accountNameLabel);
             accountNameCont.addElement(accountNameValue);
             vContainer.addElement(accountNameCont);
-            annot.getPaymentto().setAccountName(VerifCharEncoding.shownText(payment.getValueAccountName(), fontN));
+            paymentto.setAccountName(VerifCharEncoding.shownText(payment.getValueAccountName(), fontN));
 
             if (proba.get("payment_account_number")) {
                 TableRowBox accountNumberCont = new TableRowBox(configRow, 0, 0);
                 accountNumberCont.addElement(accountNumberLabel);
                 accountNumberCont.addElement(accountNumberValue);
                 vContainer.addElement(accountNumberCont);
-                annot.getPaymentto().setAccountNumber(payment.getValueAccountNumber());
+                paymentto.setAccountNumber(payment.getValueAccountNumber());
             }
             if (proba.get("payment_branch_name")) {
                 TableRowBox branchNameCont = new TableRowBox(configRow, 0, 0);
                 branchNameCont.addElement(branchNameLabel);
                 branchNameCont.addElement(branchNameValue);
                 vContainer.addElement(branchNameCont);
-                annot.getPaymentto().setBranchAddress(VerifCharEncoding.shownText(payment.getValueBranchName(), fontN));
+                paymentto.setBranchAddress(VerifCharEncoding.shownText(payment.getValueBranchName(), fontN));
             }
 
             TableRowBox ibanNumberCont = new TableRowBox(configRow, 0, 0);
             ibanNumberCont.addElement(ibanNumberLabel);
             ibanNumberCont.addElement(ibanNumberValue);
             vContainer.addElement(ibanNumberCont);
-            annot.getPaymentto().setIbanNumber(payment.getValueIBANNumber());
+            paymentto.setIbanNumber(payment.getValueIBANNumber());
 
             if (proba.get("payment_routing_number")) {
                 TableRowBox routingNumberCont = new TableRowBox(configRow, 0, 0);
                 routingNumberCont.addElement(routingNumberLabel);
                 routingNumberCont.addElement(routingNumberValue);
                 vContainer.addElement(routingNumberCont);
-                annot.getPaymentto().setRoutingNumber(payment.getValueRoutingNumber());
+                paymentto.setRoutingNumber(payment.getValueRoutingNumber());
             }
             if (proba.get("payment_swift_number")) {
                 TableRowBox swiftCodeCont = new TableRowBox(configRow, 0, 0);
                 swiftCodeCont.addElement(swiftCodeLabel);
                 swiftCodeCont.addElement(swiftCodeValue);
                 vContainer.addElement(swiftCodeCont);
-                annot.getPaymentto().setSwiftCode(payment.getValueSwiftCode());
+                paymentto.setSwiftCode(payment.getValueSwiftCode());
             }
             if (proba.get("payment_vendor_tax_number") && !proba.get("vendor_tax_number_top")) {
                 TableRowBox vatNumberCont = new TableRowBox(configRow, 0, 0);
                 vatNumberCont.addElement(vatNumberLabel);
                 vatNumberCont.addElement(vatNumberValue);
                 vContainer.addElement(vatNumberCont);
-                annot.getVendor().setVendorTrn(company.getIdNumbers().getVatValue());
+                vendorTrn = company.getIdNumbers().getVatValue();
             }
             if (proba.get("addresses_bordered")) {
                 vContainer.setBorderColor(lineStrokeColor);
@@ -171,55 +174,55 @@ public class PaymentInfoBox extends ElementBox {
             bankNameCont.addElement(bankNameLabel);
             bankNameCont.addElement(bankNameValue);
             vContainer.addElement(bankNameCont);
-            annot.getPaymentto().setBankName(VerifCharEncoding.shownText(payment.getValueBankName(), fontN));
+            paymentto.setBankName(VerifCharEncoding.shownText(payment.getValueBankName(), fontN));
 
             HorizontalContainer accountNameCont = new HorizontalContainer(0, 0);
             accountNameCont.addElement(accountNameLabel);
             accountNameCont.addElement(accountNameValue);
             vContainer.addElement(accountNameCont);
-            annot.getPaymentto().setAccountName(VerifCharEncoding.shownText(payment.getValueAccountName(), fontN));
+            paymentto.setAccountName(VerifCharEncoding.shownText(payment.getValueAccountName(), fontN));
 
             if (proba.get("payment_account_number")) {
                 HorizontalContainer accountNumberCont = new HorizontalContainer(0, 0);
                 accountNumberCont.addElement(accountNumberLabel);
                 accountNumberCont.addElement(accountNumberValue);
                 vContainer.addElement(accountNumberCont);
-                annot.getPaymentto().setAccountNumber(payment.getValueAccountNumber());
+                paymentto.setAccountNumber(payment.getValueAccountNumber());
             }
             if (proba.get("payment_branch_name")) {
                 HorizontalContainer branchNameCont = new HorizontalContainer(0, 0);
                 branchNameCont.addElement(branchNameLabel);
                 branchNameCont.addElement(branchNameValue);
                 vContainer.addElement(branchNameCont);
-                annot.getPaymentto().setBranchAddress(VerifCharEncoding.shownText(payment.getValueBranchName(), fontN));
+                paymentto.setBranchAddress(VerifCharEncoding.shownText(payment.getValueBranchName(), fontN));
             }
 
             HorizontalContainer ibanNumberCont = new HorizontalContainer(0, 0);
             ibanNumberCont.addElement(ibanNumberLabel);
             ibanNumberCont.addElement(ibanNumberValue);
             vContainer.addElement(ibanNumberCont);
-            annot.getPaymentto().setIbanNumber(payment.getValueIBANNumber());
+            paymentto.setIbanNumber(payment.getValueIBANNumber());
 
             if (proba.get("payment_routing_number")) {
                 HorizontalContainer routingNumberCont = new HorizontalContainer(0, 0);
                 routingNumberCont.addElement(routingNumberLabel);
                 routingNumberCont.addElement(routingNumberValue);
                 vContainer.addElement(routingNumberCont);
-                annot.getPaymentto().setRoutingNumber(payment.getValueRoutingNumber());
+                paymentto.setRoutingNumber(payment.getValueRoutingNumber());
             }
             if (proba.get("payment_swift_number")) {
                 HorizontalContainer swiftCodeCont = new HorizontalContainer(0, 0);
                 swiftCodeCont.addElement(swiftCodeLabel);
                 swiftCodeCont.addElement(swiftCodeValue);
                 vContainer.addElement(swiftCodeCont);
-                annot.getPaymentto().setSwiftCode(payment.getValueSwiftCode());
+                paymentto.setSwiftCode(payment.getValueSwiftCode());
             }
             if (proba.get("payment_vendor_tax_number") && !proba.get("vendor_tax_number_top")) {
                 HorizontalContainer vatNumberCont = new HorizontalContainer(0, 0);
                 vatNumberCont.addElement(vatNumberLabel);
                 vatNumberCont.addElement(vatNumberValue);
                 vContainer.addElement(vatNumberCont);
-                annot.getVendor().setVendorTrn(company.getIdNumbers().getVatValue());
+                vendorTrn = company.getIdNumbers().getVatValue();
             }
             if (proba.get("addresses_bordered")) {
                 vContainer.setBorderColor(lineStrokeColor);
@@ -258,6 +261,10 @@ public class PaymentInfoBox extends ElementBox {
 
     @Override
     public void build(PDPageContentStream stream, XMLStreamWriter writer) throws Exception {
+        annot.setPaymentto(paymentto);
+        if (vendorTrn != null) {
+            annot.getVendor().setVendorTrn(vendorTrn);
+        }
         vContainer.build(stream, writer);
     }
 }

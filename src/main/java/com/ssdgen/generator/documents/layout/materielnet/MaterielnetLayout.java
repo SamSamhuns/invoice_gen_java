@@ -14,6 +14,7 @@ import com.ssdgen.generator.documents.data.model.Company;
 import com.ssdgen.generator.documents.data.model.IDNumbers;
 import com.ssdgen.generator.documents.data.model.ProductContainer;
 
+import com.ssdgen.generator.documents.element.ElementBox;
 import com.ssdgen.generator.documents.element.product.ProductTableBox;
 import com.ssdgen.generator.documents.element.payment.PaymentInfoBox;
 import com.ssdgen.generator.documents.element.head.VendorInfoBox;
@@ -64,8 +65,8 @@ public class MaterielnetLayout implements InvoiceLayout {
         writer.writeStartElement("DL_PAGE");
         writer.writeAttribute("gedi_type", "DL_PAGE");
         writer.writeAttribute("pageID", "1");
-        writer.writeAttribute("width", "2480");
-        writer.writeAttribute("height", "3508");
+        writer.writeAttribute("width", "" + ElementBox.pixels(page.getMediaBox().getWidth()));
+        writer.writeAttribute("height", "" + ElementBox.pixels(page.getMediaBox().getHeight()));
 
         // init invoice annotation objects
         annot.setVendor(new InvoiceAnnotModel.Vendor());
@@ -155,13 +156,17 @@ public class MaterielnetLayout implements InvoiceLayout {
 
         float addresses_top = Math.min(logoImgBox.getBBox().getPosY()-logoImgBox.getBBox().getHeight()-10, invNumCont.getBBox().getPosY()-invNumCont.getBBox().getHeight()-10);
 
+        // The vendor, billing and shipping boxes are side by side, 30 pt apart. Each one is at most a third of the width,
+        // thus the shipping box ends in the page (VAL-10).
+        float columnWidth = (pageWidth - leftPageMargin - rightPageMargin - 2 * 30) / 3;
+
         // Vendor/Company Address
-        VendorInfoBox vendorInfoBox = new VendorInfoBox(fontN,fontB,fontI,8,10,300,lineStrokeColor,model,annot,proba);
+        VendorInfoBox vendorInfoBox = new VendorInfoBox(fontN,fontB,fontI,8,10,columnWidth,lineStrokeColor,model,annot,proba);
         vendorInfoBox.translate(leftPageMargin, addresses_top);
         vendorInfoBox.build(stream,writer);
 
         // top left invoice Purchase Order Number info
-        VerticalContainer orderNumCont = new VerticalContainer(leftPageMargin, vendorInfoBox.getBBox().getPosY()-vendorInfoBox.getBBox().getHeight()-10, 250);
+        VerticalContainer orderNumCont = new VerticalContainer(leftPageMargin, vendorInfoBox.getBBox().getPosY()-vendorInfoBox.getBBox().getHeight()-10, columnWidth);
 
         HorizontalContainer orderHCont = new HorizontalContainer(0,0);
         orderHCont.addElement(new SimpleTextBox(fontN,9,0,0,model.getReference().getLabelOrder()+" "));
@@ -173,17 +178,17 @@ public class MaterielnetLayout implements InvoiceLayout {
 
         orderNumCont.build(stream,writer);
 
-        // Billing Address
-        float billX = vendorInfoBox.getBBox().getPosX()+vendorInfoBox.getBBox().getWidth()+30;
+        // Billing Address, right of the vendor box and of the order number below it (VAL-7)
+        float billX = leftPageMargin + Math.max(vendorInfoBox.getBBox().getWidth(), orderNumCont.getBBox().getWidth()) + 30;
         float billY = addresses_top;
-        BillingInfoBox billingInfoBox = new BillingInfoBox(fontN,fontNB,fontI,9,9,250,lineStrokeColor,model,annot,proba);
+        BillingInfoBox billingInfoBox = new BillingInfoBox(fontN,fontNB,fontI,9,9,columnWidth,lineStrokeColor,model,annot,proba);
         billingInfoBox.translate(billX, billY);
         billingInfoBox.build(stream,writer);
 
         // Shipping Address
         float shipX = billX+billingInfoBox.getBBox().getWidth()+30;
         float shipY = addresses_top;
-        ShippingInfoBox shippingInfoBox = new ShippingInfoBox(fontN,fontNB,fontI,9,9,250,lineStrokeColor,model,annot,proba);
+        ShippingInfoBox shippingInfoBox = new ShippingInfoBox(fontN,fontNB,fontI,9,9,columnWidth,lineStrokeColor,model,annot,proba);
         shippingInfoBox.translate(shipX, shipY);
         shippingInfoBox.build(stream,writer);
 
@@ -242,16 +247,18 @@ public class MaterielnetLayout implements InvoiceLayout {
         annot.getInvoice().setInvoiceDueDate(model.getDate().getValuePaymentDue());
         paymentValues.build(stream,writer);
 
-        // Payment Info and Address
+        // Payment Info and Address, if it ends above the payment terms and the totals (VAL-7)
         if (proba.get("payment_address")) {
-            float pAW = 350;
             float pAX = proba.get("signature_bottom_left") ? shipX: leftPageMargin;
+            float pAW = Math.min(350, pageWidth - rightPageMargin - pAX); // the box ends in the page (VAL-10)
             float pAY = productTableBox.getBBox().getPosY() - productTableBox.getBBox().getHeight() - 10;
 
             proba.put("vendor_tax_number_top", false);
             PaymentInfoBox paymentBox = new PaymentInfoBox(fontN,fontB,fontI,9,10,pAW,lineStrokeColor,model,annot,proba);
-            paymentBox.translate(pAX, pAY);
-            paymentBox.build(stream,writer);
+            if (pAY - paymentBox.getBBox().getHeight() >= footerPosY + 23) {
+                paymentBox.translate(pAX, pAY);
+                paymentBox.build(stream,writer);
+            }
         }
 
         // Add Signature at bottom
@@ -303,7 +310,8 @@ public class MaterielnetLayout implements InvoiceLayout {
                 yPosStamp = 125 + rnd.nextInt(5);
             }
             StampBox stampBox = new StampBox(resDim,resDim,alpha,model,document,company,proba);
-            stampBox.translate(xPosStamp,yPosStamp);
+            // yPosStamp is the bottom of the stamp, and the box keeps its top
+            stampBox.translate(xPosStamp, yPosStamp + stampBox.getBBox().getHeight());
             stampBox.build(stream,writer);
         }
         // if no signature anåd no stamp, then add a footer note

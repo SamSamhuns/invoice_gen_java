@@ -12,6 +12,7 @@ import com.ssdgen.generator.documents.data.model.Client;
 import com.ssdgen.generator.documents.data.model.Company;
 import com.ssdgen.generator.documents.data.model.ProductContainer;
 
+import com.ssdgen.generator.documents.element.ElementBox;
 import com.ssdgen.generator.documents.element.EntityTag;
 import com.ssdgen.generator.documents.element.HAlign;
 import com.ssdgen.generator.documents.element.head.VendorInfoBox;
@@ -63,8 +64,8 @@ public class MACOMPLayout implements InvoiceLayout {
         writer.writeStartElement("DL_PAGE");
         writer.writeAttribute("gedi_type", "DL_PAGE");
         writer.writeAttribute("pageID", "1");
-        writer.writeAttribute("width", "2480");
-        writer.writeAttribute("height", "3508");
+        writer.writeAttribute("width", "" + ElementBox.pixels(page.getMediaBox().getWidth()));
+        writer.writeAttribute("height", "" + ElementBox.pixels(page.getMediaBox().getHeight()));
 
         // init invoice annotation objects
         annot.setVendor(new InvoiceAnnotModel.Vendor());
@@ -130,11 +131,13 @@ public class MACOMPLayout implements InvoiceLayout {
         PDPageContentStream stream = new PDPageContentStream(document, page);
 
         String docTitle = (rnd.nextBoolean() ? "Tax Invoice": "Invoice");
+        float vendorWidth = 260; // the vendor box ends left of the title (VAL-7)
         if (proba.get("doc_title_top")) {
             SimpleTextBox docTitleBox = new SimpleTextBox(fontB, 15,0,0, docTitle,EntityTag.TITLE);
             docTitleBox.translate(pageMiddleX-docTitleBox.getBBox().getWidth()/2, pageHeight-topPageMargin);
             docTitleBox.build(stream,writer);
             annot.setTitle(docTitle);
+            vendorWidth = Math.min(vendorWidth, docTitleBox.getBBox().getPosX() - 10 - leftPageMargin);
         }
 
         // Logo top
@@ -160,40 +163,46 @@ public class MACOMPLayout implements InvoiceLayout {
         annot.getInvoice().setInvoiceId(ref.getValueInvoice());
 
         // Vendor/company address
-        VendorInfoBox vendorInfoBox = new VendorInfoBox(fontN,fontB,fontI,9,10,260,lineStrokeColor,model,annot,proba);
+        VendorInfoBox vendorInfoBox = new VendorInfoBox(fontN,fontB,fontI,9,10,vendorWidth,lineStrokeColor,model,annot,proba);
         vendorInfoBox.translate(leftPageMargin, pageHeight-topPageMargin);
         vendorInfoBox.build(stream,writer);
 
-        // check if billing and shipping addresses should be switched
-        float topY = 700, botY = 600;
-        if (proba.get("switch_bill_ship_addresses")) {
-            float tmp = topY; topY=botY; botY=tmp;
-        }
-        float billX = leftPageMargin; float billY = topY;
-        float shipX = leftPageMargin; float shipY = botY;
-
         // Billing Address
         BillingInfoBox billingInfoBox = new BillingInfoBox(fontN,fontNB,fontI,8,9,260,lineStrokeColor,model,annot,proba);
-        billingInfoBox.translate(billX, billY);
-        billingInfoBox.build(stream,writer);
 
         // Shipping Address
         ShippingInfoBox shippingInfoBox = new ShippingInfoBox(fontN,fontNB,fontI,8,9,260,lineStrokeColor,model,annot,proba);
-        shippingInfoBox.translate(shipX, shipY);
+
+        // check if billing and shipping addresses should be switched. The upper address box starts at y = 700, the
+        // lower one at y = 600 or below the upper one (VAL-7).
+        float topY = 700, botY = 600;
+        ElementBox upperAddress = billingInfoBox, lowerAddress = shippingInfoBox;
+        if (proba.get("switch_bill_ship_addresses")) {
+            upperAddress = shippingInfoBox;
+            lowerAddress = billingInfoBox;
+        }
+        upperAddress.translate(leftPageMargin, topY);
+        lowerAddress.translate(leftPageMargin, Math.min(botY, topY - upperAddress.getBBox().getHeight() - 5));
+        billingInfoBox.build(stream,writer);
         shippingInfoBox.build(stream,writer);
+        float addressBottom = lowerAddress.getBBox().getPosY() - lowerAddress.getBBox().getHeight();
 
         // Payment Info and Address
+        float infoTop = botY;
         if (proba.get("payment_address")) {
-            float pAW = 300, pAX = pageMiddleX, pAY = Math.max(billY, shipY);
+            float pAX = pageMiddleX, pAY = topY;
+            float pAW = Math.min(300, pageWidth - rightPageMargin - pAX); // the box ends in the page (VAL-10)
             proba.put("vendor_tax_number_top", proba.get("vendor_address_tax_number"));
 
             PaymentInfoBox paymentBox = new PaymentInfoBox(fontN,fontB,fontI,8,9,pAW,lineStrokeColor,model,annot,proba);
             paymentBox.translate(pAX, pAY);
             paymentBox.build(stream,writer);
+            // the invoice info starts below the payment box (VAL-7)
+            infoTop = Math.min(infoTop, pAY - paymentBox.getBBox().getHeight() - 5);
         }
 
         // table top invoice info
-        VerticalContainer invoiceInfoCont = new VerticalContainer(pageMiddleX, Math.min(billY, shipY), 400);
+        VerticalContainer invoiceInfoCont = new VerticalContainer(pageMiddleX, infoTop, 400);
 
         float[] configRowInfo = {150f, 200f};
         if (proba.get("invoice_date_top")) {
@@ -243,17 +252,19 @@ public class MACOMPLayout implements InvoiceLayout {
         }
         invoiceInfoCont.build(stream,writer);
 
-        // Product table
+        // Product table, below the invoice info and the address boxes (VAL-7)
         float tableTopPosX = leftPageMargin;
-        float tableTopPosY = invoiceInfoCont.getBBox().getPosY() - invoiceInfoCont.getBBox().getHeight() - 10;
+        float tableTopPosY = Math.min(invoiceInfoCont.getBBox().getPosY() - invoiceInfoCont.getBBox().getHeight(),
+                addressBottom) - 10;
         float tableWidth = pageWidth-rightPageMargin-leftPageMargin;
         ProductTableBox productTableBox = new ProductTableBox(
                 fontN, fontB, fontI, 8, 8, 600, lineStrokeColor, tableTopPosX, tableTopPosY, tableWidth, model, annot, proba);
         productTableBox.build(stream,writer);
+        float tableBottom = productTableBox.getBBox().getPosY() - productTableBox.getBBox().getHeight();
 
         new HorizontalLineBox(leftPageMargin,100,pageWidth-rightPageMargin,100).build(stream,writer);
 
-        // Add Signature at bottom
+        // Add Signature at bottom, below the table (VAL-7)
         if (proba.get("signature_bottom")) {
             String sigName = company.getName().length() < 25 ? company.getName() : "";
             SimpleTextBox sigTextBox = new SimpleTextBox(fontN,8,0,0,List.of(new Part(company.getSignature().getLabel()+" "),
@@ -267,12 +278,6 @@ public class MACOMPLayout implements InvoiceLayout {
                 sigTX = pageWidth - sigTextBox.getBBox().getWidth() - 50;
             }
             sigTextBox.translate(sigTX, sigTY);
-            sigTextBox.build(stream,writer);
-
-            new HorizontalLineBox(
-                    sigTX - 10, sigTY + 5,
-                    sigTX + sigTextBox.getBBox().getWidth() + 5, sigTY + 5,
-                    lineStrokeColor).build(stream,writer);
 
             PDImageXObject sigImg = HelperCommon.loadImage(document, "common/signature/" + company.getSignature().getFullPath());
 
@@ -284,10 +289,18 @@ public class MACOMPLayout implements InvoiceLayout {
             float sigIX = sigTextBox.getBBox().getPosX() + sigTextBox.getBBox().getWidth()/2 - sigW/2;
             float sigIY = sigTY + sigH + 10;
 
-            new ImageBox(sigImg, sigIX, sigIY, sigW, sigH, "signature").build(stream,writer);
+            if (sigIY <= tableBottom - 3) {
+                sigTextBox.build(stream,writer);
+                new HorizontalLineBox(
+                        sigTX - 10, sigTY + 5,
+                        sigTX + sigTextBox.getBBox().getWidth() + 5, sigTY + 5,
+                        lineStrokeColor).build(stream,writer);
+                new ImageBox(sigImg, sigIX, sigIY, sigW, sigH, "signature").build(stream,writer);
+            }
         }
 
-        // Logo Bottom if logo is not at top
+        // Logo Bottom if logo is not at top. The footer company info is left of the logo (VAL-7).
+        float footerWidth = pageWidth-leftPageMargin-rightPageMargin;
         if (!proba.get("logo_top")) {
             maxLogoWidth = 120;
             maxLogoHeight = 80;
@@ -297,6 +310,7 @@ public class MACOMPLayout implements InvoiceLayout {
             posLogoX = pageWidth-logoWidth-rightPageMargin;
             posLogoY = bottomPageMargin+logoHeight;
             new ImageBox(logoImg, posLogoX, posLogoY, logoWidth, logoHeight, "logo").build(stream,writer);
+            footerWidth = posLogoX - 5 - leftPageMargin;
         }
 
         // Add company stamp watermark
@@ -318,8 +332,8 @@ public class MACOMPLayout implements InvoiceLayout {
             stampBox.translate(xPosStamp, yPosStamp + stampBox.getBBox().getHeight());
             stampBox.build(stream,writer);
         }
-        // if no signature anåd no stamp, then add a footer note
-        else if (!proba.get("signature_bottom")) {
+        // if no signature and no stamp, then add a footer note below the table
+        else if (!proba.get("signature_bottom") && 120 <= tableBottom - 3) {
             String noStampMsg = "*This document is computer generated and does not require a signature or \nthe Company's stamp in order to be considered valid";
             SimpleTextBox noStampMsgBox = new SimpleTextBox(fontN,7,0,0, noStampMsg);
             noStampMsgBox.translate(pageMiddleX-noStampMsgBox.getBBox().getWidth()/2, 120);
@@ -339,11 +353,11 @@ public class MACOMPLayout implements InvoiceLayout {
         // footer company name, info, address & contact information at bottom center
         if (proba.get("vendor_info_footer")) {
             FootCompanyBox footCompanyBox = new FootCompanyBox(
-                        fontN,fontB,fontI,7,8, themeColor, pageWidth-leftPageMargin-rightPageMargin,
+                        fontN,fontB,fontI,7,8, themeColor, footerWidth,
                         model,annot,proba);
             float fW = footCompanyBox.getBBox().getWidth();
             footCompanyBox.alignElements(HAlign.CENTER, fW);
-            footCompanyBox.translate(pageMiddleX-fW/2,55);
+            footCompanyBox.translate(leftPageMargin + (footerWidth-fW)/2,55);
             footCompanyBox.build(stream,writer);
         }
 

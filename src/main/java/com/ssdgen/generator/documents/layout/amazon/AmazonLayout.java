@@ -12,6 +12,7 @@ import com.ssdgen.generator.documents.data.model.Client;
 import com.ssdgen.generator.documents.data.model.Company;
 import com.ssdgen.generator.documents.data.model.ProductContainer;
 
+import com.ssdgen.generator.documents.element.ElementBox;
 import com.ssdgen.generator.documents.element.product.ProductTableBox;
 import com.ssdgen.generator.documents.element.payment.PaymentInfoBox;
 import com.ssdgen.generator.documents.element.head.VendorInfoBox;
@@ -62,8 +63,8 @@ public class AmazonLayout implements InvoiceLayout {
         writer.writeStartElement("DL_PAGE");
         writer.writeAttribute("gedi_type", "DL_PAGE");
         writer.writeAttribute("pageID", "1");
-        writer.writeAttribute("width", "2480");
-        writer.writeAttribute("height", "3508");
+        writer.writeAttribute("width", "" + ElementBox.pixels(page.getMediaBox().getWidth()));
+        writer.writeAttribute("height", "" + ElementBox.pixels(page.getMediaBox().getHeight()));
 
         // init invoice annotation objects
         annot.setVendor(new InvoiceAnnotModel.Vendor());
@@ -127,9 +128,9 @@ public class AmazonLayout implements InvoiceLayout {
         PDPageContentStream stream = new PDPageContentStream(document, page);
         new BorderBox(HelperCommon.getRandomColor(6, rnd), white, 4, 0, 0, pageWidth, pageHeight).build(stream,writer);
 
-        // Barcode top
+        // Barcode top, at the right margin: the vendor box on the left can be 300 pt wide (VAL-7)
         if (proba.get("barcode_top")) {
-            new ImageBox(barcodeImg, pageWidth / 2 + 10, pageHeight-topPageMargin, barcodeImg.getWidth(), (float)(barcodeImg.getHeight() / 1.5), "barcode:"+barcodeNum).build(stream,writer);
+            new ImageBox(barcodeImg, pageWidth - rightPageMargin - barcodeImg.getWidth(), pageHeight-topPageMargin, barcodeImg.getWidth(), (float)(barcodeImg.getHeight() / 1.5), "barcode:"+barcodeNum).build(stream,writer);
         }
         // Or Logo top
         else if (proba.get("logo_top")) {
@@ -172,12 +173,14 @@ public class AmazonLayout implements InvoiceLayout {
         vendorInfoBox.translate(leftPageMargin, 760);
         vendorInfoBox.build(stream,writer);
 
-        float leftTopInfoY = 670; // Progressively inc by 10 pts after each left-side box
+        // The info lines of each side go up from y = 670, one line height apart (VAL-7)
+        float leftTopInfoY = 670;
         // if no "vendor_address_phone_fax" then Purchase Order Number, Left side
         if (proba.get("purchase_order_number_top") && !proba.get("vendor_address_phone") && !proba.get("vendor_address_fax")) {
-            new SimpleTextBox(fontN, 9, leftPageMargin, leftTopInfoY, List.of(new Part(model.getReference().getLabelOrder()+": "),
-                    new Part(model.getReference().getValueOrder(), EntityTag.ONUM))).build(stream,writer);
-            leftTopInfoY += 10;
+            SimpleTextBox orderBox = new SimpleTextBox(fontN, 9, leftPageMargin, leftTopInfoY, List.of(new Part(model.getReference().getLabelOrder()+": "),
+                    new Part(model.getReference().getValueOrder(), EntityTag.ONUM)));
+            orderBox.build(stream,writer);
+            leftTopInfoY += orderBox.getBBox().getHeight();
             annot.getInvoice().setInvoiceOrderId(model.getReference().getValueOrder());
         }
         // TAX number, Left side
@@ -187,26 +190,29 @@ public class AmazonLayout implements InvoiceLayout {
             annot.getVendor().setVendorTrn(company.getIdNumbers().getVatValue());
         }
 
-        float rightTopInfoY = 670; // Progressively inc by 10 pts after each right-side box, building from bottom
+        float rightTopInfoY = 670;
         // Currency Used, Right side
         if (proba.get("currency_top")) {
-            new SimpleTextBox(fontN, 9, pageWidth/2, rightTopInfoY, List.of(new Part(payment.getLabelAccountCurrency()+": "),
-                    new Part(cur, EntityTag.CUR))).build(stream,writer);
-            rightTopInfoY += 10;
+            SimpleTextBox currencyBox = new SimpleTextBox(fontN, 9, pageWidth/2, rightTopInfoY, List.of(new Part(payment.getLabelAccountCurrency()+": "),
+                    new Part(cur, EntityTag.CUR)));
+            currencyBox.build(stream,writer);
+            rightTopInfoY += currencyBox.getBBox().getHeight();
             annot.getTotal().setCurrency(cur);
         }
         // Payment Terms, Right side
         if (proba.get("payment_terms_top")) {
-            new SimpleTextBox(fontN, 9, pageWidth/2, rightTopInfoY, List.of(new Part(payment.getLabelPaymentTerm()+": "),
-                    new Part(payment.getValuePaymentTerm(), EntityTag.PTERM))).build(stream,writer);
-            rightTopInfoY += 10;
+            SimpleTextBox termsBox = new SimpleTextBox(fontN, 9, pageWidth/2, rightTopInfoY, List.of(new Part(payment.getLabelPaymentTerm()+": "),
+                    new Part(payment.getValuePaymentTerm(), EntityTag.PTERM)));
+            termsBox.build(stream,writer);
+            rightTopInfoY += termsBox.getBBox().getHeight();
             annot.getInvoice().setPaymentTerm(payment.getValuePaymentTerm());
         }
         // Payment Due Date if Payment Terms is not mentioned
         else if (proba.get("payment_due_top")) {
-            new SimpleTextBox(fontN, 9, pageWidth/2, rightTopInfoY, List.of(new Part(model.getDate().getLabelPaymentDue()+": "),
-                    new Part(model.getDate().getValuePaymentDue(), EntityTag.DDATE))).build(stream,writer);
-            rightTopInfoY += 10;
+            SimpleTextBox dueBox = new SimpleTextBox(fontN, 9, pageWidth/2, rightTopInfoY, List.of(new Part(model.getDate().getLabelPaymentDue()+": "),
+                    new Part(model.getDate().getValuePaymentDue(), EntityTag.DDATE)));
+            dueBox.build(stream,writer);
+            rightTopInfoY += dueBox.getBBox().getHeight();
             annot.getInvoice().setInvoiceDueDate(model.getDate().getValuePaymentDue());
         }
         // invoice number, Right side
@@ -219,8 +225,9 @@ public class AmazonLayout implements InvoiceLayout {
         new HorizontalLineBox(leftPageMargin, 650, pageWidth-rightPageMargin, 650, lineStrokeColor).build(stream,writer);
 
         // check if billing and shipping addresses should be switched
+        float rightColumnX = pageWidth/2 + rnd.nextInt(5);
         float leftAddrX = leftPageMargin;
-        float rightAddrX = pageWidth/2 + rnd.nextInt(5);
+        float rightAddrX = rightColumnX;
         if (proba.get("switch_bill_ship_addresses")) {
             float tmp = leftAddrX; leftAddrX=rightAddrX; rightAddrX=tmp;
         }
@@ -239,21 +246,27 @@ public class AmazonLayout implements InvoiceLayout {
 
         // Product table
         float tableTopPosX = leftPageMargin;
-        float tableTopPosY = billingInfoBox.getBBox().getPosY() - billingInfoBox.getBBox().getHeight() - 15;
+        // the table starts below the taller address box (VAL-7)
+        float tableTopPosY = Math.min(billingInfoBox.getBBox().getPosY() - billingInfoBox.getBBox().getHeight(),
+                shippingInfoBox.getBBox().getPosY() - shippingInfoBox.getBBox().getHeight()) - 15;
         float tableWidth = pageWidth-rightPageMargin-leftPageMargin;
         ProductTableBox productTableBox = new ProductTableBox(
                 fontN, fontB, fontI, 8, 8, 600, lineStrokeColor, tableTopPosX, tableTopPosY, tableWidth, model, annot, proba);
         productTableBox.build(stream,writer);
 
-        // Payment Info and Address
+        // Payment Info and Address, on the other side from the signature. The footer area is below y = 140: the
+        // signature text, the note, the footer line and text, the bottom logo and the bottom barcode. A payment box
+        // that does not end above it is not drawn (VAL-7).
         if (proba.get("payment_address")) {
-            float pAX = proba.get("signature_bottom_left") ? rightAddrX: leftPageMargin;
+            float pAX = proba.get("signature_bottom_left") ? rightColumnX: leftPageMargin;
             float pAW = Math.min(350, pageWidth - rightPageMargin - pAX); // the box ends in the page (VAL-10)
             float pAY = productTableBox.getBBox().getPosY() - productTableBox.getBBox().getHeight() - 10;
 
             PaymentInfoBox paymentBox = new PaymentInfoBox(fontN,fontB,fontI,9,10,pAW,lineStrokeColor,model,annot,proba);
-            paymentBox.translate(pAX, pAY);
-            paymentBox.build(stream,writer);
+            if (pAY - paymentBox.getBBox().getHeight() >= 140) {
+                paymentBox.translate(pAX, pAY);
+                paymentBox.build(stream,writer);
+            }
         }
 
         // Add Signature at bottom
@@ -291,6 +304,7 @@ public class AmazonLayout implements InvoiceLayout {
         }
 
         float footerHLineY = 110;
+        float footerBottom = footerHLineY; // the bottom of the footer text
         // Add footer line and info if footer_info to be used and number of items less than 5
         if (proba.get("footer_info") && pc.getProducts().size() < 5) {
             new HorizontalLineBox(leftPageMargin, footerHLineY, pageWidth-rightPageMargin, footerHLineY, lineStrokeColor).build(stream,writer);
@@ -310,6 +324,7 @@ public class AmazonLayout implements InvoiceLayout {
                 verticalFooterCont.translate(pageMiddleX - verticalFooterCont.getBBox().getWidth()/2, 0);
             }
             verticalFooterCont.build(stream,writer);
+            footerBottom = verticalFooterCont.getBBox().getPosY() - verticalFooterCont.getBBox().getHeight();
         }
 
         // Logo Bottom if logo is not at top or barcode at top
@@ -324,9 +339,10 @@ public class AmazonLayout implements InvoiceLayout {
             new ImageBox(logoImg, posLogoX, posLogoY, logoWidth, logoHeight, "logo").build(stream,writer);
         }
 
-        // Barcode bottom
+        // Barcode bottom, below the footer text: a font with a tall font box makes the text end lower (VAL-7)
         if (proba.get("barcode_bottom")) {
-            float bW = barcodeImg.getWidth() - 15, bH = barcodeImg.getHeight() - 72;
+            float bW = barcodeImg.getWidth() - 15;
+            float bH = Math.min(barcodeImg.getHeight() - 72, footerBottom - 2 - bottomPageMargin);
             new ImageBox(barcodeImg, leftPageMargin, bottomPageMargin+bH, bW, bH, "barcode:"+barcodeNum).build(stream,writer);
         }
 

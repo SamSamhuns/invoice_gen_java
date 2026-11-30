@@ -303,40 +303,26 @@ public class ProductTableBox extends ElementBox {
         itemMap.put("Total", new ColItem(1.55f, pc.getWithTaxTotalHead(), pc.getWithTaxAndDiscountTotalHead(),
                 pc.getFmtTotalWithTaxAndDiscount(), EntityTag.TA));
 
-        // find total col weight sums based on randomly selected tableHeaders
+        // randomly selected tableHeaders and the header text of each column
         List<String> tableHeaders = candidateTableHeaders.get(rnd.nextInt(candSize));
-        float weightSum = 0;
-        for (String tableHeader : tableHeaders) {
-            weightSum += itemMap.get(tableHeader).getWidthWeight();
-        }
-        // get base column width based on contents of tableHeaders & total weightSum
-        float baseColWidth = (float) Math.floor(tableWidth / weightSum);
-
-        // building item table column width list
-        float[] configRow = new float[tableHeaders.size()];
-        float curWidth = 0;
-        for (int i = 0; i < configRow.length; i++) {
-            float colWidth = itemMap.get(tableHeaders.get(i)).getWidthWeight() * baseColWidth;
-            curWidth += colWidth;
-            configRow[i] = colWidth;
-        }
-
-        // if curWidth < tableWidth, increment size of each col till curWidth >=
-        // tableWidth
-        if (curWidth < tableWidth) {
-            float diff = tableWidth - curWidth;
-            float addEach = diff / configRow.length;
-            for (int i = 0; i < configRow.length; i++) {
-                configRow[i] += addEach;
-                curWidth += addEach;
-                if (curWidth >= tableWidth) {
-                    configRow[i] -= addEach;
-                    curWidth -= addEach;
-                    break;
-                }
+        List<String> hdrLabels = new ArrayList<>();
+        float[] weights = new float[tableHeaders.size()];
+        float[] minWidths = new float[tableHeaders.size()];
+        for (int i = 0; i < tableHeaders.size(); i++) {
+            String tableHeader = tableHeaders.get(i);
+            String hdrLabel = itemMap.get(tableHeader).getLabelHeader();
+            String tableHdrLabel = upperCap ? hdrLabel.toUpperCase() : hdrLabel;
+            // if numerical header used, check if cur needs to appended at the end
+            if (proba.get("currency_in_table_headers") && !proba.get("currency_in_table_items")
+                    && numericalHdrs.contains(tableHeader)) {
+                tableHdrLabel += " (" + cur + ")";
             }
+            hdrLabels.add(tableHdrLabel);
+            weights[i] = itemMap.get(tableHeader).getWidthWeight();
+            // A header word does not break between two characters (VAL-11)
+            minWidths[i] = new SimpleTextBox(fontNB, fontSizeBig, 0, 0, tableHdrLabel).getWidestWordWidth();
         }
-        assert curWidth <= tableWidth;
+        float[] configRow = columnWidths(weights, minWidths, tableWidth);
 
         HAlign tableHdrAlign = proba.get("table_center_align_items") ? HAlign.CENTER : HAlign.LEFT;
         // table header text colors
@@ -367,17 +353,10 @@ public class ProductTableBox extends ElementBox {
 
         // table item list head
         TableRowBox row1 = new TableRowBox(configRow, 0, 0);
-        for (String tableHeader : tableHeaders) {
-            String hdrLabel = itemMap.get(tableHeader).getLabelHeader();
-            String tableHdrLabel = upperCap ? hdrLabel.toUpperCase() : hdrLabel;
-            // if numerical header used, check if cur needs to appended at the end
-            if (proba.get("currency_in_table_headers") && !proba.get("currency_in_table_items")
-                    && numericalHdrs.contains(tableHeader)) {
-                tableHdrLabel += " (" + cur + ")";
-            }
+        for (int i = 0; i < tableHeaders.size(); i++) {
             // All the words of a header cell get the class of the column, not of the label (ANN-4)
-            row1.addElement(new SimpleTextBox(fontNB, fontSizeBig, 0, 0, tableHdrLabel, hdrTextColor, hdrBgColor,
-                    tableHdrAlign, EntityTag.header(tableHeader)), false);
+            row1.addElement(new SimpleTextBox(fontNB, fontSizeBig, 0, 0, hdrLabels.get(i), hdrTextColor, hdrBgColor,
+                    tableHdrAlign, EntityTag.header(tableHeaders.get(i))), false);
         }
         row1.setBackgroundColor(hdrBgColor);
 
@@ -628,6 +607,37 @@ public class ProductTableBox extends ElementBox {
         this.tableHeaders = tableHeaders;
         this.configRow = configRow;
         this.itemMap = itemMap;
+    }
+
+    /**
+     * The widths of the columns. The widths are proportional to the weights, and each column is at least as wide as
+     * its minimum width. A column that is narrower than its minimum gets its minimum, and the other columns share the
+     * width that is left, in proportion to their weights. The sum of the widths is the width of the table.
+     */
+    private static float[] columnWidths(float[] weights, float[] minWidths, float width) {
+        float[] widths = new float[weights.length];
+        boolean[] atMinimum = new boolean[weights.length];
+        boolean changed = true;
+        while (changed) {
+            float freeWidth = width;
+            float freeWeight = 0;
+            for (int i = 0; i < weights.length; i++) {
+                if (atMinimum[i]) {
+                    freeWidth -= minWidths[i];
+                } else {
+                    freeWeight += weights[i];
+                }
+            }
+            changed = false;
+            for (int i = 0; i < weights.length; i++) {
+                widths[i] = atMinimum[i] ? minWidths[i] : weights[i] * freeWidth / freeWeight;
+                if (!atMinimum[i] && widths[i] < minWidths[i]) {
+                    atMinimum[i] = true;
+                    changed = true;
+                }
+            }
+        }
+        return widths;
     }
 
     @Override

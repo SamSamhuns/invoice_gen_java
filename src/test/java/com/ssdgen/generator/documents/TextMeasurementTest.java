@@ -5,10 +5,12 @@ import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.helper.HelperCommon;
 import com.ssdgen.generator.documents.data.model.InvoiceAnnotModel;
 import com.ssdgen.generator.documents.data.model.InvoiceModel;
+import com.ssdgen.generator.documents.data.model.ProductContainer;
 import com.ssdgen.generator.documents.data.model.ReceiptModel;
 import com.ssdgen.generator.documents.element.ElementBox;
 import com.ssdgen.generator.documents.element.EntityTag;
 import com.ssdgen.generator.documents.element.payment.PaymentInfoBox;
+import com.ssdgen.generator.documents.element.product.ProductTableBox;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBox;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBox.Part;
 import com.ssdgen.generator.documents.layout.InvoiceLayout;
@@ -56,8 +58,8 @@ import static org.junit.Assume.assumeNotNull;
 /**
  * Regression tests of the text measurement (TODO.md IMP-5): the wrap and the padding (PAY-1), the word boxes (ANN-1,
  * ANN-9), the tags of a text with a label and a value (ANN-3), empty text (STAB-8), rows and boxes that are too wide
- * (STAB-5, VAL-10) and receipt columns (RCPT-4). The tests that use the fonts or the data of the resource bundle need
- * the bundle. Without it, JUnit skips them.
+ * (STAB-5, VAL-10), receipt columns (RCPT-4) and product table header words (VAL-11). The tests that use the fonts or
+ * the data of the resource bundle need the bundle. Without it, JUnit skips them.
  */
 public class TextMeasurementTest {
 
@@ -184,11 +186,12 @@ public class TextMeasurementTest {
         Path folder = tmp.newFolder("darty").toPath();
         int words = 0;
         for (long seed = 1; seed <= 2; seed++) {
-            Path pdf = folder.resolve(seed + ".pdf");
-            Path xml = folder.resolve(seed + ".xml");
+            String stem = "invoice_Darty_" + seed;
+            Path pdf = folder.resolve(stem + ".pdf");
+            Path xml = folder.resolve(stem + ".xml");
             InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
             InvoiceGenerator.getInstance().generateInvoice(new DartyLayout(), model, pdf, xml,
-                    folder.resolve(seed + ".jpg"), folder.resolve(seed + ".json"));
+                    folder.resolve(stem + ".jpg"), folder.resolve(stem + ".json"));
             List<Zone> zones = zones(Files.readString(xml));
             for (RotatedWord word : rotatedWords(pdf)) {
                 Zone z = zones.stream().filter(c -> c.contents().equals(word.text()))
@@ -205,6 +208,10 @@ public class TextMeasurementTest {
             }
         }
         assertTrue("no rotated text", words > 0);
+        // Rule 3b of the validator finds the PDF text of each word box. Before the fix, the rule read rotated text in
+        // the coordinates of the text direction, and it found no PDF text for most rotated words.
+        assertEquals(List.of(), OutputValidator.validate(folder).violations(OutputValidator.Rule.WORD_BOXES,
+                "invoice"));
     }
 
     @Test
@@ -256,6 +263,55 @@ public class TextMeasurementTest {
                 }
             }
         }
+    }
+
+    @Test
+    public void productTableHeaderWordsDoNotBreak() throws Exception {
+        requireBundle();
+        int headers = 0;
+        for (long seed = 1; seed <= 30; seed++) {
+            InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
+            ProductContainer pc = model.getProductContainer();
+            // the header label of each column class, as in ProductTableBox
+            Map<String, String> labels = Map.ofEntries(Map.entry("SNHeader", pc.getsnHead()),
+                    Map.entry("QtyHeader", pc.getQtyHead()), Map.entry("ItemCodeHeader", pc.getCodeHead()),
+                    Map.entry("ItemHeader", pc.getNameHead()), Map.entry("ItemRateHeader", pc.getUPHead()),
+                    Map.entry("DiscHeader", pc.getDiscountHead()),
+                    Map.entry("DiscRateHeader", pc.getDiscountRateHead()),
+                    Map.entry("TaxHeader", pc.getTaxHead()), Map.entry("TaxRateHeader", pc.getTaxRateHead()),
+                    Map.entry("SubTotalHeader", pc.getTotalHead()), Map.entry("TotalHeader", pc.getWithTaxTotalHead()));
+            Map<String, Boolean> proba = new HashMap<>();
+            for (String key : List.of("currency_in_table_items", "table_center_align_items", "table_hdr_black_text",
+                    "alternate_table_items_bg_color", "table_footer_multi_row", "table_footer_single_row",
+                    "registered_address_info", "total_in_words", "draw_table_vertical_lines")) {
+                proba.put(key, false);
+            }
+            proba.put("currency_in_table_headers", true);
+            InvoiceAnnotModel annot = new InvoiceAnnotModel(true);
+            annot.setTotal(new InvoiceAnnotModel.Total());
+            annot.setItems(new ArrayList<>());
+            // A narrow table in a bold font. Before the fix, a column could be narrower than a word of its header, for
+            // example QUANTITY, and the word broke between two characters (VAL-11).
+            PDFont bold = StandardFonts.HELVETICA_BOLD;
+            ProductTableBox table = new ProductTableBox(bold, bold, bold, 8, 8, 400, Color.BLACK, 50, 700, 400, model,
+                    annot, proba);
+            Map<String, List<String>> cells = new HashMap<>();
+            for (Zone z : build(table).zones()) {
+                if (z.tag().endsWith("Header")) {
+                    // the XML writes "&" as "&amp;", for example in "Item & Description"
+                    cells.computeIfAbsent(z.tag(), t -> new ArrayList<>()).add(z.contents().replace("&amp;", "&"));
+                }
+            }
+            // The words of each header cell are the words of its label, and then the currency in brackets
+            for (Map.Entry<String, List<String>> cell : cells.entrySet()) {
+                String label = String.join(" ", labels.get(cell.getKey()).trim().split("\\s+"));
+                String text = String.join(" ", cell.getValue());
+                assertTrue("seed " + seed + ": '" + text + "' is not '" + label + "'",
+                        text.equalsIgnoreCase(label) || text.equalsIgnoreCase(label + " (" + pc.getCurrency() + ")"));
+                headers++;
+            }
+        }
+        assertTrue("no header cells", headers > 0);
     }
 
     @Test

@@ -12,6 +12,7 @@ import com.ssdgen.generator.documents.common.StandardFonts;
 import com.ssdgen.generator.documents.common.VerifCharEncoding;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.helper.HelperCommon;
+import com.ssdgen.generator.documents.data.model.IDNumbers;
 import com.ssdgen.generator.documents.data.model.InvoiceAnnotModel;
 import com.ssdgen.generator.documents.data.model.InvoiceModel;
 import com.ssdgen.generator.documents.data.model.PayslipAnnotModel;
@@ -24,7 +25,10 @@ import com.ssdgen.generator.documents.layout.ReceiptLayout;
 import com.ssdgen.generator.documents.layout.amazon.AmazonLayout;
 import com.ssdgen.generator.documents.layout.bdmobilier.BDmobilierLayout;
 import com.ssdgen.generator.documents.layout.cdiscount.CdiscountLayout;
+import com.ssdgen.generator.documents.layout.darty.DartyLayout;
 import com.ssdgen.generator.documents.layout.ldlc.LDLCLayout;
+import com.ssdgen.generator.documents.layout.macomp.MACOMPLayout;
+import com.ssdgen.generator.documents.layout.materielnet.MaterielnetLayout;
 import com.ssdgen.generator.documents.layout.naturedecouvertes.NatureDecouvertesLayout;
 import com.ssdgen.generator.documents.layout.payslip.GenericPayslipLayout;
 import com.ssdgen.generator.documents.layout.receipt.GenericReceiptLayout;
@@ -78,10 +82,14 @@ import static org.junit.Assume.assumeTrue;
  * <li>the barcode annotation is the barcode on the page image (ANN-6),</li>
  * <li>the total in words spells the total that the page shows (VAL-2),</li>
  * <li>the LDLC totals show cents and are the JSON values (VAL-8),</li>
+ * <li>BDMobilier draws its title at the top right, and the JSON has each drawn title (VAL-5),</li>
+ * <li>the text of the invoices is in the page, and text, logos, signatures and barcodes do not overlap (VAL-7,
+ * VAL-10),</li>
  * <li>the receipt image shows the receipt and has the XML page size (RCPT-2),</li>
  * <li>each receipt shows its date, its title and each info item (RCPT-3),</li>
  * <li>the receipt JSON has the values that the page shows (DATA-1),</li>
  * <li>a document that fails closes its files and its PDF document (STAB-6).</li>
+ * <li>the ID row of a receipt shows no label without a value (RCPT-5).</li>
  * </ul>
  * The tests that make documents use the resource bundle. Without the bundle, JUnit skips them.
  */
@@ -105,6 +113,10 @@ public class DocumentGenerationTest {
     private static final Pattern PAGE_SIZE = Pattern.compile("<DL_PAGE [^>]*width=\"(\\d+)\" height=\"(\\d+)\"");
     // An element in the evaluation XML file of a receipt
     private static final Pattern EVAL_ITEM = Pattern.compile("optionalclass=\"([^\"]*)\"");
+    // A word of a title: its column and its text
+    private static final Pattern TITLE_WORD = Pattern.compile("<DL_ZONE gedi_type=\"ocrx_word\" id=\"\\d+\" "
+            + "col=\"(\\d+)\" row=\"\\d+\" width=\"\\d+\" height=\"\\d+\" contents=\"([^\"]*)\" "
+            + "correctclass=\"TITLE\"");
 
     @Rule
     public TemporaryFolder tmp = new TemporaryFolder();
@@ -255,6 +267,62 @@ public class DocumentGenerationTest {
         assertTrue(withWords > 0);
         // Rule 5 of the validator compares the words with the total of the JSON, which is the total on the page
         assertEquals(List.of(), OutputValidator.validate(folder).violations(OutputValidator.Rule.MONEY, "invoice"));
+    }
+
+    @Test
+    public void bdmobilierDrawsItsTopRightTitleAndTheJsonHasEachDrawnTitle() throws Exception {
+        requireBundle();
+        // Before the fix, the condition of the title at the top right was always false. Thus about 60 % of the
+        // BDMobilier invoices had no title (VAL-5).
+        int count = 30;
+        Path folder = folder("bdmobilier_title");
+        generateInvoices(INVOICE_LAYOUTS.get(Type.BDMOBILIER), count, folder);
+        int topRight = 0;
+        for (int seed = 1; seed <= count; seed++) {
+            String stem = "invoice_BDMobilier_" + seed;
+            List<String> words = new ArrayList<>();
+            boolean right = false;
+            Matcher title = TITLE_WORD.matcher(Files.readString(folder.resolve(stem + ".xml")));
+            while (title.find()) {
+                words.add(title.group(2));
+                right |= Integer.parseInt(title.group(1)) > 1240; // the right half of the page
+            }
+            JsonObject json = JsonParser.parseString(Files.readString(folder.resolve(stem + ".json")))
+                    .getAsJsonObject();
+            // The JSON has the title that the page shows, and no title when the page shows none
+            assertEquals(stem, words.isEmpty() ? null : String.join(" ", words),
+                    json.has("title") ? json.get("title").getAsString() : null);
+            topRight += right ? 1 : 0;
+        }
+        assertTrue("invoices with a title at the top right: " + topRight, topRight > 0);
+    }
+
+    @Test
+    public void invoicesWithOverlapsBeforeTheFixHaveTheirTextInThePageAndApart() throws Exception {
+        requireBundle();
+        // Before the fix (06651bd), these seeds gave text over text, a signature, a logo or a barcode over text, or
+        // text past the page edge (VAL-7, VAL-10). A change of the random values of the model can change the documents
+        // of these seeds: then select new seeds.
+        Map<InvoiceLayout, List<Long>> seeds = Map.of(
+                new AmazonLayout(), List.of(100010L, 100044L, 100236L, 100769L),
+                new CdiscountLayout(), List.of(100006L, 100106L, 100149L, 100286L),
+                new NatureDecouvertesLayout(), List.of(100011L, 100105L, 100233L, 100415L),
+                new DartyLayout(), List.of(100105L, 100312L, 100328L, 100364L),
+                new LDLCLayout(), List.of(100024L, 100392L, 100824L),
+                new MACOMPLayout(), List.of(100114L, 100187L, 100217L, 101000L),
+                new MaterielnetLayout(), List.of(100020L, 100328L, 100816L));
+        Path folder = folder("overlaps");
+        for (Map.Entry<InvoiceLayout, List<Long>> layout : seeds.entrySet()) {
+            for (long seed : layout.getValue()) {
+                String stem = "invoice_" + layout.getKey().name().replaceAll("[^A-Za-z0-9]", "") + "_" + seed;
+                InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
+                InvoiceGenerator.getInstance().generateInvoice(layout.getKey(), model, folder.resolve(stem + ".pdf"),
+                        folder.resolve(stem + ".xml"), folder.resolve(stem + ".jpg"), folder.resolve(stem + ".json"));
+            }
+        }
+        OutputValidator.Report report = OutputValidator.validate(folder);
+        assertEquals(List.of(), report.violations(OutputValidator.Rule.IN_PAGE, "invoice"));
+        assertEquals(List.of(), report.violations(OutputValidator.Rule.NO_OVERLAP, "invoice"));
     }
 
     @Test
@@ -462,6 +530,35 @@ public class DocumentGenerationTest {
             }
         }
         return open;
+    }
+
+    @Test
+    public void receiptIdRowShowsNoLabelWithoutAValue() throws Exception {
+        requireBundle();
+        // Before the fix, each ID row showed the labels Siret and NAF (or APE) without a value, because the companies
+        // of the AE data have no Siret and no NAF number (RCPT-5)
+        int count = 20;
+        Path folder = folder("receipt_ids");
+        generateReceipts(count, folder, null);
+        int rows = 0;
+        for (int seed = 1; seed <= count; seed++) {
+            String stem = "receipt_" + seed;
+            String xml = Files.readString(folder.resolve(stem + ".xml"));
+            // The ID row is the only text of a receipt with the tag SVAT
+            if (!xml.contains("correctclass=\"SVAT\"")) {
+                continue;
+            }
+            rows++;
+            IDNumbers ids = new ReceiptModel.Generator().generate(GenerationContext.generate(seed, NOW)).getCompany()
+                    .getIdNumbers();
+            for (String[] id : List.of(new String[] {ids.getSiretLabel(), ids.getSiretValue()},
+                    new String[] {ids.getToaLabel(), ids.getToaValue()})) {
+                if (id[1].isEmpty()) {
+                    assertFalse(stem + ": " + id[0], xml.contains("contents=\"" + id[0] + "\""));
+                }
+            }
+        }
+        assertTrue("receipts with an ID row: " + rows, rows > 0);
     }
 
     // Makes receipts with the seeds 1 to count, with the file names of the web API. With an eval folder, it also
