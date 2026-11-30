@@ -43,9 +43,11 @@ echo "Generated documents will be saved under $PWD/generated_data/<username>"
 
 # Publish the port on the loopback interface only. Thus, other computers on the network cannot connect to the app.
 # In the container, the app listens on all interfaces. Docker can publish the port only in this condition.
+# FS_GENERATOR_THREADS goes to the container only if you set it (README, "Speed and memory").
 docker run --rm -d \
       --name "$container_name" \
       --user "$(id -u):$(id -g)" \
       -p "127.0.0.1:$port":9080 \
       -v "$PWD/generated_data":/data/workspaces \
+      -e FS_GENERATOR_THREADS \
       "$image_name"

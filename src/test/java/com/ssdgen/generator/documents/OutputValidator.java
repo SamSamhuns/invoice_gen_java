@@ -73,7 +73,7 @@ final class OutputValidator {
      */
     enum Rule {
         // id, title, status for invoices, status for payslips, status for receipts
-        FILES("1", "pdf, jpg, xml and json exist and can be read", "STAB-6", ENFORCED, ENFORCED),
+        FILES("1", "pdf, jpg, xml and json exist and can be read", ENFORCED, ENFORCED, ENFORCED),
         IMAGE_SIZE("2", "the JPG size is the XML page size", "ANN-7", "ANN-7", ENFORCED),
         IN_PAGE("3a", "each XML zone is in the page", "VAL-7 VAL-10", "PAY-5", ENFORCED),
         WORD_BOXES("3b", "each word box is at the position of its PDF text", ENFORCED, ENFORCED, ENFORCED),

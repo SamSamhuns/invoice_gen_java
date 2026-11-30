@@ -12,10 +12,15 @@ import com.ssdgen.generator.documents.common.StandardFonts;
 import com.ssdgen.generator.documents.common.VerifCharEncoding;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.helper.HelperCommon;
+import com.ssdgen.generator.documents.data.model.InvoiceAnnotModel;
 import com.ssdgen.generator.documents.data.model.InvoiceModel;
+import com.ssdgen.generator.documents.data.model.PayslipAnnotModel;
 import com.ssdgen.generator.documents.data.model.PayslipModel;
+import com.ssdgen.generator.documents.data.model.ReceiptAnnotModel;
 import com.ssdgen.generator.documents.data.model.ReceiptModel;
 import com.ssdgen.generator.documents.layout.InvoiceLayout;
+import com.ssdgen.generator.documents.layout.PayslipLayout;
+import com.ssdgen.generator.documents.layout.ReceiptLayout;
 import com.ssdgen.generator.documents.layout.amazon.AmazonLayout;
 import com.ssdgen.generator.documents.layout.bdmobilier.BDmobilierLayout;
 import com.ssdgen.generator.documents.layout.cdiscount.CdiscountLayout;
@@ -28,11 +33,14 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.Rule;
 import org.junit.Test;
+import org.junit.function.ThrowingRunnable;
 import org.junit.rules.TemporaryFolder;
 
 import javax.imageio.ImageIO;
+import javax.xml.stream.XMLStreamWriter;
 import java.awt.image.BufferedImage;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
@@ -53,8 +61,11 @@ import java.util.stream.Stream;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeNotNull;
+import static org.junit.Assume.assumeTrue;
 
 /**
  * Regression tests that make whole documents with a fixed seed and time:
@@ -69,13 +80,15 @@ import static org.junit.Assume.assumeNotNull;
  * <li>the LDLC totals show cents and are the JSON values (VAL-8),</li>
  * <li>the receipt image shows the receipt and has the XML page size (RCPT-2),</li>
  * <li>each receipt shows its date, its title and each info item (RCPT-3),</li>
- * <li>the receipt JSON has the values that the page shows (DATA-1).</li>
+ * <li>the receipt JSON has the values that the page shows (DATA-1),</li>
+ * <li>a document that fails closes its files and its PDF document (STAB-6).</li>
  * </ul>
  * The tests that make documents use the resource bundle. Without the bundle, JUnit skips them.
  */
 public class DocumentGenerationTest {
 
     private static final ZonedDateTime NOW = ZonedDateTime.of(2019, 12, 30, 15, 4, 5, 0, ZoneOffset.UTC);
+    private static final Path OPEN_FILES = Path.of("/proc/self/fd");
 
     private enum Type { AMAZON, BDMOBILIER, CDISCOUNT, NATURE_DECOUVERTES, PAYSLIP, RECEIPT }
 
@@ -360,6 +373,95 @@ public class DocumentGenerationTest {
             assertTrue(stem, total.get("total_price").getAsString().matches("\\d+\\.\\d{2}"));
             assertTrue(stem, total.has("currency"));
         }
+    }
+
+    @Test
+    public void failedDocumentClosesItsFilesAndItsPdfDocument() throws Exception {
+        requireBundle();
+        // Linux lists the open files of the process in /proc/self/fd
+        assumeTrue(Files.isDirectory(OPEN_FILES));
+        // Before the fix, the XML file stayed open and the PDF document was not closed when the layout failed, as in
+        // STAB-5 (STAB-6)
+        Path folder = folder("failed").toRealPath();
+        List<PDDocument> documents = new ArrayList<>();
+        Exception failure = new IllegalStateException("simulated failure of the layout");
+        InvoiceLayout invoice = new InvoiceLayout() {
+            @Override
+            public String name() {
+                return "Failing";
+            }
+
+            @Override
+            public void buildInvoice(InvoiceModel model, PDDocument document, XMLStreamWriter writer,
+                    InvoiceAnnotModel annot) throws Exception {
+                documents.add(document);
+                writer.writeStartElement("DL_PAGE");
+                throw failure;
+            }
+        };
+        PayslipLayout payslip = new PayslipLayout() {
+            @Override
+            public String name() {
+                return "Failing";
+            }
+
+            @Override
+            public void builtPayslip(PayslipModel model, PDDocument document, XMLStreamWriter writer,
+                    XMLStreamWriter writerEval, PayslipAnnotModel annot) throws Exception {
+                documents.add(document);
+                throw failure;
+            }
+        };
+        ReceiptLayout receipt = new ReceiptLayout() {
+            @Override
+            public String name() {
+                return "Failing";
+            }
+
+            @Override
+            public void builtReceipt(ReceiptModel model, PDDocument document, XMLStreamWriter writer,
+                    XMLStreamWriter writerEval, ReceiptAnnotModel annot) throws Exception {
+                documents.add(document);
+                throw failure;
+            }
+        };
+        GenerationContext ctx = GenerationContext.generate(1, NOW);
+        List<ThrowingRunnable> generations = List.of(
+                () -> InvoiceGenerator.getInstance().generateInvoice(invoice, new InvoiceModel.Generator()
+                        .generate(ctx), folder.resolve("i.pdf"), folder.resolve("i.xml"), folder.resolve("i.jpg"),
+                        folder.resolve("i.json")),
+                () -> PayslipGenerator.getInstance().generatePayslip(payslip, new PayslipModel.Generator()
+                        .generate(ctx), folder.resolve("p.pdf"), folder.resolve("p.xml"), folder.resolve("p.jpg"),
+                        folder.resolve("p.json"), folder.resolve("p_eval.xml")),
+                () -> ReceiptGenerator.getInstance().generateReceipt(receipt, new ReceiptModel.Generator()
+                        .generate(ctx), folder.resolve("r.pdf"), folder.resolve("r.xml"), folder.resolve("r.jpg"),
+                        folder.resolve("r.json"), folder.resolve("r_eval.xml")));
+        for (ThrowingRunnable generation : generations) {
+            assertSame(failure, assertThrows(Exception.class, generation));
+        }
+        assertEquals("open files", List.of(), openFilesIn(folder));
+        assertEquals(3, documents.size());
+        for (PDDocument document : documents) {
+            assertTrue("PDF document closed", document.getDocument().isClosed());
+        }
+    }
+
+    // The files in the folder that the process has open
+    private static List<Path> openFilesIn(Path folder) throws Exception {
+        List<Path> open = new ArrayList<>();
+        try (Stream<Path> descriptors = Files.list(OPEN_FILES)) {
+            for (Path descriptor : descriptors.toList()) {
+                try {
+                    Path file = Files.readSymbolicLink(descriptor);
+                    if (file.startsWith(folder)) {
+                        open.add(file);
+                    }
+                } catch (NoSuchFileException e) {
+                    // the descriptor closed after the listing
+                }
+            }
+        }
+        return open;
     }
 
     // Makes receipts with the seeds 1 to count, with the file names of the web API. With an eval folder, it also

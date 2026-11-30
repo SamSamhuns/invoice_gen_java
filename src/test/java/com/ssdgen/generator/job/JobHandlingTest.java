@@ -15,14 +15,20 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import static com.ssdgen.generator.support.Fixtures.as;
 import static com.ssdgen.generator.support.Fixtures.fileNames;
 import static com.ssdgen.generator.support.Fixtures.workspaceId;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** STAB-3 (failed documents, the end state of a job, the startup sweep) and WEB-1 and WEB-5 (file names). */
+/**
+ * STAB-3 (failed documents, the end state of a job, the startup sweep), STAB-6 (the files of failed documents),
+ * PERF-2 (documents in parallel, the size of the pool) and WEB-1 and WEB-5 (file names).
+ */
 @QuarkusTest
 class JobHandlingTest {
 
@@ -32,6 +38,9 @@ class JobHandlingTest {
     @Inject
     JobRecovery recovery;
 
+    @Inject
+    DocumentPool pool;
+
     @Test
     void failedDocumentsAreCountedAndTenFailuresInSequenceStopTheJob() throws Exception {
         workspaceId("sheldon");
@@ -40,35 +49,71 @@ class JobHandlingTest {
         Long id = fixtures.submit("sheldon", FakeGenerationHandler.JOB_TYPE, Map.of("qty", "6", "fail", "2,5"));
         Job job = fixtures.awaitEnd(id, 30);
         assertEquals(Job.Status.DONE, job.status, job.message);
-        assertEquals("Generated 4 of 6 test documents (numbers 1 to 6). 2 failed: "
-                + "#2 IllegalStateException: simulated failure of document 2; "
-                + "#5 IllegalStateException: simulated failure of document 5.", job.message);
+        // The documents end in any sequence, and the summary lists the failures in the sequence in which they end
+        assertTrue(job.message.startsWith("Generated 4 of 6 test documents (numbers 1 to 6). 2 failed: "),
+                job.message);
+        assertTrue(job.message.contains("#2 IllegalStateException: simulated failure of document 2"), job.message);
+        assertTrue(job.message.contains("#5 IllegalStateException: simulated failure of document 5"), job.message);
+        // Documents 2 and 5 wrote a part of their file before they failed. The job deleted these files (STAB-6).
         assertEquals(List.of("testdoc_1.txt", "testdoc_3.txt", "testdoc_4.txt", "testdoc_6.txt"), fileNames(dir));
 
-        id = fixtures.submit("sheldon", FakeGenerationHandler.JOB_TYPE,
-                Map.of("qty", "15", "fail", "1,2,3,4,5,6,7,8,9,10,11,12,13,14,15"));
+        // All documents fail. After the tenth failure, the job starts no document, and the documents in progress
+        // end: one on each other thread of the pool.
+        String all = IntStream.rangeClosed(7, 36).mapToObj(Integer::toString).collect(Collectors.joining(","));
+        id = fixtures.submit("sheldon", FakeGenerationHandler.JOB_TYPE, Map.of("qty", "30", "fail", all));
         job = fixtures.awaitEnd(id, 30);
+        int started = 10 + pool.size() - 1;
         assertEquals(Job.Status.FAILED, job.status, job.message);
-        assertTrue(job.message.startsWith("Stopped after 10 consecutive failures. Generated 0 of 15 test documents "
-                + "(numbers 7 to 16). 10 failed: #7 IllegalStateException"), job.message);
-        assertTrue(job.message.endsWith("; and 5 more."), job.message);
+        assertTrue(job.message.startsWith("Stopped after 10 consecutive failures. Generated 0 of 30 test documents "
+                + "(numbers 7 to " + (6 + started) + "). " + started + " failed: #"), job.message);
+        assertTrue(job.message.endsWith("; and " + (started - 5) + " more."), job.message);
+        assertEquals(List.of("testdoc_1.txt", "testdoc_3.txt", "testdoc_4.txt", "testdoc_6.txt"), fileNames(dir));
     }
 
     @Test
     void anErrorEndsTheJobFailedAndTheUserCanSubmitAgain() throws Exception {
         long wsid = workspaceId("sheldon");
-        fixtures.emptyWorkspace("sheldon");
+        Path dir = fixtures.emptyWorkspace("sheldon");
 
         Long id = fixtures.submit("sheldon", FakeGenerationHandler.JOB_TYPE, Map.of("qty", "5", "error-at", "3"));
         Job job = fixtures.awaitEnd(id, 30);
         assertEquals(Job.Status.FAILED, job.status, job.message);
-        assertEquals("Stopped by an internal error: Error: simulated error in document 3. "
-                + "Generated 2 of 5 test documents (numbers 1 to 2).", job.message);
+        // The other documents end before or after document 3, thus their number in the summary can change
+        assertTrue(job.message.startsWith("Stopped by an internal error: Error: simulated error in document 3. "
+                + "Generated "), job.message);
+        assertTrue(job.message.endsWith(" 1 failed: #3 Error: simulated error in document 3."), job.message);
+        assertFalse(fileNames(dir).contains("testdoc_3.txt"));
 
         // the failed job is not active: the API accepts a new job (303, not 409)
         as("sheldon").formParam("qty", "1").redirects().follow(false).post("/api/ws/" + wsid + "/receipt/jobs")
                 .then().statusCode(303);
         fixtures.awaitEnd(fixtures.latestJob("sheldon").id, 120);
+    }
+
+    /** PERF-2: each document waits until all threads of the pool have a document of the job. */
+    @Test
+    void theThreadsOfThePoolGenerateTheDocumentsOfOneJobAtTheSameTime() throws Exception {
+        workspaceId("sheldon");
+        Path dir = fixtures.emptyWorkspace("sheldon");
+        int threads = pool.size();
+        assertTrue(threads > 1, "the test profile sets " + threads + " thread(s)");
+
+        Long id = fixtures.submit("sheldon", FakeGenerationHandler.JOB_TYPE,
+                Map.of("qty", Integer.toString(2 * threads), "meet", Integer.toString(threads)));
+        Job job = fixtures.awaitEnd(id, 120);
+        assertEquals("Generated " + 2 * threads + " of " + 2 * threads + " test documents (numbers 1 to "
+                + 2 * threads + ").", job.message);
+        assertEquals(Job.Status.DONE, job.status);
+        assertEquals(2 * threads, fileNames(dir).size());
+    }
+
+    @Test
+    void thePoolHasOneThreadForEachProcessorAndForEachDocumentThatTheHeapCanHold() {
+        long gb = 1L << 30;
+        assertEquals(4, DocumentPool.defaultSize(16 * gb, 4)); // the processors limit the size
+        assertEquals((int) ((2 * gb - DocumentPool.BASE_HEAP) / DocumentPool.HEAP_PER_DOCUMENT),
+                DocumentPool.defaultSize(2 * gb, 64)); // the heap limits the size
+        assertEquals(1, DocumentPool.defaultSize(DocumentPool.BASE_HEAP, 8)); // always one thread or more
     }
 
     @Test

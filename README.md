@@ -15,6 +15,7 @@ Generate semi-structured documents **(invoices, payslips, and receipts)**. This 
     - [Download resources](#download-resources)
     - [Docker (Recommended)](#docker-recommended)
     - [Generating SSDs](#generating-ssds)
+    - [Speed and memory](#speed-and-memory)
     - [Local build](#local-build)
       - [Requirements](#requirements)
   - [Running SSD generation](#running-ssd-generation)
@@ -71,7 +72,7 @@ The API will be hosted at <http://localhost:EXPOSED_HTTP_PORT/api/ws/> that can 
 
 The default accounts are `admin/admin`, `sheldon/sheldon` and `penny/penny`. Use them only on localhost. The database keeps the passwords as bcrypt hashes. Each user can open only the workspace of that user. This is also true for `admin`.
 
-Generate the desired SSD with the `Generate Content` button (1 to 10000 documents for each job) and refresh the page after a while. The generated documents will appear on the page. The jobs list (`active / total job(s)`) shows the result of each job, with the number of documents that failed.
+Generate the desired SSD with the `Generate Content` button (1 to 10000 documents for each job) and refresh the page after a while. The generated documents will appear on the page. The jobs list (`active / total job(s)`) shows the result of each job, with the number of documents that failed. The app deletes the files of a document that failed. Thus, the workspace has only complete documents.
 
 The file names have the form `<type>[_<layout>]_<number>.<extension>`, for example `invoice_Amazon_12.pdf`, `payslip_3.xml` and `receipt_7.pdf`. The files of one document have the same name before the extension. The numbers continue after the highest number of the same type in the workspace. Thus, a new job does not overwrite the documents of an earlier job.
 
@@ -80,6 +81,37 @@ Invoices and payslips are A4 pages. A receipt is a strip: the PDF has a crop box
 The documents are also saved on the host in `generated_data/<username>/` (e.g. `generated_data/admin/`), which is created in the directory `run_docker.sh` is run from. This folder is mounted into the container (at `/data/workspaces`), so the documents persist after the container stops. The files belong to your user. All documents can also be downloaded as a zip from the page with `Download All` > `Format zip`.
 
 Earlier images ran as root. On Linux, the files that they wrote to `generated_data/` belong to root, and the new container cannot write to these folders. Give them to your user with `sudo chown -R "$(id -u):$(id -g)" generated_data`.
+
+### Speed and memory
+
+A job generates its documents at the same time, on a pool of threads. All jobs use the same pool. Each thread generates one document at a time, and each job has a maximum of one document in progress for each thread. Thus, the threads generate the documents of all active jobs in turn. The documents of a job can end in a sequence that is different from their numbers, but the file names do not change.
+
+The heap limits the number of threads before the processors do. An A4 page image of 300 DPI is 35 MB. An invoice in progress keeps about 55 MB of heap live on average, and 70 MB at the peak (measured with jobs of 400 invoices on 1 to 12 threads). A document with one of the largest logos needs up to about 380 MB for a short time. The garbage collector needs much more room than the live data: with 150 MB of heap for each thread, it did full collections. The number of threads is:
+
+```text
+threads = min(processors, (maximum heap - 300 MB) / 250 MB), but 1 or more
+```
+
+The processors and the maximum heap are the values that the JVM gets (`Runtime.availableProcessors()` and `Runtime.maxMemory()`). With this number, the live heap stays below about 30 % of the maximum heap. In a container, the JVM gets these values from the limits of the container. Without `-Xmx`, the maximum heap is 25 % of the memory. At startup, the log shows the number of threads, for example `Documents are generated on 6 thread(s) (maximum heap 1984 MB, 18 processors)`.
+
+To set the number of threads, use the property `fs.generator.threads` or the environment variable `FS_GENERATOR_THREADS`. `run_docker.sh` gives `FS_GENERATOR_THREADS` to the container when you set it:
+
+```shell
+FS_GENERATOR_THREADS=8 bash scripts/run_docker.sh -p EXPOSED_HTTP_PORT
+```
+
+For more threads than the formula gives, give the JVM more heap: about 250 MB for each thread.
+
+Measured on 2026-11-30 in the Docker image, on Docker Desktop (Apple silicon, a VM with 18 processors and 7.7 GB of memory). The container had no limits: the maximum heap was 1,984 MB, thus 6 threads. Other programs used the computer at the same time. The values are the medians of 3 runs, with the range in parentheses:
+
+| Job | 1 thread (`FS_GENERATOR_THREADS=1`) | 6 threads (default) |
+| --- | --- | --- |
+| 400 invoices | 164 ms for each invoice (156 to 166), 6.1 per second | 30.4 per second (29.7 to 31.1) |
+| 100 payslips | 125 ms for each payslip (120 to 130), 8.0 per second | 37.1 per second (36.7 to 38.3) |
+| 200 receipts | 52 ms for each receipt (48 to 53), 19.4 per second | 64 per second (63 to 91) |
+
+- The peak RSS of the JVM was about 1 GB with 1 thread and 2.3 GB with 6 threads. The RSS is the committed heap plus about 0.3 GB.
+- In runs at the same time, 8 and 11 threads were up to 30 % faster than 6 threads, but the garbage collector then did full collections.
 
 ### Local build
 

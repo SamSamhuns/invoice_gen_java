@@ -12,11 +12,10 @@ import org.apache.pdfbox.rendering.PDFRenderer;
 import org.apache.pdfbox.tools.imageio.ImageIOUtil;
 
 import javax.xml.stream.XMLOutputFactory;
+import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamWriter;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
-import java.io.OutputStream;
-import java.io.OutputStreamWriter;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -44,12 +43,41 @@ public class ReceiptGenerator {
             Path xmlForEvaluation) throws Exception {
 
         GenerationContext ctx = model.getContext();
-        Boolean modeEval = true;
-        if (xmlForEvaluation == null)
-            modeEval = false;
-        OutputStream xmlos = Files.newOutputStream(xml);
-        XMLStreamWriter xmlout = XMLOutputFactory.newInstance()
-                .createXMLStreamWriter(new OutputStreamWriter(xmlos, StandardCharsets.UTF_8));
+        ReceiptAnnotModel annot = new ReceiptAnnotModel();
+        // The files and the document close also when a step fails (STAB-6). Without xmlForEvaluation, there is no
+        // evaluation file.
+        try (Writer xmlFile = Files.newBufferedWriter(xml, StandardCharsets.UTF_8);
+                Writer evalFile = xmlForEvaluation == null ? null
+                        : Files.newBufferedWriter(xmlForEvaluation, StandardCharsets.UTF_8);
+                PDDocument document = new PDDocument()) {
+            XMLStreamWriter xmlout = startXml(xmlFile, ctx, img);
+            XMLStreamWriter xmloutEval = evalFile == null ? null : startXml(evalFile, ctx, img);
+            // The layout sets the crop box of the page before the save. The PDF and the image show the crop box only.
+            ctx.runLayout(() -> layout.builtReceipt(model, document, xmlout, xmloutEval, annot));
+            document.save(pdf.toFile());
+
+            // Export the annotation to the JSON file
+            try (Writer jsonWriter = Files.newBufferedWriter(json, StandardCharsets.UTF_8)) {
+                new GsonBuilder().setPrettyPrinting().create().toJson(annot, jsonWriter);
+            }
+
+            // Export as img
+            PDFRenderer pdfRenderer = new PDFRenderer(document);
+            BufferedImage bim = pdfRenderer.renderImageWithDPI(0, 300, ImageType.RGB);
+            if (!ImageIOUtil.writeImage(bim, img.toString(), 300)) {
+                throw new IOException("The image " + img + " was not written");
+            }
+
+            endXml(xmlout);
+            if (xmloutEval != null) {
+                endXml(xmloutEval);
+            }
+        }
+    }
+
+    /** Writes the start of a GEDI file and returns the writer for the zones. */
+    private static XMLStreamWriter startXml(Writer file, GenerationContext ctx, Path img) throws XMLStreamException {
+        XMLStreamWriter xmlout = XMLOutputFactory.newInstance().createXMLStreamWriter(file);
         xmlout.writeStartDocument();
         xmlout.writeStartElement("", "GEDI", "http://lamp.cfar.umd.edu/media/projects/GEDI/");
         xmlout.writeAttribute("GEDI_version", "2.4");
@@ -63,61 +91,15 @@ public class ReceiptGenerator {
         xmlout.writeAttribute("src", img.getFileName().toString());
         xmlout.writeAttribute("NrOfPages", "1");
         xmlout.writeAttribute("docTag", "xml");
+        return xmlout;
+    }
 
-        ///
-        OutputStream xmlosEval;
-        XMLStreamWriter xmloutEval = null;
-        if (modeEval) {
-            xmlosEval = Files.newOutputStream(xmlForEvaluation);
-            xmloutEval = XMLOutputFactory.newInstance()
-                    .createXMLStreamWriter(new OutputStreamWriter(xmlosEval, StandardCharsets.UTF_8));
-            xmloutEval.writeStartDocument();
-            xmloutEval.writeStartElement("", "GEDI", "http://lamp.cfar.umd.edu/media/projects/GEDI/");
-            xmloutEval.writeAttribute("GEDI_version", "2.4");
-            xmloutEval.writeAttribute("GEDI_date", "07/29/2013");
-            xmloutEval.writeStartElement("USER");
-            xmloutEval.writeAttribute("name", "ssdgenGenerator");
-            xmloutEval.writeAttribute("date", HEADER_DATE.format(ctx.getNow()));
-            xmloutEval.writeAttribute("dateFormat", DATE_FORMAT);
-            xmloutEval.writeEndElement();
-            xmloutEval.writeStartElement("DL_DOCUMENT");
-            xmloutEval.writeAttribute("src", img.getFileName().toString());
-            xmloutEval.writeAttribute("NrOfPages", "1");
-            xmloutEval.writeAttribute("docTag", "xml");
-        }
-
-        // The layout sets the crop box of the page before the save. The PDF and the image show the crop box only.
-        PDDocument document = new PDDocument();
-        XMLStreamWriter evalWriter = xmloutEval;
-        ReceiptAnnotModel annot = new ReceiptAnnotModel();
-        ctx.runLayout(() -> layout.builtReceipt(model, document, xmlout, evalWriter, annot));
-        document.save(pdf.toFile());
-
-        // Export the annotation to the JSON file
-        try (Writer jsonWriter = Files.newBufferedWriter(json, StandardCharsets.UTF_8)) {
-            new GsonBuilder().setPrettyPrinting().create().toJson(annot, jsonWriter);
-        }
-
-        // Export as img
-        PDFRenderer pdfRenderer = new PDFRenderer(document);
-        BufferedImage bim = pdfRenderer.renderImageWithDPI(0, 300, ImageType.RGB);
-        if (!ImageIOUtil.writeImage(bim, img.toString(), 300)) {
-            throw new IOException("The image " + img + " was not written");
-        }
-        document.close();
-
+    /** Ends the elements that startXml started, and writes the end of the file. */
+    private static void endXml(XMLStreamWriter xmlout) throws XMLStreamException {
         xmlout.writeEndElement();
         xmlout.writeEndElement();
         xmlout.writeEndDocument();
         xmlout.close();
-
-        //////
-        if (modeEval) {
-            xmloutEval.writeEndElement();
-            xmloutEval.writeEndElement();
-            xmloutEval.writeEndDocument();
-            xmloutEval.close();
-        }
     }
 
     public static void main(String[] args) throws Exception {

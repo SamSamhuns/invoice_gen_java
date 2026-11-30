@@ -24,9 +24,7 @@ import org.apache.pdfbox.tools.imageio.ImageIOUtil;
 import javax.xml.stream.XMLOutputFactory;
 import javax.xml.stream.XMLStreamWriter;
 import java.awt.image.BufferedImage;
-import java.io.FileWriter;
-import java.io.OutputStream;
-import java.io.OutputStreamWriter;
+import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -56,53 +54,49 @@ public class InvoiceGenerator {
             throws Exception {
 
         GenerationContext ctx = model.getContext();
-        OutputStream xmlos = Files.newOutputStream(xml);
-        XMLStreamWriter xmlOut = XMLOutputFactory.newInstance()
-                .createXMLStreamWriter(new OutputStreamWriter(xmlos, StandardCharsets.UTF_8));
-        xmlOut.writeStartDocument();
-        xmlOut.writeStartElement("", "GEDI", "http://lamp.cfar.umd.edu/media/projects/GEDI/");
-        xmlOut.writeAttribute("GEDI_version", "2.4");
-        xmlOut.writeAttribute("GEDI_date", "07/29/2013");
-        xmlOut.writeStartElement("USER");
-        xmlOut.writeAttribute("name", "ssdgenGenerator");
-        xmlOut.writeAttribute("date", HEADER_DATE.format(ctx.getNow()));
-        xmlOut.writeAttribute("dateFormat", DATE_FORMAT);
-        xmlOut.writeEndElement();
-        xmlOut.writeStartElement("DL_DOCUMENT");
-        xmlOut.writeAttribute("src", img.getFileName().toString());
-        xmlOut.writeAttribute("NrOfPages", "1");
-        xmlOut.writeAttribute("docTag", "xml");
-
         Boolean areInitFieldsNull = true; // if set to false, empty fields are also exported to json annot
-
-        PDDocument document = new PDDocument();
         InvoiceAnnotModel annot = new InvoiceAnnotModel(areInitFieldsNull);
 
-        // Build invoice layout and populate pdf
-        ctx.runLayout(() -> layout.buildInvoice(model, document, xmlOut, annot));
+        // The files and the document close also when a step fails (STAB-6)
+        try (Writer xmlFile = Files.newBufferedWriter(xml, StandardCharsets.UTF_8);
+                PDDocument document = new PDDocument()) {
+            XMLStreamWriter xmlOut = XMLOutputFactory.newInstance().createXMLStreamWriter(xmlFile);
+            xmlOut.writeStartDocument();
+            xmlOut.writeStartElement("", "GEDI", "http://lamp.cfar.umd.edu/media/projects/GEDI/");
+            xmlOut.writeAttribute("GEDI_version", "2.4");
+            xmlOut.writeAttribute("GEDI_date", "07/29/2013");
+            xmlOut.writeStartElement("USER");
+            xmlOut.writeAttribute("name", "ssdgenGenerator");
+            xmlOut.writeAttribute("date", HEADER_DATE.format(ctx.getNow()));
+            xmlOut.writeAttribute("dateFormat", DATE_FORMAT);
+            xmlOut.writeEndElement();
+            xmlOut.writeStartElement("DL_DOCUMENT");
+            xmlOut.writeAttribute("src", img.getFileName().toString());
+            xmlOut.writeAttribute("NrOfPages", "1");
+            xmlOut.writeAttribute("docTag", "xml");
 
-        // Export as PDF
-        document.save(pdf.toFile());
+            // Build invoice layout and populate pdf
+            ctx.runLayout(() -> layout.buildInvoice(model, document, xmlOut, annot));
 
-        // Export prettified annot annotations object to JSON file
-        Gson gsonBuilder = new GsonBuilder().setPrettyPrinting().create();
-        FileWriter json_file = new FileWriter(json.toString());
-        gsonBuilder.toJson(annot, json_file);
-        json_file.flush();
-        json_file.close();
+            // Export as PDF
+            document.save(pdf.toFile());
 
-        // Export as img
-        PDFRenderer pdfRenderer = new PDFRenderer(document);
-        BufferedImage bim = pdfRenderer.renderImageWithDPI(0, 300, ImageType.RGB);
-        ImageIOUtil.writeImage(bim, img.toString(), 300);
+            // Export prettified annot annotations object to JSON file
+            Gson gsonBuilder = new GsonBuilder().setPrettyPrinting().create();
+            try (Writer jsonFile = Files.newBufferedWriter(json, StandardCharsets.UTF_8)) {
+                gsonBuilder.toJson(annot, jsonFile);
+            }
 
-        document.close();
+            // Export as img
+            PDFRenderer pdfRenderer = new PDFRenderer(document);
+            BufferedImage bim = pdfRenderer.renderImageWithDPI(0, 300, ImageType.RGB);
+            ImageIOUtil.writeImage(bim, img.toString(), 300);
 
-        xmlOut.writeEndElement();
-        xmlOut.writeEndElement();
-        xmlOut.writeEndDocument();
-        xmlOut.close();
-
+            xmlOut.writeEndElement();
+            xmlOut.writeEndElement();
+            xmlOut.writeEndDocument();
+            xmlOut.close();
+        }
     }
 
     public static void main(String[] args) throws Exception {
