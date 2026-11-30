@@ -241,8 +241,8 @@ public class AmazonLayout implements InvoiceLayout {
 
         // Payment Info and Address
         if (proba.get("payment_address")) {
-            float pAW = 350;
             float pAX = proba.get("signature_bottom_left") ? rightAddrX: leftPageMargin;
+            float pAW = Math.min(350, pageWidth - rightPageMargin - pAX); // the box ends in the page (VAL-10)
             float pAY = productTableBox.getBBox().getPosY() - productTableBox.getBBox().getHeight() - 10;
 
             PaymentInfoBox paymentBox = new PaymentInfoBox(fontN,fontB,fontI,9,10,pAW,lineStrokeColor,model,annot,proba);

@@ -18,9 +18,6 @@ import org.apache.pdfbox.pdmodel.font.PDFont;
 import java.awt.Color;
 import javax.xml.stream.XMLStreamWriter;
 import java.util.Map;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Collections;
 
 public class PaymentInfoBox extends ElementBox {
 
@@ -29,7 +26,7 @@ public class PaymentInfoBox extends ElementBox {
     private final PDFont fontI;
     private final float fontSizeSmall;
     private final float fontSizeBig;
-    private float width;
+    private final float width;
     private final Color lineStrokeColor;
 
     private final InvoiceModel model;
@@ -96,27 +93,12 @@ public class PaymentInfoBox extends ElementBox {
                 company.getIdNumbers().getVatValue(), "SVAT");
 
         if (proba.get("payment_address_tabular")) {
-            List<Integer> labels = Arrays.asList(
-                    payment.getLabelBankName().length(), payment.getLabelAccountName().length(),
-                    payment.getLabelAccountNumber().length(), payment.getLabelBranchName().length(),
-                    payment.getLabelIBANNumber().length(), payment.getLabelRoutingNumber().length(),
-                    payment.getLabelSwiftCode().length(), company.getIdNumbers().getVatLabel().length());
-            List<Integer> values = Arrays.asList(
-                    payment.getValueBankName().length(), payment.getValueAccountName().length(),
-                    payment.getValueAccountNumber().length(), payment.getValueBranchName().length(),
-                    payment.getValueIBANNumber().length(), payment.getValueRoutingNumber().length(),
-                    payment.getValueSwiftCode().length(), company.getIdNumbers().getVatValue().length());
-            Collections.sort(labels);
-            Collections.sort(values);
-            // get max width of labels and values columns
-            float maxLabelWidth = 12
-                    + fontNB.getStringWidth("x".repeat(labels.get(labels.size() - 1) + 2)) / 1000 * fontSizeSmall;
-            float maxValueWidth = 20
-                    + fontN.getStringWidth("x".repeat(values.get(values.size() - 1))) / 1000 * fontSizeSmall;
-
-            if ((maxLabelWidth + maxValueWidth) > width) {
-                width += Math.min(30, maxLabelWidth + maxValueWidth - width + 2); // dont exceed an addition of 30 units
-            }
+            // The columns get the measured width of the widest label and of the widest value. A row that is wider
+            // than the box gets a narrower value column, and the value wraps (STAB-5).
+            float maxLabelWidth = 12 + widest(bankNameLabel, accountNameLabel, accountNumberLabel, branchNameLabel,
+                    ibanNumberLabel, routingNumberLabel, swiftCodeLabel, vatNumberLabel);
+            float maxValueWidth = 20 + widest(bankNameValue, accountNameValue, accountNumberValue, branchNameValue,
+                    ibanNumberValue, routingNumberValue, swiftCodeValue, vatNumberValue);
             float[] configRow = { maxLabelWidth, maxValueWidth };
 
             vContainer = new VerticalContainer(0, 0, width);
@@ -243,6 +225,14 @@ public class PaymentInfoBox extends ElementBox {
                 vContainer.setBorderThickness(0.5f);
             }
         }
+    }
+
+    private static float widest(SimpleTextBox... boxes) {
+        float widest = 0;
+        for (SimpleTextBox box : boxes) {
+            widest = Math.max(widest, box.getBBox().getWidth());
+        }
+        return widest;
     }
 
     @Override

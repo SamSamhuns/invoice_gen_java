@@ -27,7 +27,6 @@
     <install-plugin.version>3.2.0</install-plugin.version>
     <deploy-plugin.version>3.2.0</deploy-plugin.version>
 
-    <version.word-wrap>0.1.13</version.word-wrap>
     <version.icu4j>79.1</version.icu4j>
     <version.okapibarcode>0.5.7</version.okapibarcode>
     <version.junit>4.13.2</version.junit>
@@ -51,11 +50,6 @@
   </dependencyManagement>
 
   <dependencies>
-    <dependency>
-      <groupId>com.github.davidmoten</groupId>
-      <artifactId>word-wrap</artifactId>
-      <version>${version.word-wrap}</version>
-    </dependency>
     <dependency>
       <!-- version managed by the Quarkus BOM -->
       <groupId>org.apache.commons</groupId>

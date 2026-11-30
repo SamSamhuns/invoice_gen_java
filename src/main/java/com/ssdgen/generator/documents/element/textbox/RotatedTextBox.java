@@ -4,11 +4,15 @@ import com.ssdgen.generator.documents.element.BoundingBox;
 import com.ssdgen.generator.documents.common.VerifCharEncoding;
 import com.ssdgen.generator.documents.element.ElementBox;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.util.Matrix;
 
 import javax.xml.stream.XMLStreamWriter;
 import java.awt.Color;
+import java.awt.geom.Point2D;
+import java.io.IOException;
+import java.util.regex.Matcher;
 import java.util.logging.Logger;
 
 public class RotatedTextBox extends ElementBox {
@@ -132,19 +136,40 @@ public class RotatedTextBox extends ElementBox {
         float xPos = box.getPosX();
         float yPos = box.getPosY();
 
+        Matrix matrix = Matrix.getRotateInstance(Math.toRadians(rotAngle), 0, 0);
+        matrix.translate(0, -pageWidth);
+        matrix.translate(yPos - textWidth / 2 - fontSize, pageWidth - xPos - textWidth / 2 - fontSize);
+
         stream.beginText();
         stream.setNonStrokingColor(textColor);
         stream.setFont(font, fontSize);
-
-        Matrix matrix = Matrix.getRotateInstance(Math.toRadians(rotAngle), 0, 0);
-        matrix.translate(0, -pageWidth);
         stream.setTextMatrix(matrix);
-        stream.newLineAtOffset(yPos - textWidth / 2 - fontSize, pageWidth - xPos - textWidth / 2 - fontSize);
-
         stream.showText(text);
-
         stream.endText();
 
-        this.writeXMLZone(writer, "ocrx_word", text, box, entityName);
+        // Each word box is the page area of the rotated word (ANN-1)
+        PDRectangle fontBox = font.getFontDescriptor().getFontBoundingBox();
+        float underline = fontBox.getLowerLeftY() / 1000 * fontSize;
+        float overline = fontBox.getUpperRightY() / 1000 * fontSize;
+        Matcher word = SimpleTextBox.WORD.matcher(text);
+        while (word.find()) {
+            float start = width(text.substring(0, word.start()));
+            float end = start + width(word.group());
+            Point2D.Float[] corners = { matrix.transformPoint(start, underline), matrix.transformPoint(end, underline),
+                    matrix.transformPoint(start, overline), matrix.transformPoint(end, overline) };
+            float minX = Float.MAX_VALUE, minY = Float.MAX_VALUE, maxX = -Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
+            for (Point2D.Float corner : corners) {
+                minX = Math.min(minX, corner.x);
+                minY = Math.min(minY, corner.y);
+                maxX = Math.max(maxX, corner.x);
+                maxY = Math.max(maxY, corner.y);
+            }
+            writeXMLZone(writer, "ocrx_word", word.group(), new BoundingBox(minX, minY, maxX - minX, maxY - minY),
+                    entityName);
+        }
+    }
+
+    private float width(String s) throws IOException {
+        return fontSize * font.getStringWidth(s) / 1000;
     }
 }

@@ -155,8 +155,8 @@ public class NatureDecouvertesLayout implements InvoiceLayout {
             vendorInfoBox.build(stream,writer);
         }
         else { // add the Payment Info and address
-            float pAW = 330;
             float pAX = topAddrX;
+            float pAW = pageWidth - rightPageMargin - pAX; // the box ends in the page (VAL-10)
             float pAY = topAddrY;
             proba.put("vendor_tax_number_top", proba.get("vendor_address_tax_number"));
 

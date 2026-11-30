@@ -13,6 +13,12 @@ public abstract class ElementBox {
     private static final float maxX = 595;
     private static final float maxY = 842;
 
+    /**
+     * Text fits in a width when it is not more than this much wider, in points. A width can come from a sum of floats,
+     * thus a text at its own width can measure some millionths of a point wider.
+     */
+    protected static final float FIT_TOLERANCE = 0.01f;
+
     protected BoundingBox convertBox(BoundingBox box) {
         float scale = destDpi / srcDpi;
         BoundingBox newbox = new BoundingBox(

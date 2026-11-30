@@ -526,12 +526,10 @@ public class GenericReceiptLayout implements SSDLayout {
             receiptPage.addElement(companyInfoPart);
         }
         sixthPart = new TableRowBox(configRow1v1, 0, 0);
-        List<String> footnotes = this.model.getFootnotes();
-        VerticalContainer foot = new VerticalContainer(0,0,0);
-        for(int i=0;i<footnotes.size();i++){
-            HorizontalContainer hCon = new HorizontalContainer(0,0);
-            hCon.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, footnotes.get(i), Color.BLACK, null, HAlign.CENTER));
-            foot.addElement(hCon);
+        // A footnote that is wider than the column wraps, and each line is centred in the column (RCPT-4)
+        VerticalContainer foot = new VerticalContainer(0,0,300f);
+        for (String footnote : this.model.getFootnotes()) {
+            foot.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, footnote, Color.BLACK, null, HAlign.CENTER));
         }
         foot.alignElements(HAlign.CENTER,300f);
         if(modeEval) {

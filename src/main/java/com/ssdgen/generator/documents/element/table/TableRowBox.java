@@ -29,7 +29,7 @@ public class TableRowBox extends ElementBox {
     }
 
     public TableRowBox(float[] config, float posX, float posY, VAlign valign) {
-        this.config = config;
+        this.config = config.clone(); // setWidth changes the columns of this row only
         this.elements = new ArrayList<>();
         float width = 0;
         for (float row : config) {
@@ -106,9 +106,21 @@ public class TableRowBox extends ElementBox {
         return box;
     }
 
+    /**
+     * Sets the width of the row. The last column gets the difference, and its element wraps to the new column width.
+     * Thus a row that is too wide does not stop the document (STAB-5).
+     */
     @Override
     public void setWidth(float width) throws Exception {
-        throw new Exception("Not allowed");
+        int last = config.length - 1;
+        config[last] += width - box.getWidth();
+        ElementBox element = elements.get(last);
+        element.setWidth(config[last]);
+        box.setWidth(width);
+        if (element.getBBox().getHeight() > box.getHeight()) {
+            box.setHeight(element.getBBox().getHeight());
+        }
+        realignElements();
     }
 
     @Override

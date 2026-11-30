@@ -28,7 +28,6 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -73,13 +72,13 @@ final class OutputValidator {
         // id, title, status for invoices, status for payslips, status for receipts
         FILES("1", "pdf, jpg, xml and json exist and can be read", "STAB-6", "DATA-1", "RCPT-2 DATA-1"),
         IMAGE_SIZE("2", "the JPG size is the XML page size", "ANN-7", "ANN-7", ENFORCED),
-        IN_PAGE("3a", "each XML zone is in the page", "VAL-10", "PAY-1", "RCPT-4"),
-        WORD_BOXES("3b", "each word box is at the position of its PDF text", "ANN-1", ENFORCED, ENFORCED),
-        NO_OVERLAP("3c", "XML zones do not overlap", "VAL-7", "PAY-1", "RCPT-4"),
+        IN_PAGE("3a", "each XML zone is in the page", "VAL-7 VAL-10", "PAY-5", ENFORCED),
+        WORD_BOXES("3b", "each word box is at the position of its PDF text", ENFORCED, ENFORCED, ENFORCED),
+        NO_OVERLAP("3c", "XML zones do not overlap", "VAL-7", "PAY-5", ENFORCED),
         JSON_ON_PAGE("4", "each JSON string is on the page", "ANN-8", ENFORCED, ENFORCED),
         MONEY("5", "amounts agree to the cent, and the total in words is the total", ENFORCED, ENFORCED, ENFORCED),
         TAGS("6", "each word tag is in the README list", "ANN-3", "ANN-3", "ANN-3"),
-        DATES("7", "dates parse and are in order", ENFORCED, "PAY-1", "RCPT-3"),
+        DATES("7", "dates parse and are in order", ENFORCED, ENFORCED, "RCPT-3"),
         BARCODE("8", "the barcode annotation is the value that ZXing reads from the image", ENFORCED, ENFORCED,
                 ENFORCED);
 
@@ -117,7 +116,7 @@ final class OutputValidator {
      * Largest difference in pixels between an edge of an XML word box and the same edge of its PDF text. The
      * generator truncates each XML value to whole pixels, thus a correct edge can be up to 2 pixels off (largest
      * difference on 10,796 correct words: 1.97 pixels). The errors that the rule must find are larger: the space
-     * width error of ANN-1 moved words by up to 220 pixels, and a ligature moves the words after it by 3 to 5 pixels.
+     * width error of ANN-1 moved words by up to 220 pixels, and a ligature moved the words after it by 3 to 5 pixels.
      */
     static final int BOX_TOLERANCE_PX = 3;
 
@@ -384,26 +383,15 @@ final class OutputValidator {
                     run = collector.runs.get(i);
                     text.append(' ');
                 }
-                String unicode = unicode(g);
-                text.append(unicode);
+                text.append(g.getUnicode());
                 if (!space) {
                     first = first == null ? g : first;
                     last = g;
-                    word.append(unicode);
+                    word.append(g.getUnicode());
                 }
             }
             d.pageText = text.toString();
         }
-    }
-
-    /**
-     * The text of a glyph. PDFBox 3 draws ligatures (fi, fl, ...) from the GSUB table of a font. A ligature glyph
-     * gives one character such as U+FB01, thus this method changes it back to its letters.
-     */
-    private static String unicode(TextPosition glyph) {
-        String s = glyph.getUnicode();
-        return s.chars().anyMatch(ch -> ch >= 0xFB00 && ch <= 0xFB4F) ? Normalizer.normalize(s, Normalizer.Form.NFKC)
-                : s;
     }
 
     // Rule 2
@@ -486,7 +474,7 @@ final class OutputValidator {
         }
     }
 
-    // Rule 4. The check ignores spaces and hyphens, because text can wrap, and wrapping adds hyphens.
+    // Rule 4. The check ignores white space, because text can wrap.
     private static void checkJsonOnPage(Checker c) {
         String page = compact(c.d().pageText);
         Map<String, String> strings = new LinkedHashMap<>();
@@ -512,10 +500,10 @@ final class OutputValidator {
         }
     }
 
-    /** Removes white space and hyphens. */
+    /** Removes white space. */
     private static String compact(String s) {
         StringBuilder b = new StringBuilder();
-        s.codePoints().filter(cp -> !Character.isWhitespace(cp) && !Character.isSpaceChar(cp) && cp != '-')
+        s.codePoints().filter(cp -> !Character.isWhitespace(cp) && !Character.isSpaceChar(cp))
                 .forEach(b::appendCodePoint);
         return b.toString();
     }

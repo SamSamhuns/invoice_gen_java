@@ -1,6 +1,9 @@
 package com.ssdgen.generator.documents.data.helper;
 
 import com.ssdgen.generator.documents.common.StandardFonts;
+import org.apache.fontbox.ttf.TTFParser;
+import org.apache.fontbox.ttf.TrueTypeFont;
+import org.apache.pdfbox.io.RandomAccessReadBuffer;
 import org.apache.pdfbox.pdmodel.font.PDType0Font;
 import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
@@ -19,7 +22,6 @@ import com.ibm.icu.text.NumberFormat;
 import java.lang.reflect.Type;
 import java.math.BigDecimal;
 import java.awt.Color;
-import java.io.ByteArrayInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
@@ -378,7 +380,11 @@ public class HelperCommon {
     // The bytes of each font file. The generator reads a file one time (PERF-2).
     private static final Map<String, byte[]> FONT_FILES = new ConcurrentHashMap<>();
 
-    /** Puts a TrueType font of common/font/, for example "Arial.ttf", into the document. */
+    /**
+     * Puts a TrueType font of common/font/, for example "Arial.ttf", into the document. The font does not use its GSUB
+     * table: with GSUB, PDFBox 3 draws ligatures such as "fi", but PDFont.getStringWidth measures each letter. Then the
+     * drawn text is narrower than the measured text, and the word boxes after a ligature are wrong (ANN-1).
+     */
     public static PDFont loadFont(PDDocument doc, String file) throws IOException {
         byte[] bytes = FONT_FILES.computeIfAbsent(file, name -> {
             try {
@@ -387,7 +393,10 @@ public class HelperCommon {
                 throw new UncheckedIOException(e);
             }
         });
-        return PDType0Font.load(doc, new ByteArrayInputStream(bytes));
+        TrueTypeFont ttf = new TTFParser().parse(new RandomAccessReadBuffer(bytes));
+        ttf.setEnableGsub(false);
+        doc.registerTrueTypeFontForClosing(ttf); // the subset is made when the document is saved
+        return PDType0Font.load(doc, ttf, true);
     }
 
     private static PDCustomFonts loadFamily(PDDocument doc, List<String> files) throws IOException {
