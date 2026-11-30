@@ -20,11 +20,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Random;
 import java.util.function.Supplier;
-import java.util.logging.Logger;
 
 public class EmployeeInformation {
 
-    private static final Logger LOGGER = Logger.getLogger(EmployeeInformation.class.getName());
     private final Random random;
     private String employeCode;
     private String registrationNumber; // Matricule
@@ -162,96 +160,12 @@ public class EmployeeInformation {
         return coef;
     }
 
-    public void setSocialSecurityNumber(String socialSecurityNumber) {
-        this.socialSecurityNumber = socialSecurityNumber;
-    }
-
-    public void setEmployment(String employment) {
-        this.employment = employment;
-    }
-
-    public void setContratType(String contratType) {
-        this.contratType = contratType;
-    }
-
-    public void setArrivalDate(String arrivalDate) {
-        this.arrivalDate = arrivalDate;
-    }
-
-    public void setCoef(String coef) {
-        this.coef = coef;
-    }
-
-    public void setEmployeCode(String employeCode) {
-        this.employeCode = employeCode;
-    }
-
-    public void setRegistrationNumber(String registrationNumber) {
-        this.registrationNumber = registrationNumber;
-    }
-
-    public void setAssignment(String assignment) {
-        this.assignment = assignment;
-    }
-
-    public void setClassification(String classification) {
-        this.classification = classification;
-    }
-
-    public void setEchelon(String echelon) {
-        this.echelon = echelon;
-    }
-
-    public void setSocialSecurityCeiling(String socialSecurityCeiling) {
-        this.socialSecurityCeiling = socialSecurityCeiling;
-    }
-
-    public void setTimetable(String timetable) {
-        this.timetable = timetable;
-    }
-
-    public void setHourlyRate(String hourlyRate) {
-        this.hourlyRate = hourlyRate;
-    }
-
-    public void setMincoef(String mincoef) {
-        this.mincoef = mincoef;
-    }
-
-    public void setMonthlyPay(String monthlyPay) {
-        this.monthlyPay = monthlyPay;
-    }
-
-    public void setMonthlyPayRef(String monthlyPayRef) {
-        this.monthlyPayRef = monthlyPayRef;
-    }
-
-    public void setCategoryLabel(String categoryLabel) {
-        this.categoryLabel = categoryLabel;
-    }
-
-    public void setDateSeniority(String dateSeniority) {
-        this.dateSeniority = dateSeniority;
-    }
-
-    public void setPaymentDate(String paymentDate) {
-        PaymentDate = paymentDate;
-    }
-
     public LocalDate getPeriode() {
         return periode;
     }
 
-    public void setPeriode(LocalDate periode) {
-        this.periode = periode;
-    }
-
     public String getConv() {
         return conv;
-    }
-
-    public void setConv(String conv) {
-        this.conv = conv;
     }
 
     public String getEmployeCodeLabel() {

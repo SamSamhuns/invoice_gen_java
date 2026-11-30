@@ -8,21 +8,13 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
-import java.util.logging.Logger;
 
 public class LeaveInformation {
 
-    private static final Logger LOGGER = Logger.getLogger(LeaveInformation.class.getName());
     private final Random random;
     private LocalDate date;
     private int[] cpNMinus1;
     private int[] cpN;
-
-    public LeaveInformation(LocalDate date, Random random) {
-
-        this.date = date;
-        this.random = random;
-    }
 
     public LeaveInformation(LocalDate date, int[] cpNMinus1, int[] cpN, Random random) {
         this.date = date;
@@ -55,24 +47,12 @@ public class LeaveInformation {
         return date;
     }
 
-    public void setDate(LocalDate date) {
-        this.date = date;
-    }
-
     public int[] getCpNMinus1() {
         return cpNMinus1;
     }
 
     public int[] getCpN() {
         return cpN;
-    }
-
-    public void setCpNMinus1(int[] cpNMinus1) {
-        this.cpNMinus1 = cpNMinus1;
-    }
-
-    public void setCpN(int[] cpN) {
-        this.cpN = cpN;
     }
 
     public static class Generator implements ModelGenerator<LeaveInformation> {

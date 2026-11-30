@@ -5,11 +5,8 @@ import com.ssdgen.generator.documents.data.generator.ModelGenerator;
 import net.datafaker.Faker;
 
 import java.util.Locale;
-import java.util.logging.Logger;
 
 public class Employee {
-
-    private static final Logger LOGGER = Logger.getLogger(Employee.class.getName());
 
     private String name;
     private String arrivalDate;

@@ -20,11 +20,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
-import java.util.logging.Logger;
 
 public class ReceiptGSTSummary extends ElementBox {
 
-    private static final Logger LOGGER = Logger.getLogger(VerticalContainer.class.getName());
     private final PDFont font;
     private final PDFont fontB;
     private final float fontSize;

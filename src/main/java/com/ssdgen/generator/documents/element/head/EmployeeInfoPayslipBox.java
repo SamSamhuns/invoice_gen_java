@@ -860,7 +860,6 @@ public class EmployeeInfoPayslipBox extends ElementBox {
     }
 
     public VerticalContainer concatContainersVertically(ElementBox[] parts) throws Exception {
-        int x = 1;
         VerticalContainer result = new VerticalContainer(0, 0, 0);
         for (ElementBox part : parts) {
             result.addElement(part);

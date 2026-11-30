@@ -377,15 +377,14 @@ public class TextMeasurementTest {
         for (long seed = 1; seed <= 30; seed++) {
             InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
             // The total labels of the tax, the tax rate and the total are one long word. Such a word sets the width of
-            // its column, thus it fills its column. Most tables have two of these columns side by side. The table does
-            // not use the label of the total with discount.
+            // its column, thus it fills its column. Most tables have two of these columns side by side.
             ProductContainer pc = model.getProductContainer();
             String label = "Columntotal";
             ProductContainer labels = new ProductContainer(pc.getCurrency(), pc.getNameHead(), pc.getCodeHead(),
                     pc.getQtyHead(), pc.getQtySuffix(), pc.getUPHead(), pc.getLineTotalHead(), pc.getsnHead(),
                     pc.getTaxHead(), pc.getTaxRateHead(), label, label, pc.getDiscountHead(),
                     pc.getDiscountRateHead(), pc.getDiscountRateTotalHead(), pc.getDiscountTotalHead(),
-                    pc.getTotalHead(), pc.getWithTaxTotalHead(), label, label);
+                    pc.getTotalHead(), pc.getWithTaxTotalHead(), label);
             pc.getProducts().forEach(labels::addProduct);
             model.setProductContainer(labels);
             Map<String, Boolean> proba = tableFlags();

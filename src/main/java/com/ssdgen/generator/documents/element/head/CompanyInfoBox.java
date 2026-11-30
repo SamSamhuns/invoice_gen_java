@@ -28,7 +28,6 @@ public class CompanyInfoBox extends ElementBox {
     private Model model;
     private VerticalContainer container;
     private HorizontalContainer hcontainer;
-    private PDDocument document;
     private PDImageXObject logo;
     private IDNumbers idnumObj;
     private String[] idNames;
@@ -60,7 +59,6 @@ public class CompanyInfoBox extends ElementBox {
         this.fontB = fontB;
         this.fontSize = fontSize;
         this.model = model;
-        this.document = document;
         this.container = new VerticalContainer(0, 0, 0);
         this.hcontainer = new HorizontalContainer(0, 0);
         this.idnumObj = model.getCompany().getIdNumbers();
@@ -378,7 +376,6 @@ public class CompanyInfoBox extends ElementBox {
     }
 
     public VerticalContainer concatContainersVertically(ElementBox[] parts) throws Exception {
-        int x = 1;
         VerticalContainer result = new VerticalContainer(0, 0, 0);
         for (ElementBox part : parts) {
             result.addElement(part);

@@ -36,24 +36,12 @@ public class Logo {
         return fullPath;
     }
 
-    public void setFullPath(String fullPath) {
-        this.fullPath = fullPath;
-    }
-
     public String getName() {
         return name;
     }
 
-    public void setName(String name) {
-        this.name = name;
-    }
-
     public List<Integer> getThemeRGB() {
         return themeRGB;
-    }
-
-    public void setThemeRGB(List<Integer> themeRGB) {
-        this.themeRGB = themeRGB;
     }
 
     @Override
@@ -91,12 +79,6 @@ public class Logo {
 
     public static List<Logo> getLogoList() {
         return logoIndex.get().all();
-    }
-
-    public Logo(String fullPath, String name, List<Integer> themeRGB) {
-        this.fullPath = fullPath;
-        this.name = name;
-        this.themeRGB = themeRGB;
     }
 
     public Logo(GenerationContext ctx, String companyName) {

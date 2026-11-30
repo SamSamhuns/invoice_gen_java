@@ -250,8 +250,8 @@ public class SalaryCotisationTable {
                 table.addLineSalary(baseLine);
 
                 // The pay lines between the base salary and the gross salary. In the file, base 1 is the base
-                // salary, base 2 is a random base, and salary rate 2 is the overtime rate at 25 %: 1.25 x the hourly
-                // rate, rounded to the cent (PAY-10).
+                // salary, and salary rate 2 is the overtime rate at 25 %: 1.25 x the hourly rate, rounded to the cent
+                // (PAY-10).
                 // - overtime (the base is a number of hours): amount = hours x rate
                 // - bonus (base 1): amount = base salary x rate / 100
                 // - fixed amount, for example a benefit in kind (a base and no rate): amount = base
@@ -262,8 +262,6 @@ public class SalaryCotisationTable {
                     boolean bonus = isMarker(line.getBase(), 1);
                     if (bonus) {
                         line.setBase(monthlyPay);
-                    } else if (isMarker(line.getBase(), 2)) {
-                        line.setBase(cents(random.nextDouble() * 200));
                     }
                     if (isMarker(line.getSalaryRate(), 2)) {
                         line.setSalaryRate(hourlyRate.multiply(new BigDecimal("1.25"))

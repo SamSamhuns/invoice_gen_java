@@ -8,11 +8,9 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Random;
-import java.util.logging.Logger;
 
 public class SumUpSalary {
 
-    private static final Logger LOGGER = Logger.getLogger(SumUpSalary.class.getName());
     private final Random random;
 
     public SumUpSalary(Random random) {

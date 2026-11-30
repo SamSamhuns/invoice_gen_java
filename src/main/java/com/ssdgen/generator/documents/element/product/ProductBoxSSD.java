@@ -22,11 +22,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
-import java.util.logging.Logger;
 
 public class ProductBoxSSD extends ElementBox {
 
-    private static final Logger LOGGER = Logger.getLogger(VerticalContainer.class.getName());
     private final PDFont font;
     private final PDFont fontB;
     private final float fontSize;
@@ -86,8 +84,6 @@ public class ProductBoxSSD extends ElementBox {
             case "PTWTX":
                 productElement = product.getFmtTotalPrice();
                 break;
-            // case "sn": productElement = product.getFmtTotalPrice();
-            // break;
 
             default:
                 return "Invalid Product Name";
@@ -132,7 +128,6 @@ public class ProductBoxSSD extends ElementBox {
                 halign = HAlign.CENTER;
                 if (colname.equals("PD"))
                     halign = HAlign.LEFT;
-                // System.out.println(colname + productElement);
                 productLine.addElement(new SimpleTextBox(fontB, fontSize, 0, 0, productElement, Color.BLACK, null,
                         halign, EntityTag.item(ProductTableBox.PRODUCT_COLUMNS.get(colname))), false);
             }

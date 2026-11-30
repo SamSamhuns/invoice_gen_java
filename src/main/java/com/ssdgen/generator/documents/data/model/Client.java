@@ -7,11 +7,8 @@ import net.datafaker.Faker;
 import java.util.Locale;
 import java.util.List;
 import java.util.Map;
-import java.util.logging.Logger;
 
 public class Client {
-
-    private static final Logger LOGGER = Logger.getLogger(Client.class.getName());
 
     private IDNumbers idNumbers;
 

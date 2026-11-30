@@ -3,15 +3,7 @@ package com.ssdgen.generator.documents.layout;
 import com.ssdgen.generator.documents.PageImage;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.model.InvoiceModel;
-import com.ssdgen.generator.documents.layout.amazon.AmazonLayout;
-import com.ssdgen.generator.documents.layout.bdmobilier.BDmobilierLayout;
-import com.ssdgen.generator.documents.layout.cdiscount.CdiscountLayout;
-import com.ssdgen.generator.documents.layout.darty.DartyLayout;
 import com.ssdgen.generator.documents.layout.invoiceSSD.InvoiceSSDLayout;
-import com.ssdgen.generator.documents.layout.ldlc.LDLCLayout;
-import com.ssdgen.generator.documents.layout.macomp.MACOMPLayout;
-import com.ssdgen.generator.documents.layout.materielnet.MaterielnetLayout;
-import com.ssdgen.generator.documents.layout.naturedecouvertes.NatureDecouvertesLayout;
 import org.apache.pdfbox.pdmodel.PDDocument;
 
 import javax.xml.stream.XMLOutputFactory;
@@ -23,8 +15,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
 
 public class InvoiceSSDGenerator {
@@ -90,16 +80,6 @@ public class InvoiceSSDGenerator {
     }
 
     public static void main(String[] args) throws Exception {
-        List<InvoiceLayout> availablesLayout = new ArrayList<>();
-        availablesLayout.add(new AmazonLayout());
-        availablesLayout.add(new BDmobilierLayout());
-        availablesLayout.add(new CdiscountLayout());
-        availablesLayout.add(new DartyLayout());
-        availablesLayout.add(new LDLCLayout());
-        availablesLayout.add(new MACOMPLayout());
-        availablesLayout.add(new MaterielnetLayout());
-        availablesLayout.add(new NatureDecouvertesLayout());
-
         Path generated = Paths.get("target/generated/" + args[0]);
         // The evaluation XML file goes to the xmlEval folder, with the name of the XML file
         Files.createDirectories(generated.resolve("xmlEval"));

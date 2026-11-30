@@ -25,11 +25,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
-import java.util.logging.Logger;
 
 public class ReceiptProductBox extends ElementBox {
 
-    private static final Logger LOGGER = Logger.getLogger(VerticalContainer.class.getName());
     private final PDFont font;
     private final PDFont fontB;
     private final float fontSize;
@@ -104,9 +102,7 @@ public class ReceiptProductBox extends ElementBox {
             headLabels.put("PD", productContainer.getNameHead());
             headLabels.put("QTY", productContainer.getQtyHead());
             headLabels.put("UP", productContainer.getUPHead());
-            // headLabels.put("TXR", productContainer.getTaxRateHead());
             headLabels.put("PTWTX", productContainer.getLineTotalHead());
-            // headLabels.put("SNO", productContainer.getsnHead());
         }
 
         int chosenFormatIndex = getRandom().nextInt(tableFormat.size());
@@ -142,14 +138,9 @@ public class ReceiptProductBox extends ElementBox {
                     case "UP" -> item.setUnitPrice(productElement);
                     case "PTWTX" -> item.setSubTotal(productElement);
                 }
-                /*
-                 * if(colname.equals("SNO"))
-                 * productElement = Integer.toString(productNum);
-                 */
                 halign = HAlign.CENTER;
                 if (colname.equals("PD"))
                     halign = HAlign.LEFT;
-                // System.out.println(colname + productElement);
                 productLine.addElement(new SimpleTextBox(font, fontSize, 0, 0, productElement, Color.BLACK, null,
                         halign, EntityTag.item(ProductTableBox.PRODUCT_COLUMNS.get(colname))), false);
             }

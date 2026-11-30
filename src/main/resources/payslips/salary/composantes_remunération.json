@@ -11,8 +11,6 @@
   [{
     "codeElement": 454,
     "heading": "BASE SALARY",
-    "base": 151.67,
-    "salaryRate": 2,
     "employeeContributions": 0,
     "employerRate": 0,
     "employerContributions": 0
@@ -57,8 +55,6 @@
     {
       "codeElement": 12,
       "heading": "BASE SALARY",
-      "base": 151.67,
-      "salaryRate": 2,
       "employeeContributions": 0,
       "employerRate": 0,
       "employerContributions": 0

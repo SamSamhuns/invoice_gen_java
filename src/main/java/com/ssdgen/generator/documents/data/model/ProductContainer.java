@@ -44,18 +44,16 @@ public class ProductContainer {
     private final String discountRateTotalHead;
     private final String discountRateHead;
     private final String discountTotalHead;
-    // totals with tax, discount and both
+    // totals without tax, with tax, and with tax and discount
     private final String totalHead;
     private final String withTaxTotalHead;
-    private final String withDiscountTotalHead;
     private final String withTaxAndDiscountTotalHead;
 
     public ProductContainer(String currency, String nameHead, String codeHead, String qtyHead, String qtySuffix,
             String unitPriceHead, String lineTotalHead, String snHead,
             String taxHead, String taxRateHead, String taxRateTotalHead, String taxTotalHead,
             String discountHead, String discountRateHead, String discountRateTotalHead, String discountTotalHead,
-            String totalHead, String withTaxTotalHead, String withDiscountTotalHead,
-            String withTaxAndDiscountTotalHead) {
+            String totalHead, String withTaxTotalHead, String withTaxAndDiscountTotalHead) {
         this.setCurrency(currency);
         this.nameHead = nameHead;
         this.codeHead = codeHead;
@@ -77,7 +75,6 @@ public class ProductContainer {
 
         this.totalHead = totalHead;
         this.withTaxTotalHead = withTaxTotalHead;
-        this.withDiscountTotalHead = withDiscountTotalHead;
         this.withTaxAndDiscountTotalHead = withTaxAndDiscountTotalHead;
     }
 
@@ -244,7 +241,7 @@ public class ProductContainer {
         return discountTotalHead;
     }
 
-    // total, total+tax, total+discount, total+tax+discount getter heads //
+    // total, total+tax, total+tax+discount getter heads //
 
     public String getTotalHead() {
         return totalHead;
@@ -252,10 +249,6 @@ public class ProductContainer {
 
     public String getWithTaxTotalHead() {
         return withTaxTotalHead;
-    }
-
-    public String getWithDiscountTotalHead() {
-        return withDiscountTotalHead;
     }
 
     public String getWithTaxAndDiscountTotalHead() {
@@ -357,7 +350,7 @@ public class ProductContainer {
         private static final Map<String, List<String>> discountTotalHeads = Map.of(
                 "fr", List.of("Montant de la remise"),
                 "en", List.of("Discount (Amt|Amount)", "(Total|Final|Gross) (Disc|Discount)"));
-        // total, total+tax, total+discount, total+tax+discount heads //
+        // total, total+tax, total+tax+discount heads //
         private static final Map<String, List<String>> totalHeads = Map.of(
                 "fr", List.of("Montant H\\.T\\.", "Montant HT"),
                 "en", List.of("(Total|Amt|Amount|Gross)", "Total Net (Amt|Amount)",
@@ -366,10 +359,6 @@ public class ProductContainer {
                 "fr", List.of("Montant TTC"),
                 "en", List.of("Total (Amt|Amount) (with|w/) (Tax|TAX|Vat|VAT)",
                         "(Total|Amt|Amount) (with|w/) (Tax|TAX|Vat|VAT)"));
-        private static final Map<String, List<String>> withDiscountTotalHeads = Map.of(
-                "fr", List.of("Montant avec remise"),
-                "en", List.of("Net (Amt|Amount)", "(Total|Final) Amount w/ (Disc|Discount)",
-                        "(Total|Final) (w/|with) (Disc|Discount)"));
         private static final Map<String, List<String>> withTaxAndDiscountTotalHeads = Map.of(
                 "fr", List.of("Montant TTC", "Total TTC", "Net à payer"),
                 "en", List.of("(Amt|Amount|Balance) to pay", "(Total|Final) (Amt|Amount|Payable|Due)",
@@ -428,7 +417,6 @@ public class ProductContainer {
                     randomHead(discountTotalHeads.get(language), ctx),
                     randomHead(totalHeads.get(language), ctx),
                     randomHead(withTaxTotalHeads.get(language), ctx),
-                    randomHead(withDiscountTotalHeads.get(language), ctx),
                     randomHead(withTaxAndDiscountTotalHeads.get(language), ctx));
 
             Boolean discountAvailable = false; // ctx.getRandom().nextInt(100) < 10; TODO uncomment

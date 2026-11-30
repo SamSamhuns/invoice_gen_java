@@ -4,17 +4,12 @@ import java.util.List;
 
 public class CategoryEmployee {
 
-    private String category_code;
     private String category;
     // the category of the coefficient range in categorie_coeff.json
     private String coeff_category;
     List<Job> list_job;
 
     public CategoryEmployee() {
-    }
-
-    public String getCode_categorie() {
-        return category_code;
     }
 
     public String getCategorie() {

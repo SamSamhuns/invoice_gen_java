@@ -64,7 +64,6 @@ public class CompanyInfoBoxPayslip extends ElementBox {
         this.hcontainer = new HorizontalContainer(0, 0);
         this.idnumObj = model.getCompany().getIdNumbers();
         this.logo = HelperCommon.loadImage(document, "common/logo/" + model.getCompany().getLogo().getFullPath());
-        this.idNames = idNumbersOrder.get(model.getRandom().nextInt(idNumbersOrder.size()));
     }
 
     /** The tag of the value of an ID number: Siret, Toa (NAF), Cid (Siren) or Vat. */
@@ -194,7 +193,6 @@ public class CompanyInfoBoxPayslip extends ElementBox {
     }
 
     public VerticalContainer concatContainersVertically(ElementBox[] parts) throws Exception {
-        int x = 1;
         VerticalContainer result = new VerticalContainer(0, 0, 0);
         for (ElementBox part : parts) {
             result.addElement(part);

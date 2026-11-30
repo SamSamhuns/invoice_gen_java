@@ -7,11 +7,8 @@ import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import javax.xml.stream.XMLStreamWriter;
 import java.util.Map;
 import java.util.TreeMap;
-import java.util.logging.Logger;
 
 public class LayeredContainer extends ElementBox {
-
-    private static final Logger LOGGER = Logger.getLogger(LayeredContainer.class.getName());
 
     private final Map<Integer, ElementBox> elements;
     private final BoundingBox box;

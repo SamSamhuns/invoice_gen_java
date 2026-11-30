@@ -1,5 +1,4 @@
 [{
-    "category_code": "1",
     "category": "Farmers",
     "coeff_category": "worker",
     "list_job": [{
@@ -11,7 +10,6 @@
     }]
   },
   {
-    "category_code": "2",
     "category": "Artisans, merchants and entrepreneurs",
     "coeff_category": "supervisor",
     "list_job": [{
@@ -45,7 +43,6 @@
   },
 
   {
-    "category_code": "3",
     "category": "Executives and higher intellectual professions",
     "coeff_category": "executive",
     "list_job": [{
@@ -439,7 +436,6 @@
     ]
   },
   {
-    "category_code": "4",
     "category": "Intermediate professions",
     "coeff_category": "intermediate",
     "list_job": [{
@@ -790,7 +786,6 @@
     }]
   },
   {
-    "category_code": "5",
     "category": "Employees",
     "coeff_category": "employee",
     "list_job": [{
@@ -1024,7 +1019,6 @@
     }]
   },
   {
-    "category_code": "6",
     "category": "Workers",
     "coeff_category": "worker",
     "list_job": [{

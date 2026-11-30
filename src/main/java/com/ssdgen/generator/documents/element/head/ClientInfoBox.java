@@ -8,7 +8,6 @@ import com.ssdgen.generator.documents.element.container.HorizontalContainer;
 import com.ssdgen.generator.documents.element.container.VerticalContainer;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBox;
 import com.ssdgen.generator.documents.data.model.Client;
-import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.font.PDFont;
 
@@ -21,16 +20,14 @@ public class ClientInfoBox extends ElementBox {
     private float fontSize;
     private InvoiceModel model;
     private final VerticalContainer container;
-    private PDDocument document;
     private String addressType;
 
-    public ClientInfoBox(PDFont font, PDFont fontB, float fontSize, InvoiceModel model, PDDocument document,
-            String addressType) throws Exception {
+    public ClientInfoBox(PDFont font, PDFont fontB, float fontSize, InvoiceModel model, String addressType)
+            throws Exception {
         this.font = font;
         this.fontB = fontB;
         this.fontSize = fontSize;
         this.model = model;
-        this.document = document;
         this.addressType = addressType;
         this.container = new VerticalContainer(0, 0, 0);
         this.init();

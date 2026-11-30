@@ -266,7 +266,7 @@ public class InvoiceSSDLayout implements SSDLayout {
         }
         invoicePage.addElement(firstPart);
         secondPart = new TableRowBox(configRow2, 0, 0, VAlign.CENTER);
-        ClientInfoBox billingInfoBox = new ClientInfoBox(fonts[2], fonts[1], fontSize, this.model, document, "Billing");
+        ClientInfoBox billingInfoBox = new ClientInfoBox(fonts[2], fonts[1], fontSize, this.model, "Billing");
         VerticalContainer clientAddress = new VerticalContainer(0,0,0);
         clientAddress.addElement(billingInfoBox);
         Boolean shipAddAvailable = true;
@@ -281,7 +281,7 @@ public class InvoiceSSDLayout implements SSDLayout {
             clientInfosOptCl.add(leftInfoClasses.get(i));
         }
         if(shipAddAvailable && shipBillhoriz ){
-            ClientInfoBox shippingInfoBox = new ClientInfoBox(fonts[2], fonts[1], fontSize, this.model, document, "Shipping");
+            ClientInfoBox shippingInfoBox = new ClientInfoBox(fonts[2], fonts[1], fontSize, this.model, "Shipping");
             ClientInfoBox clientOtherInfo = new ClientInfoBox(getLeftInfo(false, false, true, true,true));
             shipAddAvailable = false;
             Map<Integer, ElementBox> clientElements = new HashMap<>();
@@ -315,7 +315,7 @@ public class InvoiceSSDLayout implements SSDLayout {
             }
         else{
             if(shipAddAvailable && !shipBillhoriz) {
-                ClientInfoBox shippingInfoBox = new ClientInfoBox(fonts[2], fonts[1], fontSize, this.model, document, "Shipping");
+                ClientInfoBox shippingInfoBox = new ClientInfoBox(fonts[2], fonts[1], fontSize, this.model, "Shipping");
                 clientAddress.addElement(new BorderBox(Color.WHITE,Color.WHITE, 0,0, 0, 0, 10));
                 clientAddress.addElement(shippingInfoBox);
             }

@@ -70,10 +70,6 @@ public class RotatedTextBox extends ElementBox {
         throw new Exception("Not allowed");
     }
 
-    public void setTextColor(Color color) {
-        this.textColor = color;
-    }
-
     @Override
     public void translate(float offsetX, float offsetY) {
         this.getBBox().translate(offsetX, offsetY);
