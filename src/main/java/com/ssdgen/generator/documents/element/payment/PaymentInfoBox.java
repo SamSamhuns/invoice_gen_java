@@ -8,6 +8,7 @@ import com.ssdgen.generator.documents.data.model.Company;
 
 import com.ssdgen.generator.documents.element.BoundingBox;
 import com.ssdgen.generator.documents.element.ElementBox;
+import com.ssdgen.generator.documents.element.EntityTag;
 import com.ssdgen.generator.documents.element.table.TableRowBox;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBox;
 import com.ssdgen.generator.documents.element.container.HorizontalContainer;
@@ -59,38 +60,38 @@ public class PaymentInfoBox extends ElementBox {
         PaymentInfo payment = model.getPaymentInfo();
         annot.setPaymentto(new InvoiceAnnotModel.Paymentto());
 
-        SimpleTextBox paymentHeader = new SimpleTextBox(fontB, fontSizeBig, 0, 0, payment.getAddressHeader(), "PH");
-        SimpleTextBox bankNameLabel = new SimpleTextBox(fontNB, fontSizeSmall, 0, 0, payment.getLabelBankName() + ": ",
-                "PBN");
-        SimpleTextBox bankNameValue = new SimpleTextBox(fontN, fontSizeSmall, 0, 0, payment.getValueBankName(), "PBN");
+        SimpleTextBox paymentHeader = new SimpleTextBox(fontB, fontSizeBig, 0, 0, payment.getAddressHeader());
+        SimpleTextBox bankNameLabel = new SimpleTextBox(fontNB, fontSizeSmall, 0, 0, payment.getLabelBankName() + ": ");
+        SimpleTextBox bankNameValue = new SimpleTextBox(fontN, fontSizeSmall, 0, 0, payment.getValueBankName(),
+                EntityTag.PBN);
         SimpleTextBox accountNameLabel = new SimpleTextBox(fontNB, fontSizeSmall, 0, 0,
-                payment.getLabelAccountName() + ": ", "PAName");
+                payment.getLabelAccountName() + ": ");
         SimpleTextBox accountNameValue = new SimpleTextBox(fontN, fontSizeSmall, 0, 0, payment.getValueAccountName(),
-                "PAName");
+                EntityTag.PAName);
         SimpleTextBox accountNumberLabel = new SimpleTextBox(fontNB, fontSizeSmall, 0, 0,
-                payment.getLabelAccountNumber() + ": ", "PANum");
+                payment.getLabelAccountNumber() + ": ");
         SimpleTextBox accountNumberValue = new SimpleTextBox(fontN, fontSizeSmall, 0, 0,
-                payment.getValueAccountNumber(), "PANum");
+                payment.getValueAccountNumber(), EntityTag.PANum);
         SimpleTextBox branchNameLabel = new SimpleTextBox(fontNB, fontSizeSmall, 0, 0,
-                payment.getLabelBranchName() + ": ", "PBName");
+                payment.getLabelBranchName() + ": ");
         SimpleTextBox branchNameValue = new SimpleTextBox(fontN, fontSizeSmall, 0, 0, payment.getValueBranchName(),
-                "PBName");
+                EntityTag.PBName);
         SimpleTextBox ibanNumberLabel = new SimpleTextBox(fontNB, fontSizeSmall, 0, 0,
-                payment.getLabelIBANNumber() + ": ", "PBNum");
+                payment.getLabelIBANNumber() + ": ");
         SimpleTextBox ibanNumberValue = new SimpleTextBox(fontN, fontSizeSmall, 0, 0, payment.getValueIBANNumber(),
-                "PBNum");
+                EntityTag.PBNum);
         SimpleTextBox routingNumberLabel = new SimpleTextBox(fontNB, fontSizeSmall, 0, 0,
-                payment.getLabelRoutingNumber() + ": ", "PBNum");
+                payment.getLabelRoutingNumber() + ": ");
         SimpleTextBox routingNumberValue = new SimpleTextBox(fontN, fontSizeSmall, 0, 0,
-                payment.getValueRoutingNumber(), "PBNum");
+                payment.getValueRoutingNumber(), EntityTag.PRNum);
         SimpleTextBox swiftCodeLabel = new SimpleTextBox(fontNB, fontSizeSmall, 0, 0,
-                payment.getLabelSwiftCode() + ": ", "PSNum");
+                payment.getLabelSwiftCode() + ": ");
         SimpleTextBox swiftCodeValue = new SimpleTextBox(fontN, fontSizeSmall, 0, 0, payment.getValueSwiftCode(),
-                "PSNum");
+                EntityTag.PSNum);
         SimpleTextBox vatNumberLabel = new SimpleTextBox(fontNB, fontSizeSmall, 0, 0,
-                company.getIdNumbers().getVatLabel() + ": ", "SVAT");
+                company.getIdNumbers().getVatLabel() + ": ");
         SimpleTextBox vatNumberValue = new SimpleTextBox(fontN, fontSizeSmall, 0, 0,
-                company.getIdNumbers().getVatValue(), "SVAT");
+                company.getIdNumbers().getVatValue(), EntityTag.SVAT);
 
         if (proba.get("payment_address_tabular")) {
             // The columns get the measured width of the widest label and of the widest value. A row that is wider

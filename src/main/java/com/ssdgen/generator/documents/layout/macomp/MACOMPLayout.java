@@ -12,6 +12,7 @@ import com.ssdgen.generator.documents.data.model.Client;
 import com.ssdgen.generator.documents.data.model.Company;
 import com.ssdgen.generator.documents.data.model.ProductContainer;
 
+import com.ssdgen.generator.documents.element.EntityTag;
 import com.ssdgen.generator.documents.element.HAlign;
 import com.ssdgen.generator.documents.element.head.VendorInfoBox;
 import com.ssdgen.generator.documents.element.head.BillingInfoBox;
@@ -23,6 +24,7 @@ import com.ssdgen.generator.documents.element.border.BorderBox;
 import com.ssdgen.generator.documents.element.container.VerticalContainer;
 import com.ssdgen.generator.documents.element.payment.PaymentInfoBox;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBox;
+import com.ssdgen.generator.documents.element.textbox.SimpleTextBox.Part;
 import com.ssdgen.generator.documents.element.image.ImageBox;
 import com.ssdgen.generator.documents.element.footer.StampBox;
 import com.ssdgen.generator.documents.element.footer.FootCompanyBox;
@@ -129,7 +131,7 @@ public class MACOMPLayout implements InvoiceLayout {
 
         String docTitle = (rnd.nextBoolean() ? "Tax Invoice": "Invoice");
         if (proba.get("doc_title_top")) {
-            SimpleTextBox docTitleBox = new SimpleTextBox(fontB, 15,0,0, docTitle,"title");
+            SimpleTextBox docTitleBox = new SimpleTextBox(fontB, 15,0,0, docTitle,EntityTag.TITLE);
             docTitleBox.translate(pageMiddleX-docTitleBox.getBBox().getWidth()/2, pageHeight-topPageMargin);
             docTitleBox.build(stream,writer);
             annot.setTitle(docTitle);
@@ -153,7 +155,8 @@ public class MACOMPLayout implements InvoiceLayout {
         }
 
         // Invoice number
-        new SimpleTextBox(fontB, fontSize+2, pageMiddleX, 740, ref.getLabelInvoice()+" : "+ ref.getValueInvoice()).build(stream,writer);
+        new SimpleTextBox(fontB, fontSize+2, pageMiddleX, 740, List.of(new Part(ref.getLabelInvoice()+" : "),
+                new Part(ref.getValueInvoice(), EntityTag.IN))).build(stream,writer);
         annot.getInvoice().setInvoiceId(ref.getValueInvoice());
 
         // Vendor/company address
@@ -196,7 +199,7 @@ public class MACOMPLayout implements InvoiceLayout {
         if (proba.get("invoice_date_top")) {
             TableRowBox infoRow1 = new TableRowBox(configRowInfo, 0, 0);
             infoRow1.addElement(new SimpleTextBox(fontB, fontSize+1, 0,0, model.getDate().getLabelInvoice(),black, null, HAlign.LEFT));
-            infoRow1.addElement(new SimpleTextBox(fontN, fontSize, 0,0, model.getDate().getValueInvoice()));
+            infoRow1.addElement(new SimpleTextBox(fontN, fontSize, 0,0, model.getDate().getValueInvoice(), EntityTag.IDATE));
             invoiceInfoCont.addElement(infoRow1);
             invoiceInfoCont.addElement(new BorderBox(white,white, 0,0, 0,0,2));
             annot.getInvoice().setInvoiceDate(model.getDate().getValueInvoice());
@@ -204,7 +207,7 @@ public class MACOMPLayout implements InvoiceLayout {
         else {  // payment due date
             TableRowBox infoRow1 = new TableRowBox(configRowInfo, 0, 0);
             infoRow1.addElement(new SimpleTextBox(fontB, fontSize+1, 0,0, model.getDate().getLabelPaymentDue(),black, null, HAlign.LEFT));
-            infoRow1.addElement(new SimpleTextBox(fontN, fontSize, 0,0, model.getDate().getValuePaymentDue()));
+            infoRow1.addElement(new SimpleTextBox(fontN, fontSize, 0,0, model.getDate().getValuePaymentDue(), EntityTag.DDATE));
             invoiceInfoCont.addElement(infoRow1);
             invoiceInfoCont.addElement(new BorderBox(white,white, 0,0, 0,0,2));
             annot.getInvoice().setInvoiceDueDate(model.getDate().getValuePaymentDue());
@@ -212,13 +215,13 @@ public class MACOMPLayout implements InvoiceLayout {
         // client number
         TableRowBox infoRow2 = new TableRowBox(configRowInfo,0, 0);
         infoRow2.addElement(new SimpleTextBox(fontB, fontSize+1, 0,0, ref.getLabelClient(),black, null, HAlign.LEFT));
-        infoRow2.addElement(new SimpleTextBox(fontN, fontSize, 0,0, ref.getValueClient()));
+        infoRow2.addElement(new SimpleTextBox(fontN, fontSize, 0,0, ref.getValueClient(), EntityTag.CNUM));
         invoiceInfoCont.addElement(infoRow2);
         invoiceInfoCont.addElement(new BorderBox(white,white, 0,0, 0,0,2));
         // purchase order id
         TableRowBox infoRow3 = new TableRowBox(configRowInfo,0, 0);
         infoRow3.addElement(new SimpleTextBox(fontB, fontSize+1, 0,0, ref.getLabelOrder(),black, null, HAlign.LEFT));
-        infoRow3.addElement(new SimpleTextBox(fontN, fontSize, 0,0, ref.getValueOrder(),black, null, HAlign.LEFT));
+        infoRow3.addElement(new SimpleTextBox(fontN, fontSize, 0,0, ref.getValueOrder(),black, null, HAlign.LEFT, EntityTag.ONUM));
         invoiceInfoCont.addElement(infoRow3);
         invoiceInfoCont.addElement(new BorderBox(white,white, 0,0, 0,0,2));
         annot.getInvoice().setInvoiceOrderId(ref.getValueOrder());
@@ -226,7 +229,7 @@ public class MACOMPLayout implements InvoiceLayout {
         if (proba.get("payment_terms_top")) {
             TableRowBox infoRow4 = new TableRowBox(configRowInfo,0, 0);
             infoRow4.addElement(new SimpleTextBox(fontB, fontSize+1, 0,0, payment.getLabelPaymentTerm(),black, null, HAlign.LEFT));
-            infoRow4.addElement(new SimpleTextBox(fontN, fontSize, 0,0, payment.getValuePaymentTerm(),black, null, HAlign.LEFT));
+            infoRow4.addElement(new SimpleTextBox(fontN, fontSize, 0,0, payment.getValuePaymentTerm(),black, null, HAlign.LEFT, EntityTag.PTERM));
             invoiceInfoCont.addElement(infoRow4);
             invoiceInfoCont.addElement(new BorderBox(white,white, 0,0, 0,0,2));
             annot.getInvoice().setPaymentTerm(payment.getValuePaymentTerm());
@@ -234,7 +237,7 @@ public class MACOMPLayout implements InvoiceLayout {
         else {  // payment type
             TableRowBox infoRow4 = new TableRowBox(configRowInfo,0, 0);
             infoRow4.addElement(new SimpleTextBox(fontB, fontSize+1, 0,0, payment.getLabelPaymentType(),black, null, HAlign.LEFT));
-            infoRow4.addElement(new SimpleTextBox(fontN, fontSize, 0,0, payment.getValuePaymentType(),black, null, HAlign.LEFT));
+            infoRow4.addElement(new SimpleTextBox(fontN, fontSize, 0,0, payment.getValuePaymentType(),black, null, HAlign.LEFT, EntityTag.PMODE));
             invoiceInfoCont.addElement(infoRow4);
             invoiceInfoCont.addElement(new BorderBox(white,white, 0,0, 0, 0, 2));
         }
@@ -252,8 +255,9 @@ public class MACOMPLayout implements InvoiceLayout {
 
         // Add Signature at bottom
         if (proba.get("signature_bottom")) {
-            String sigText = company.getSignature().getLabel()+" "+(company.getName().length() < 25 ? company.getName() : "");
-            SimpleTextBox sigTextBox = new SimpleTextBox(fontN,8,0,0,sigText, "Signature");
+            String sigName = company.getName().length() < 25 ? company.getName() : "";
+            SimpleTextBox sigTextBox = new SimpleTextBox(fontN,8,0,0,List.of(new Part(company.getSignature().getLabel()+" "),
+                    new Part(sigName, EntityTag.SN)));
 
             float sigTX;
             float sigTY = 130;
@@ -317,7 +321,7 @@ public class MACOMPLayout implements InvoiceLayout {
         // if no signature anåd no stamp, then add a footer note
         else if (!proba.get("signature_bottom")) {
             String noStampMsg = "*This document is computer generated and does not require a signature or \nthe Company's stamp in order to be considered valid";
-            SimpleTextBox noStampMsgBox = new SimpleTextBox(fontN,7,0,0, noStampMsg, "footnote");
+            SimpleTextBox noStampMsgBox = new SimpleTextBox(fontN,7,0,0, noStampMsg);
             noStampMsgBox.translate(pageMiddleX-noStampMsgBox.getBBox().getWidth()/2, 120);
             noStampMsgBox.build(stream,writer);
         }

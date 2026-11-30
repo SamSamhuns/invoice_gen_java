@@ -18,10 +18,12 @@ import com.ssdgen.generator.documents.element.head.VendorInfoBox;
 import com.ssdgen.generator.documents.element.head.BillingInfoBox;
 import com.ssdgen.generator.documents.element.head.ShippingInfoBox;
 import com.ssdgen.generator.documents.element.footer.StampBox;
+import com.ssdgen.generator.documents.element.EntityTag;
 import com.ssdgen.generator.documents.element.HAlign;
 import com.ssdgen.generator.documents.element.border.BorderBox;
 import com.ssdgen.generator.documents.element.container.VerticalContainer;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBox;
+import com.ssdgen.generator.documents.element.textbox.SimpleTextBox.Part;
 import com.ssdgen.generator.documents.element.image.ImageBox;
 import com.ssdgen.generator.documents.element.line.HorizontalLineBox;
 
@@ -145,13 +147,17 @@ public class AmazonLayout implements InvoiceLayout {
         VerticalContainer topTextCont = new VerticalContainer(leftPageMargin, 810, 500);
         topTextCont.addElement(new SimpleTextBox(fontN, 9, 0, 0, "Page 1 of 1" + ((rnd.nextBoolean()) ? ", 1-1/1": ".")));
         String docTitle = (rnd.nextBoolean() ? "Tax Invoice": "Invoice");
-        String textTopInvString = ((rnd.nextBoolean()) ? docTitle+" for ": docTitle+" dated ")+model.getDate().getValueInvoice();
+        // "<title> for <date>", "<title> dated <date>" or "<label> <number> for <date>"
+        Part date = new Part(model.getDate().getValueInvoice(), EntityTag.IDATE);
+        List<Part> textTopInv = List.of(new Part(docTitle, EntityTag.TITLE),
+                new Part(rnd.nextBoolean() ? " for " : " dated "), date);
         if (proba.get("text_top_invoice_number") && !proba.get("invoice_number_top")) {  // inc invoice number if not mentioned below
-            textTopInvString = model.getReference().getLabelInvoice()+" "+model.getReference().getValueInvoice()+" for "+model.getDate().getValueInvoice();
+            textTopInv = List.of(new Part(model.getReference().getLabelInvoice()+" "),
+                    new Part(model.getReference().getValueInvoice(), EntityTag.IN), new Part(" for "), date);
             annot.getInvoice().setInvoiceId(model.getReference().getValueInvoice());
         }
-        topTextCont.addElement(new SimpleTextBox(fontN, 9, 0, 0, textTopInvString, docTitle+" Number"));
-        topTextCont.addElement(new SimpleTextBox(fontNB, 13, 0, 0, docTitle));
+        topTextCont.addElement(new SimpleTextBox(fontN, 9, 0, 0, textTopInv));
+        topTextCont.addElement(new SimpleTextBox(fontNB, 13, 0, 0, docTitle, EntityTag.TITLE));
         if (proba.get("text_top_center") && !proba.get("barcode_top")) {  // center top text if barcode not present
             topTextCont.alignElements(HAlign.CENTER, topTextCont.getBBox().getWidth());
             topTextCont.translate(pageMiddleX - topTextCont.getBBox().getWidth()/2, 0);
@@ -169,44 +175,44 @@ public class AmazonLayout implements InvoiceLayout {
         float leftTopInfoY = 670; // Progressively inc by 10 pts after each left-side box
         // if no "vendor_address_phone_fax" then Purchase Order Number, Left side
         if (proba.get("purchase_order_number_top") && !proba.get("vendor_address_phone") && !proba.get("vendor_address_fax")) {
-            String purchaseOrderText = model.getReference().getLabelOrder()+": "+model.getReference().getValueOrder();
-            new SimpleTextBox(fontN, 9, leftPageMargin, leftTopInfoY, purchaseOrderText, "LO").build(stream,writer);
+            new SimpleTextBox(fontN, 9, leftPageMargin, leftTopInfoY, List.of(new Part(model.getReference().getLabelOrder()+": "),
+                    new Part(model.getReference().getValueOrder(), EntityTag.ONUM))).build(stream,writer);
             leftTopInfoY += 10;
             annot.getInvoice().setInvoiceOrderId(model.getReference().getValueOrder());
         }
         // TAX number, Left side
         if (proba.get("vendor_tax_number_top")) {
-            String vatText = company.getIdNumbers().getVatLabel() + ": " + company.getIdNumbers().getVatValue();
-            new SimpleTextBox(fontN, 9, leftPageMargin, leftTopInfoY, vatText, "SVAT").build(stream,writer);
+            new SimpleTextBox(fontN, 9, leftPageMargin, leftTopInfoY, List.of(new Part(company.getIdNumbers().getVatLabel() + ": "),
+                    new Part(company.getIdNumbers().getVatValue(), EntityTag.SVAT))).build(stream,writer);
             annot.getVendor().setVendorTrn(company.getIdNumbers().getVatValue());
         }
 
         float rightTopInfoY = 670; // Progressively inc by 10 pts after each right-side box, building from bottom
         // Currency Used, Right side
         if (proba.get("currency_top")) {
-            String currencyText = payment.getLabelAccountCurrency()+": "+cur;
-            new SimpleTextBox(fontN, 9, pageWidth/2, rightTopInfoY, currencyText, "CUR").build(stream,writer);
+            new SimpleTextBox(fontN, 9, pageWidth/2, rightTopInfoY, List.of(new Part(payment.getLabelAccountCurrency()+": "),
+                    new Part(cur, EntityTag.CUR))).build(stream,writer);
             rightTopInfoY += 10;
             annot.getTotal().setCurrency(cur);
         }
         // Payment Terms, Right side
         if (proba.get("payment_terms_top")) {
-            String paymentTermText = payment.getLabelPaymentTerm()+": "+payment.getValuePaymentTerm();
-            new SimpleTextBox(fontN, 9, pageWidth/2, rightTopInfoY, paymentTermText, "PT").build(stream,writer);
+            new SimpleTextBox(fontN, 9, pageWidth/2, rightTopInfoY, List.of(new Part(payment.getLabelPaymentTerm()+": "),
+                    new Part(payment.getValuePaymentTerm(), EntityTag.PTERM))).build(stream,writer);
             rightTopInfoY += 10;
             annot.getInvoice().setPaymentTerm(payment.getValuePaymentTerm());
         }
         // Payment Due Date if Payment Terms is not mentioned
         else if (proba.get("payment_due_top")) {
-            String paymentDueText = model.getDate().getLabelPaymentDue()+": "+model.getDate().getValuePaymentDue();
-            new SimpleTextBox(fontN, 9, pageWidth/2, rightTopInfoY, paymentDueText, "PT").build(stream,writer);
+            new SimpleTextBox(fontN, 9, pageWidth/2, rightTopInfoY, List.of(new Part(model.getDate().getLabelPaymentDue()+": "),
+                    new Part(model.getDate().getValuePaymentDue(), EntityTag.DDATE))).build(stream,writer);
             rightTopInfoY += 10;
             annot.getInvoice().setInvoiceDueDate(model.getDate().getValuePaymentDue());
         }
         // invoice number, Right side
         if (proba.get("invoice_number_top")) {
-            String invoiceText = model.getReference().getLabelInvoice() + ": " +model.getReference().getValueInvoice();
-            new SimpleTextBox(fontN, 9, pageWidth/2, rightTopInfoY, invoiceText, "INV").build(stream,writer);
+            new SimpleTextBox(fontN, 9, pageWidth/2, rightTopInfoY, List.of(new Part(model.getReference().getLabelInvoice() + ": "),
+                    new Part(model.getReference().getValueInvoice(), EntityTag.IN))).build(stream,writer);
             annot.getInvoice().setInvoiceId(model.getReference().getValueInvoice());
         }
 
@@ -252,8 +258,9 @@ public class AmazonLayout implements InvoiceLayout {
 
         // Add Signature at bottom
         if (proba.get("signature_bottom")) {
-            String sigText = company.getSignature().getLabel()+" "+(company.getName().length() < 25 ? company.getName() : "");
-            SimpleTextBox sigTextBox = new SimpleTextBox(fontN,8,0,0,sigText, "Signature");
+            String sigName = company.getName().length() < 25 ? company.getName() : "";
+            SimpleTextBox sigTextBox = new SimpleTextBox(fontN,8,0,0,List.of(new Part(company.getSignature().getLabel()+" "),
+                    new Part(sigName, EntityTag.SN)));
 
             float sigTX;
             float sigTY = 130;
@@ -345,7 +352,7 @@ public class AmazonLayout implements InvoiceLayout {
         // if no signature anåd no stamp, then add a footer note
         else if (!proba.get("signature_bottom")) {
             String noStampMsg = "*This document is computer generated and does not require a signature or \nthe Company's stamp in order to be considered valid";
-            new SimpleTextBox(fontN, 7, 20, 130, noStampMsg, "footnote").build(stream,writer);
+            new SimpleTextBox(fontN, 7, 20, 130, noStampMsg).build(stream,writer);
         }
 
         // Add bg logo watermark or confidential stamp, but not both at once

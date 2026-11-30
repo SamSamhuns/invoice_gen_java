@@ -23,7 +23,7 @@ Generate semi-structured documents **(invoices, payslips, and receipts)**. This 
       - [Maven Test](#maven-test)
       - [Output validator](#output-validator)
       - [Diversity evaluation (Currently Disabled)](#diversity-evaluation-currently-disabled)
-      - [Annotations in Invoices GEDI File](#annotations-in-invoices-gedi-file)
+      - [Annotations in the GEDI XML files](#annotations-in-the-gedi-xml-files)
       - [JSON annotations](#json-annotations)
       - [Development Support](#development-support)
     - [Relevant Structure \& Information for Invoice Generation](#relevant-structure--information-for-invoice-generation)
@@ -169,44 +169,105 @@ Alignment, overlapping, SCR_score, and SELF-BLEU:
     TestDiversityLaunch
 ```
 
-#### Annotations in Invoices GEDI File
+#### Annotations in the GEDI XML files
 
-- Invoice Number - IN
-- Seller(Company) name - SN
-- Seller Address - SA
-- Seller Vat Number/TVA- SVAT
-- Seller Identifier Number(Siren) - SCID
-- Seller Siret - SSIRET
-- Seller TOA/APE - STOA
-- Seller RCS - SRCS
-- Seller Website - SWEB
-- Seller Email - SEMAIL
-- Seller Contact Number - SCN
-- Seller Fax Number - SFAX
-- E-commerce Platform Name(Like Amazon, Ebay, ...) - EN
-- E-commerce Platform Website - EWEB
-- E-commerce Order Reference - EOID
-  - Invoice Date - IDATE
-  - Tax Point Date (date of supply) - TPDATE
-  - Billing Name - BN
-  - Billing Address - BA
-  - Billing Contact Number - BCN
-  - Shipping Name - SHN
-  - Shipping Address - SHA
-  - Shipping Contact Number -SHCN
-  - Table (and its content) -TBL
-  - Client Number - CNUM
-  - Order Number - ONUM
-  - Payment Mode - PMODE
-  - Rest words - undefined
+The XML file of an invoice, a payslip or a receipt has a zone for each word (`gedi_type="ocrx_word"`) and for each image (`gedi_type="ocr_carea"`). The `correctclass` attribute of a word zone is the tag of the word. [EntityTag](src/main/java/com/ssdgen/generator/documents/element/EntityTag.java) has all the tags (`TODO.md` items ANN-3 and ANN-4).
 
-Validator rule 6 has a copy of this list (`OutputValidator.README_TAGS`). If you change the list, change the copy.
+- A tag marks the words of a value. Each place that shows the value gives its words the tag, for example the seller name in the header and on the signature line.
+- Labels, headings and fixed text are `undefined`, for example "Invoice No:", "Bill To", the footer labels of a table and the footnotes.
+- When one text shows a label and a value, for example "Invoice No: 123", only the value words get the tag.
+- Punctuation next to a value does not change the tag of the word, for example "12.50,". A word with letters or digits of a value and of other text is `undefined`, for example a website in a URL path.
+- A currency code next to an amount ("12.50 AED") or in a text such as "All prices are in AED" is `CUR`. The amount has the tag of the amount.
+- All the words of a table header cell get the class of the column, `<column>Header`. A table item cell gets `<column>Item`. A table footer value gets the tag of the total, for example `TTX` under the `Tax` column.
+- An image zone has `correctclass="img"` and the name `logo`, `signature`, `stamp` or `barcode:<13 digits>`.
+- Each JSON key has one tag in a document type. The payslip uses some invoice keys with payslip tags, for example `invoice.invoice_date` with `PD`. Validator rule 6 checks the tags, the image names, and that each JSON value is in the words with the tag of its key.
+
+| Tag | Value | Documents | JSON key |
+|---|---|---|---|
+| `TITLE` | Document title, for example "Tax Invoice" | invoice, payslip, receipt | `title` |
+| `IN` | Document number: invoice number, receipt number | invoice, receipt | `invoice.invoice_id` |
+| `IDATE` | Document date: invoice date, receipt date | invoice, receipt | `invoice.invoice_date` |
+| `DDATE` | Due date | invoice | `invoice.invoice_due_date` |
+| `ODATE` | Order date | invoice | – |
+| `SHDATE` | Shipping date | invoice | – |
+| `ONUM` | Order number | invoice, receipt | `invoice.invoice_order_id` |
+| `CNUM` | Client number | invoice, receipt | – |
+| `PMODE` | Payment mode, for example "Credit Card" | invoice | – |
+| `PTERM` | Payment terms, for example "Net 30 days" | invoice | `invoice.payment_term` |
+| `CUR` | Currency code | invoice, receipt | `total.currency` |
+| `SN` | Seller, company or employer name | invoice, payslip, receipt | `vendor.vendor_name` |
+| `SA` | Seller address | invoice, payslip, receipt | `vendor.vendor_addr`; the ZIP code is also `vendor.vendor_po_box` |
+| `SVAT` | Seller VAT or TRN number | invoice, payslip, receipt | `vendor.vendor_trn` |
+| `SCID` | Seller company id (SIREN), FR only | invoice, payslip | – |
+| `SSIRET` | Seller SIRET, FR only | invoice, payslip, receipt | – |
+| `STOA` | Seller TOA/APE (NAF) code, FR only | invoice, payslip, receipt | – |
+| `SRCS` | Seller RCS number, FR only | invoice, payslip | – |
+| `SWEB` | Seller website | invoice | – |
+| `SEMAIL` | Seller email address | invoice | – |
+| `SCN` | Seller phone number | invoice, receipt | – |
+| `SFAX` | Seller fax number | invoice, receipt | – |
+| `BN` | Billing name | invoice | `billto.customer_name` |
+| `BA` | Billing address | invoice | `billto.customer_addr`; the ZIP code is also `billto.customer_po_box` |
+| `BCN` | Billing phone number | invoice | – |
+| `BFAX` | Billing fax number | invoice | – |
+| `BVAT` | Billing VAT or TRN number | invoice | `billto.customer_trn` |
+| `SHN` | Shipping name | invoice | `shipto.shipto_name` |
+| `SHA` | Shipping address | invoice | `shipto.shipto_addr`; the ZIP code is also `shipto.shipto_po_box` |
+| `SHCN` | Shipping phone number | invoice | – |
+| `SHFAX` | Shipping fax number | invoice | – |
+| `PBN` | Bank name | invoice | `paymentto.bank_name` |
+| `PAName` | Account name | invoice | `paymentto.account_name` |
+| `PANum` | Account number | invoice | `paymentto.account_number` |
+| `PBName` | Branch name | invoice | `paymentto.branch_address` |
+| `PBNum` | IBAN | invoice | `paymentto.iban_number` |
+| `PRNum` | Routing number | invoice | `paymentto.routing_number` |
+| `PSNum` | SWIFT (BIC) code | invoice | `paymentto.swift_code` |
+| `TWTX` | Total without tax (subtotal) | invoice, receipt | `total.subtotal_price` |
+| `TD` | Total discount | invoice, receipt | `total.discount_price` |
+| `TDR` | Total discount rate | invoice | `total.discount_rate` |
+| `TTX` | Total tax; the income tax on a payslip | invoice, payslip, receipt | `total.tax_price` |
+| `TXR` | Total tax rate; the income tax rate on a payslip | invoice, payslip | `total.tax_rate` |
+| `TA` | Amount to pay; the rounded total on a receipt that shows a rounding | invoice, receipt | `total.total_price` |
+| `TRND` | Rounding adjustment of a receipt | receipt | `total.rounding_price` |
+| `SNO` | Product EAN in the Cdiscount eco-participation table | invoice | – |
+| `EN` | Employee name | payslip | `employee.employee_name` |
+| `EA` | Employee address | payslip | `employee.employee_addr` |
+| `EC` | Employee code | payslip | `employee.employee_code` |
+| `ERN` | Registration number | payslip | `employee.registration_number` |
+| `SSN` | Social security number | payslip | `employee.social_security_number` |
+| `EEM` | Employment (job) | payslip | `employee.job` |
+| `QE` | Qualification, as the page shows it | payslip | – |
+| `CLE` | Classification | payslip | `employee.classification` |
+| `COE` | Coefficient | payslip | `employee.coefficient` |
+| `DS` | Start date | payslip | `employee.entry_date` |
+| `SD` | Seniority date | payslip | `employee.seniority_date` |
+| `BS` | Monthly base salary | payslip | `employee.monthly_salary` |
+| `PP` | Pay period | payslip | `payslip.pay_period` |
+| `PPS` | First day of the pay period | payslip | `payslip.period_start` |
+| `PPE` | Last day of the pay period | payslip | `payslip.period_end` |
+| `PD` | Payment date | payslip | `invoice.invoice_date` |
+| `NSI` | Net taxable salary | payslip | `payslip.net_taxable` |
+| `NSB` | Net salary before income tax | payslip | `total.subtotal_price` |
+| `NS` | Net salary to pay | payslip | `total.total_price` |
+| `LD` | Paid-leave days acquired in the year N-1 | payslip | – |
+| `CCN` | Collective agreement | payslip | `payslip.collective_agreement` |
+| `undefined` | All other words | invoice, payslip, receipt | – |
+
+Table classes (`<column>Header` and `<column>Item`):
+
+| Table | Column and JSON key of the item cells |
+|---|---|
+| Product table (invoices) | `SN` (`items[].serial_number`), `Qty` (`items[].quantity`), `ItemCode` (`items[].item_code`), `Item` (`items[].description`), `ItemRate` (`items[].unit_price`), `Disc` (`items[].discount`), `DiscRate` (`items[].discount_rate`), `Tax` (`items[].tax`), `TaxRate` (`items[].tax_rate`), `SubTotal` (`items[].sub_total`), `Total` (`items[].total`) |
+| Receipt product table | The product table columns `Item`, `Qty`, `ItemRate` and `SubTotal`, with the same JSON keys |
+| Payslip salary table | `Element` (`salary_lines[].code`), `Rubrique` (`salary_lines[].heading`), `Base` (`salary_lines[].base`), `TxSalarial` (`salary_lines[].salary_rate`), `CtSalarial` (`salary_lines[].employee_amount`), `TxPatrnl` (`salary_lines[].employer_rate`), `CotPatrnl` (`salary_lines[].employer_amount`) |
+
+The footer value of a product table column gets the tag of its total: `ItemRate` and `SubTotal` get `TWTX`, `Disc` gets `TD`, `DiscRate` gets `TDR`, `Tax` gets `TTX`, `TaxRate` gets `TXR` and `Total` gets `TA`. The receipt GST summary table is `undefined`.
 
 #### JSON annotations
 
-Invoices, payslips and receipts also have a JSON file with the key values of the document. Each value in the JSON file must be text that the page shows. Validator rule 4 checks this. For invoices, rule 4 still finds the known bug ANN-8.
+Invoices, payslips and receipts also have a JSON file with the key values of the document. Each value in the JSON file must be text that the page shows. Validator rule 4 checks this. Each key has a tag in the XML file (see "Annotations in the GEDI XML files"), and validator rule 6 checks that the JSON value is in the words with that tag.
 
-- Invoices: `InvoiceAnnotModel` makes the file. [sample_invoice_annotation.json](src/main/resources/invoices/sample_invoice_annotation.json) describes the fields.
+- Invoices: `InvoiceAnnotModel` makes the file. [sample_invoice_annotation.json](src/main/resources/invoices/sample_invoice_annotation.json) describes the fields. An amount has the number only, and `total.currency` has the currency. An address has the parts and the separators of the page, in the order of the page.
 - Payslips: `PayslipAnnotModel` makes the file. [sample_payslip_annotation.json](src/main/resources/payslips/sample_payslip_annotation.json) describes the fields. The fields that invoices also have use the invoice keys: `title`, `invoice.invoice_date` (the payment date), `vendor` (the employer) and `total` (`subtotal_price` is the net pay before income tax, `tax_rate` and `tax_price` are the income tax, and `total_price` is the net pay). The other fields have payslip keys: `employee`, `payslip` (the pay period, the collective agreement and the taxable net pay) and `salary_lines` (one object for each line of the salary table).
 - Receipts: `ReceiptAnnotModel` makes the file. [sample_receipt_annotation.json](src/main/resources/receipts/sample_receipt_annotation.json) describes the fields. A receipt field that is also an invoice field has the key and the structure of the invoice JSON: `title`, `invoice` (`invoice_id`, `invoice_date`, `invoice_order_id`), `vendor` (`vendor_name`, `vendor_addr`, `vendor_trn`), `items` (`description`, `quantity`, `unit_price`, `sub_total`) and `total` (`subtotal_price`, `tax_price`, `discount_price`, `total_price`, `currency`). An amount has the number only, and `total.currency` has the currency. Only receipts have `total.rounding_price`, the rounding adjustment. `total.total_price` is the amount to pay. It is `subtotal_price` + `tax_price` - `discount_price` - `rounding_price` (validator rule 5). The JSON has a key only when the receipt shows its value.
 

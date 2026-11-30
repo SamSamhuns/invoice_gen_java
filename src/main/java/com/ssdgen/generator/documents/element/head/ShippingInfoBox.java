@@ -9,7 +9,9 @@ import com.ssdgen.generator.documents.data.model.ContactNumber;
 
 import com.ssdgen.generator.documents.element.BoundingBox;
 import com.ssdgen.generator.documents.element.ElementBox;
+import com.ssdgen.generator.documents.element.EntityTag;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBox;
+import com.ssdgen.generator.documents.element.textbox.SimpleTextBox.Part;
 import com.ssdgen.generator.documents.element.container.VerticalContainer;
 
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
@@ -17,6 +19,7 @@ import org.apache.pdfbox.pdmodel.font.PDFont;
 
 import java.awt.Color;
 import javax.xml.stream.XMLStreamWriter;
+import java.util.List;
 import java.util.Map;
 
 public class ShippingInfoBox extends ElementBox {
@@ -76,22 +79,22 @@ public class ShippingInfoBox extends ElementBox {
         String clientAddr = address.getLine1() + " " + address.getZip() + " " + address.getCity();
         String clientZip = address.getZip();
 
-        vContainer.addElement(new SimpleTextBox(fontB, fontSizeBig, 0, 0, client.getShippingHead(), "SHH"));
-        vContainer.addElement(new SimpleTextBox(fontN, fontSizeBig, 0, 0, clientName, "SHN"));
-        vContainer.addElement(new SimpleTextBox(fontN, fontSizeBig, 0, 0, address.getLine1(), "SHA"));
-        vContainer.addElement(
-                new SimpleTextBox(fontN, fontSizeBig, 0, 0, address.getZip() + " " + address.getCity(), "SHA"));
+        vContainer.addElement(new SimpleTextBox(fontB, fontSizeBig, 0, 0, client.getShippingHead()));
+        vContainer.addElement(new SimpleTextBox(fontN, fontSizeBig, 0, 0, clientName, EntityTag.SHN));
+        vContainer.addElement(new SimpleTextBox(fontN, fontSizeBig, 0, 0, address.getLine1(), EntityTag.SHA));
+        vContainer.addElement(new SimpleTextBox(fontN, fontSizeBig, 0, 0,
+                address.getZip() + " " + address.getCity(), EntityTag.SHA));
         if (proba.get("ship_address_phone") && proba.get("bill_address_phone")) {
-            vContainer.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0,
-                    contact.getPhoneLabel() + connec + contact.getPhoneValue(), "SHC"));
+            vContainer.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, List.of(
+                    new Part(contact.getPhoneLabel() + connec), new Part(contact.getPhoneValue(), EntityTag.SHCN))));
         } else if (proba.get("ship_address_country")) {
-            vContainer.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, address.getCountry(), "SA"));
+            vContainer.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, address.getCountry(), EntityTag.SHA));
             clientAddr += " " + address.getCountry();
         }
 
         if (proba.get("ship_address_fax") && proba.get("bill_address_fax")) {
-            vContainer.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0,
-                    contact.getFaxLabel() + connec + contact.getFaxValue(), "SHF"));
+            vContainer.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, List.of(
+                    new Part(contact.getFaxLabel() + connec), new Part(contact.getFaxValue(), EntityTag.SHFAX))));
         }
 
         if (proba.get("addresses_bordered") && client.getShippingHead().length() > 0) {

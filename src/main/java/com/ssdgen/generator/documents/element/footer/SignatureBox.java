@@ -62,7 +62,7 @@ public class SignatureBox extends ElementBox {
     private void init() throws Exception {
         vContainer = new VerticalContainer(0, 0, sigImgWidth);
 
-        SimpleTextBox sigTextBox = new SimpleTextBox(font, fontSize, sigTextX, sigTextY, sigText, "Signature");
+        SimpleTextBox sigTextBox = new SimpleTextBox(font, fontSize, sigTextX, sigTextY, sigText);
 
         HorizontalLineBox sigLine = new HorizontalLineBox(
                 sigTextX - 10, sigTextY + 5,

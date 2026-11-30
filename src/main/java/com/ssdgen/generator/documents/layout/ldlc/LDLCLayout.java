@@ -15,6 +15,7 @@ import com.ssdgen.generator.documents.data.model.IDNumbers;
 import com.ssdgen.generator.documents.data.model.Company;
 import com.ssdgen.generator.documents.data.model.ProductContainer;
 
+import com.ssdgen.generator.documents.element.EntityTag;
 import com.ssdgen.generator.documents.element.head.BillingInfoBox;
 import com.ssdgen.generator.documents.element.head.ShippingInfoBox;
 import com.ssdgen.generator.documents.element.line.HorizontalLineBox;
@@ -25,6 +26,7 @@ import com.ssdgen.generator.documents.element.container.HorizontalContainer;
 import com.ssdgen.generator.documents.element.container.VerticalContainer;
 import com.ssdgen.generator.documents.element.payment.PaymentInfoBox;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBox;
+import com.ssdgen.generator.documents.element.textbox.SimpleTextBox.Part;
 import com.ssdgen.generator.documents.element.image.ImageBox;
 import com.ssdgen.generator.documents.element.footer.StampBox;
 
@@ -144,27 +146,28 @@ public class LDLCLayout implements InvoiceLayout {
         VerticalContainer infoCompanyCont = new VerticalContainer(leftPageMargin,posLogoY-logoHeight-20,400);
 
         HorizontalContainer infoCompany1 = new HorizontalContainer(0,0);
-        String info1Text  = company.getName();
+        List<Part> info1 = List.of(new Part(company.getName(), EntityTag.SN));
         annot.getVendor().setVendorName(VerifCharEncoding.shownText(company.getName(), fontN));
         if (proba.get("vendor_tax_number_top")) {
-            info1Text += " , "+idNumbers.getVatLabel()+": "+idNumbers.getVatValue();
+            info1 = List.of(new Part(company.getName(), EntityTag.SN), new Part(" , "+idNumbers.getVatLabel()+": "),
+                    new Part(idNumbers.getVatValue(), EntityTag.SVAT));
             annot.getVendor().setVendorTrn(idNumbers.getVatValue());
         }
-        infoCompany1.addElement(new SimpleTextBox(fontN,6,0,0, info1Text,"SA"));
+        infoCompany1.addElement(new SimpleTextBox(fontN,6,0,0, info1));
 
         HorizontalContainer infoCompany2 = new HorizontalContainer(0,0);
-        infoCompany2.addElement(new SimpleTextBox(fontN,6,0,0, address.getLine1()+" , ","SA"));
-        infoCompany2.addElement(new SimpleTextBox(fontN,6,0,0, address.getZip() + " - " +address.getCity(),"SA"));
+        infoCompany2.addElement(new SimpleTextBox(fontN,6,0,0, address.getLine1()+" , ",EntityTag.SA));
+        infoCompany2.addElement(new SimpleTextBox(fontN,6,0,0, address.getZip() + " - " +address.getCity(),EntityTag.SA));
         annot.getVendor().setVendorAddr(VerifCharEncoding.shownText(address.getLine1()+" , "+address.getZip()+" - "+address.getCity(), fontN));
         annot.getVendor().setVendorPOBox(VerifCharEncoding.shownText(address.getZip(), fontN));
 
         HorizontalContainer infoCompany3 = new HorizontalContainer(0,0);
         infoCompany3.addElement(new SimpleTextBox(fontN,6,0,0, "Non-surcharged Customer Service number : "));
-        infoCompany3.addElement(new SimpleTextBox(fontN,6,0,0, company.getContact().getPhoneValue(),"SCN"));
+        infoCompany3.addElement(new SimpleTextBox(fontN,6,0,0, company.getContact().getPhoneValue(),EntityTag.SCN));
 
         HorizontalContainer infoCompany4 = new HorizontalContainer(0,0);
         infoCompany4.addElement(new SimpleTextBox(fontN,6,0,0, "Find all of our contact details on our website. "));
-        infoCompany4.addElement(new SimpleTextBox(fontN,6,0,0, company.getWebsite()));
+        infoCompany4.addElement(new SimpleTextBox(fontN,6,0,0, company.getWebsite(), EntityTag.SWEB));
         infoCompany4.addElement(new SimpleTextBox(fontN,6,0,0, ",  section \"Need help\""));
 
         infoCompanyCont.addElement(infoCompany1);
@@ -178,7 +181,7 @@ public class LDLCLayout implements InvoiceLayout {
 
         // title top
         String docTitle = (rnd.nextBoolean() ? "Tax Invoice": "Invoice");
-        SimpleTextBox docTitleBox = new SimpleTextBox(fontNB, 15, 0, 0, docTitle);
+        SimpleTextBox docTitleBox = new SimpleTextBox(fontNB, 15, 0, 0, docTitle, EntityTag.TITLE);
         docTitleBox.translate(pageMiddleX-docTitleBox.getBBox().getWidth()/2, pageHeight-topPageMargin-30);
         annot.setTitle(docTitle);
         docTitleBox.build(stream,writer);
@@ -205,18 +208,19 @@ public class LDLCLayout implements InvoiceLayout {
         vertLabelCont.addElement(new SimpleTextBox(fontN,9,0,0, model.getDate().getLabelOrder()));
 
         VerticalContainer vertValueCont = new VerticalContainer(0,0,250);
-        vertValueCont.addElement(new SimpleTextBox(fontNB,9,0,0, ref.getValueInvoice(),"IN"));
+        vertValueCont.addElement(new SimpleTextBox(fontNB,9,0,0, ref.getValueInvoice(),EntityTag.IN));
         vertValueCont.addElement(new BorderBox(white,white,0, 0,0, 0,5));
-        vertValueCont.addElement(new SimpleTextBox(fontNB,9,0,0, model.getDate().getValueInvoice(),"IDATE"));
+        vertValueCont.addElement(new SimpleTextBox(fontNB,9,0,0, model.getDate().getValueInvoice(),EntityTag.IDATE));
         vertValueCont.addElement(new BorderBox(white,white,0, 0,0, 0,5));
-        vertValueCont.addElement(new SimpleTextBox(fontNB,9,0,0, ref.getValueClient(),"CNUM"));
+        vertValueCont.addElement(new SimpleTextBox(fontNB,9,0,0, ref.getValueClient(),EntityTag.CNUM));
         vertValueCont.addElement(new BorderBox(white,white,0, 0,0, 0,5));
-        vertValueCont.addElement(new SimpleTextBox(fontNB,9,0,0, ref.getValueOrder(),"ONUM"));
+        vertValueCont.addElement(new SimpleTextBox(fontNB,9,0,0, ref.getValueOrder(),EntityTag.ONUM));
         vertValueCont.addElement(new BorderBox(white,white,0, 0,0, 0,5));
-        vertValueCont.addElement(new SimpleTextBox(fontNB,9,0,0, model.getDate().getValueOrder(),"ODATE"));
+        vertValueCont.addElement(new SimpleTextBox(fontNB,9,0,0, model.getDate().getValueOrder(),EntityTag.ODATE));
 
         annot.getInvoice().setInvoiceDate(model.getDate().getValueInvoice());
         annot.getInvoice().setInvoiceId(ref.getValueInvoice());
+        annot.getInvoice().setInvoiceOrderId(ref.getValueOrder());
 
         float refBoxW = vertLabelCont.getBBox().getWidth() + vertValueCont.getBBox().getWidth();
         float refBoxH = Math.max(vertLabelCont.getBBox().getHeight(), vertValueCont.getBBox().getHeight()) + 10;
@@ -280,8 +284,8 @@ public class LDLCLayout implements InvoiceLayout {
         headerLineVAT.addElement(new SimpleTextBox(fontB, 8, 2, 0, pc.getTaxRateTotalHead(), black, white), true);
         headerLineVAT.addElement(new SimpleTextBox(fontB, 8, 2, 0, pc.getTaxTotalHead(), black, white), true);
         TableRowBox valueLineVAT = new TableRowBox(configRowVAT, 0, 0);
-        valueLineVAT.addElement(new SimpleTextBox(fontN, 8, 2, 0, pc.getFmtTotalTaxRate(), "TXR"), true);
-        valueLineVAT.addElement(new SimpleTextBox(fontN, 8, 2, 0, pc.getFmtTotalTax(), "TTX"), true);
+        valueLineVAT.addElement(new SimpleTextBox(fontN, 8, 2, 0, pc.getFmtTotalTaxRate(), EntityTag.TXR), true);
+        valueLineVAT.addElement(new SimpleTextBox(fontN, 8, 2, 0, pc.getFmtTotalTax(), EntityTag.TTX), true);
 
         annot.getTotal().setTaxRate(pc.getFmtTotalTaxRate());
         annot.getTotal().setTaxPrice(pc.getFmtTotalTax());
@@ -300,7 +304,9 @@ public class LDLCLayout implements InvoiceLayout {
 
         vertInvoiceVATCont.build(stream,writer);
 
-        new SimpleTextBox(fontB,9,leftPageMargin, 182, (rnd.nextBoolean() ? "Our invoices are denominated in " : "Currency used: ")+cur+".").build(stream,writer);
+        new SimpleTextBox(fontB,9,leftPageMargin, 182, List.of(new Part(rnd.nextBoolean() ? "Our invoices are denominated in " : "Currency used: "),
+                new Part(cur, EntityTag.CUR), new Part("."))).build(stream,writer);
+        annot.getTotal().setCurrency(cur);
         new SimpleTextBox(fontB,9,leftPageMargin, 162, (rnd.nextBoolean() ? "No discount for early payment." : "Discounts not applicable")).build(stream,writer);
 
         // table footer right side totals
@@ -316,11 +322,11 @@ public class LDLCLayout implements InvoiceLayout {
         vertTotal1.build(stream,writer);
 
         VerticalContainer vertTotal2 = new VerticalContainer(posTotalX+150, posTotalY+75-2, 250 );
-        vertTotal2.addElement(new SimpleTextBox(fontN, 9, 0, 0, pc.getFmtTotalDiscount(), "TD"));
-        vertTotal2.addElement(new SimpleTextBox(fontN, 9, 0, 0, pc.getFmtTotal(), "TWTX"));
-        vertTotal2.addElement(new SimpleTextBox(fontN, 9, 0, 0, pc.getFmtTotalTaxRate(), "TTX"));
-        vertTotal2.addElement(new SimpleTextBox(fontN, 9, 0, 0, pc.getFmtTotalWithTax(), "TA"));
-        vertTotal2.addElement(new SimpleTextBox(fontN, 9, 0, 0, pc.getFmtTotalWithTax(), "TA"));
+        vertTotal2.addElement(new SimpleTextBox(fontN, 9, 0, 0, pc.getFmtTotalDiscount(), EntityTag.TD));
+        vertTotal2.addElement(new SimpleTextBox(fontN, 9, 0, 0, pc.getFmtTotal(), EntityTag.TWTX));
+        vertTotal2.addElement(new SimpleTextBox(fontN, 9, 0, 0, pc.getFmtTotalTaxRate(), EntityTag.TXR));
+        vertTotal2.addElement(new SimpleTextBox(fontN, 9, 0, 0, pc.getFmtTotalWithTax(), EntityTag.TA));
+        vertTotal2.addElement(new SimpleTextBox(fontN, 9, 0, 0, pc.getFmtTotalWithTax(), EntityTag.TA));
 
         annot.getTotal().setSubtotalPrice(pc.getFmtTotal());
         annot.getTotal().setDiscountPrice(pc.getFmtTotalDiscount());
@@ -334,8 +340,8 @@ public class LDLCLayout implements InvoiceLayout {
         verticalNet.build(stream,writer);
 
         VerticalContainer verticalNet2 = new VerticalContainer(posTotalX+150, posTotalY-5, 250 );
-        verticalNet2.addElement(new SimpleTextBox(fontB, 9, 0, 0, pc.getFmtTotalWithTaxAndDiscount()+""));
-        verticalNet2.addElement(new SimpleTextBox(fontN, 9, 0, 0, model.getDate().getValuePaymentDue(),"IDATE"));
+        verticalNet2.addElement(new SimpleTextBox(fontB, 9, 0, 0, pc.getFmtTotalWithTaxAndDiscount()+"", EntityTag.TA));
+        verticalNet2.addElement(new SimpleTextBox(fontN, 9, 0, 0, model.getDate().getValuePaymentDue(),EntityTag.DDATE));
 
         annot.getTotal().setTotalPrice(pc.getFmtTotalWithTaxAndDiscount());
         annot.getInvoice().setInvoiceDueDate(model.getDate().getValuePaymentDue());
@@ -350,8 +356,9 @@ public class LDLCLayout implements InvoiceLayout {
 
         // Add Signature at bottom
         if (proba.get("signature_bottom")) {
-            String sigText = company.getSignature().getLabel()+" "+(company.getName().length() < 25 ? company.getName() : "");
-            SimpleTextBox sigTextBox = new SimpleTextBox(fontN,8,0,0,sigText, "Signature");
+            String sigName = company.getName().length() < 25 ? company.getName() : "";
+            SimpleTextBox sigTextBox = new SimpleTextBox(fontN,8,0,0,List.of(new Part(company.getSignature().getLabel()+" "),
+                    new Part(sigName, EntityTag.SN)));
 
             float sigTX;
             float sigTY = 50;
@@ -411,7 +418,7 @@ public class LDLCLayout implements InvoiceLayout {
         // if no signature anåd no stamp, then add a footer note
         else if (!proba.get("signature_bottom")) {
             String noStampMsg = "*This document is computer generated and does not require a signature or \nthe Company's stamp in order to be considered valid";
-            new SimpleTextBox(fontN, 7, leftPageMargin, 45, noStampMsg, "footnote").build(stream,writer);
+            new SimpleTextBox(fontN, 7, leftPageMargin, 45, noStampMsg).build(stream,writer);
         }
 
         // Add bg logo watermark or confidential stamp, but not both at once

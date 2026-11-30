@@ -7,6 +7,7 @@ import com.ssdgen.generator.documents.data.model.ReceiptAnnotModel;
 import com.ssdgen.generator.documents.data.model.ReceiptModel;
 import com.ssdgen.generator.documents.element.BoundingBox;
 import com.ssdgen.generator.documents.element.ElementBox;
+import com.ssdgen.generator.documents.element.EntityTag;
 import com.ssdgen.generator.documents.element.HAlign;
 import com.ssdgen.generator.documents.element.border.BorderBox;
 import com.ssdgen.generator.documents.element.container.HorizontalContainer;
@@ -17,6 +18,7 @@ import com.ssdgen.generator.documents.element.product.ReceiptGSTSammury;
 import com.ssdgen.generator.documents.element.product.ReceiptProductBox;
 import com.ssdgen.generator.documents.element.table.TableRowBox;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBox;
+import com.ssdgen.generator.documents.element.textbox.SimpleTextBox.Part;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBoxForEvaluation;
 import com.ssdgen.generator.documents.layout.ReceiptLayout;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -119,7 +121,7 @@ public class GenericReceiptLayout implements ReceiptLayout {
         ImageBox companyLogo =  companyInfoBox.getLogoBox(14, Color.WHITE); // 42
         // Date and Time horizontal
         HorizontalContainer b03 = new HorizontalContainer(0,0);
-        b03.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, this.model.getDate().getValue(),Color.BLACK, null, HAlign.CENTER, "IDATE" ));
+        b03.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, this.model.getDate().getValue(),Color.BLACK, null, HAlign.CENTER, EntityTag.IDATE ));
         if(this.timeAvailable){
             b03.addElement(new BorderBox(Color.WHITE,Color.WHITE, 0,0, 0, 5, 0));
             b03.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, this.model.getDate().getTime(),Color.BLACK, null, HAlign.CENTER ));
@@ -127,28 +129,31 @@ public class GenericReceiptLayout implements ReceiptLayout {
         // Title and date
         if(model.getRandom().nextBoolean()) font = fonts[1];
         else font = fonts[0];
-        SimpleTextBox title = new SimpleTextBox(font, fontSize, 0, 0, this.model.getHeadTitle());//,Color.BLACK, null, HAlign.CENTER);
+        SimpleTextBox title = new SimpleTextBox(font, fontSize, 0, 0, this.model.getHeadTitle(), EntityTag.TITLE);
         // Each receipt draws its title, before or after the info block
         annot.setTitle(VerifCharEncoding.shownText(this.model.getHeadTitle(), font));
         if(model.getRandom().nextBoolean()) font = fonts[1];
         else font = fonts[0];
         String name = model.getCompany().getName().toUpperCase();
-        SimpleTextBox companyName = new SimpleTextBox(font, fontSize, 0, 0, name, Color.BLACK, null, HAlign.CENTER, "SN");
+        SimpleTextBox companyName = new SimpleTextBox(font, fontSize, 0, 0, name, Color.BLACK, null, HAlign.CENTER, EntityTag.SN);
         annot.getVendor().setVendorName(VerifCharEncoding.shownText(name, font));
         SimpleTextBox emptyBox= new SimpleTextBox(fonts[0], fontSize, 0, 0, "", Color.BLACK, null, HAlign.CENTER);
         String addressLine1 = model.getCompany().getAddress().getLine1();
         String addressLine2 = model.getCompany().getAddress().getZip() + " " + model.getCompany().getAddress().getCity();
         String addressLine3 = model.getCompany().getAddress().getCountry();
-        SimpleTextBox companyAddressline1 = new SimpleTextBox(fonts[0], fontSize, 0, 0, addressLine1, Color.BLACK, null, HAlign.CENTER, "SA");
-        SimpleTextBox companyAddressline2 = new SimpleTextBox(fonts[0], fontSize, 0, 0, addressLine2, Color.BLACK, null, HAlign.CENTER, "SA");
-        SimpleTextBox companyAddressline3 = new SimpleTextBox(fonts[0], fontSize, 0, 0, addressLine3, Color.BLACK, null, HAlign.CENTER, "SA");
+        SimpleTextBox companyAddressline1 = new SimpleTextBox(fonts[0], fontSize, 0, 0, addressLine1, Color.BLACK, null, HAlign.CENTER, EntityTag.SA);
+        SimpleTextBox companyAddressline2 = new SimpleTextBox(fonts[0], fontSize, 0, 0, addressLine2, Color.BLACK, null, HAlign.CENTER, EntityTag.SA);
+        SimpleTextBox companyAddressline3 = new SimpleTextBox(fonts[0], fontSize, 0, 0, addressLine3, Color.BLACK, null, HAlign.CENTER, EntityTag.SA);
         // Each receipt draws the three address lines, one below the other
         annot.getVendor().setVendorAddr(VerifCharEncoding.shownText(
                 String.join(" ", addressLine1, addressLine2, addressLine3), fonts[0]));
-        SimpleTextBox phone = new SimpleTextBox(fonts[0], 9, 0, 0, model.getCompany().getContact().getPhoneLabel()+" "+model.getCompany().getContact().getPhoneValue(), Color.BLACK, null, HAlign.CENTER);//, "SCN");
-        SimpleTextBox fax = new SimpleTextBox(fonts[0], 9, 0, 0, model.getCompany().getContact().getFaxLabel()+"  "+model.getCompany().getContact().getFaxValue());//,"SFAX");
+        SimpleTextBox phone = new SimpleTextBox(fonts[0], 9, 0, 0, List.of(new Part(model.getCompany().getContact().getPhoneLabel()+" "),
+                new Part(model.getCompany().getContact().getPhoneValue(), EntityTag.SCN)), Color.BLACK, null, HAlign.CENTER);
+        SimpleTextBox fax = new SimpleTextBox(fonts[0], 9, 0, 0, List.of(new Part(model.getCompany().getContact().getFaxLabel()+"  "),
+                new Part(model.getCompany().getContact().getFaxValue(), EntityTag.SFAX)));
         String orderNumber = this.model.getReference().getValueOrder();
-        SimpleTextBox reference = new SimpleTextBox(fonts[0], 9, 0, 0, "(" + orderNumber + ")",Color.BLACK, null, HAlign.CENTER);//,"ONUM");
+        SimpleTextBox reference = new SimpleTextBox(fonts[0], 9, 0, 0, List.of(new Part("("), new Part(orderNumber, EntityTag.ONUM),
+                new Part(")")), Color.BLACK, null, HAlign.CENTER);
         firstPart = new TableRowBox(configRow1v1, 0, 0);
         HorizontalContainer b0 = new HorizontalContainer(0,0);
         if(logo_available){
@@ -160,13 +165,13 @@ public class GenericReceiptLayout implements ReceiptLayout {
             b0.addElement(companyName);
             if(modeEval) {
                 pos_element++;
-                new SimpleTextBoxForEvaluation(companyName.getEntityName(), pos_element).build(writerEval);
+                new SimpleTextBoxForEvaluation("SN", pos_element).build(writerEval);
             }
         }else {
             b0.addElement(companyName);
             if(modeEval) {
                 pos_element++;
-                new SimpleTextBoxForEvaluation(companyName.getEntityName(), pos_element).build(writerEval);
+                new SimpleTextBoxForEvaluation("SN", pos_element).build(writerEval);
             }
             if(referenceWithName){
                 b0.addElement(reference);
@@ -264,7 +269,7 @@ public class GenericReceiptLayout implements ReceiptLayout {
             if(receiptInfoOneColumn){
                 HorizontalContainer dateH= new HorizontalContainer(0,0);
                 dateH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, this.model.getDate().getLabel() + " : ",Color.BLACK, null, HAlign.CENTER ));
-                dateH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, date,Color.BLACK, null, HAlign.CENTER, "IDATE" ));
+                dateH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, date,Color.BLACK, null, HAlign.CENTER, EntityTag.IDATE ));
                 if(this.timeAvailable){
                     dateH.addElement(new BorderBox(Color.WHITE,Color.WHITE, 0,0, 0, 5, 0));
                     dateH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, this.model.getDate().getTime(),Color.BLACK, null, HAlign.CENTER));
@@ -274,7 +279,7 @@ public class GenericReceiptLayout implements ReceiptLayout {
             }else {
                 HorizontalContainer dateH= new HorizontalContainer(0,0);
                 dateH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, this.model.getDate().getLabel() + " : ",Color.BLACK, null, HAlign.CENTER ));
-                dateH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, date,Color.BLACK, null, HAlign.CENTER, "IDATE" ));
+                dateH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, date,Color.BLACK, null, HAlign.CENTER, EntityTag.IDATE ));
                 infolistForEval.add("date");
                 infolist.add(dateH);
                 if(this.timeAvailable){
@@ -291,7 +296,7 @@ public class GenericReceiptLayout implements ReceiptLayout {
             String receiptNumber = this.model.getReference().getValueInvoice();
             HorizontalContainer recNumH= new HorizontalContainer(0,0);
             recNumH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, this.model.getReference().getLabelInvoice() +" : ",Color.BLACK, null, HAlign.CENTER ));
-            recNumH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, receiptNumber,Color.BLACK, null, HAlign.CENTER ));
+            recNumH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, receiptNumber,Color.BLACK, null, HAlign.CENTER, EntityTag.IN ));
             infolist.add(recNumH);
             infolistForEval.add("reference");
             annot.getInvoice().setInvoiceId(VerifCharEncoding.shownText(receiptNumber, fonts[0]));
@@ -299,7 +304,7 @@ public class GenericReceiptLayout implements ReceiptLayout {
         if(orderNumAvailable){
             HorizontalContainer recNumH= new HorizontalContainer(0,0);
             recNumH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, this.model.getReference().getLabelOrder() +" : ",Color.BLACK, null, HAlign.CENTER ));
-            recNumH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, orderNumber,Color.BLACK, null, HAlign.CENTER ));
+            recNumH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, orderNumber,Color.BLACK, null, HAlign.CENTER, EntityTag.ONUM ));
             infolist.add(recNumH);
             infolistForEval.add("orderNumber");
             annot.getInvoice().setInvoiceOrderId(VerifCharEncoding.shownText(orderNumber, fonts[0]));
@@ -307,14 +312,14 @@ public class GenericReceiptLayout implements ReceiptLayout {
         if(refAvailable){
             HorizontalContainer recNumH= new HorizontalContainer(0,0);
             recNumH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, this.model.getReference().getLabelClient() +" : ",Color.BLACK, null, HAlign.CENTER ));
-            recNumH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, this.model.getReference().getValueClient(),Color.BLACK, null, HAlign.CENTER ));
+            recNumH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, this.model.getReference().getValueClient(),Color.BLACK, null, HAlign.CENTER, EntityTag.CNUM ));
             infolist.add(recNumH);
             infolistForEval.add("clientRef");
         }
         if(printedDateAvailable){
             HorizontalContainer dateH= new HorizontalContainer(0,0);
             dateH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, this.model.getDate().getprintedDateLabel()+" : ",Color.BLACK, null, HAlign.CENTER));
-            dateH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, date,Color.BLACK, null, HAlign.CENTER, "IDATE" ));
+            dateH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, date,Color.BLACK, null, HAlign.CENTER, EntityTag.IDATE ));
             infolist.add(dateH);
             infolistForEval.add("printedDate");
             annot.getInvoice().setInvoiceDate(VerifCharEncoding.shownText(date, fonts[0]));
@@ -389,14 +394,16 @@ public class GenericReceiptLayout implements ReceiptLayout {
         }
         sumup = new TableRowBox(configRow1v1, 0, 0);
         VerticalContainer a6 = new VerticalContainer(0,0,300f);
-        // The amounts show the currency, and the JSON has the number only (owner decision "ANN-3 tag list")
+        // The amounts show the currency, and the JSON has the number only (owner decision "ANN-3 tag list"). The currency
+        // after an amount is a word of its own (CUR).
         ProductReceiptContainer products = this.model.getProductReceiptContainer();
         String amountSuffix = " " + products.getCurrency();
         if(this.model.getProductReceiptContainer().getTotaltaxAvailable()) {
             HorizontalContainer totalHT = new HorizontalContainer(0, 0);
             totalHT.addElement(new SimpleTextBox(fonts[0], fontSize, 0, 0, this.model.getProductReceiptContainer().getTotalHead(), Color.BLACK, null, HAlign.LEFT));
             totalHT.addElement(new BorderBox(Color.WHITE, Color.WHITE, 0, 0, 0, 5, 0));
-            totalHT.addElement(new SimpleTextBox(fonts[0], fontSize, 0, 0, products.getFmtTotal() + amountSuffix, Color.BLACK, null, HAlign.CENTER));//, "TWTX"));
+            totalHT.addElement(new SimpleTextBox(fonts[0], fontSize, 0, 0,
+                    Part.withCurrency(products.getFmtTotal(), EntityTag.TWTX, amountSuffix), Color.BLACK, null, HAlign.CENTER));
             annot.getTotal().setSubtotalPrice(products.getFmtTotal());
             a6.addElement(totalHT);
             if(modeEval) {
@@ -406,7 +413,8 @@ public class GenericReceiptLayout implements ReceiptLayout {
             HorizontalContainer totalTax = new HorizontalContainer(0, 0);
             totalTax.addElement(new SimpleTextBox(fonts[0], fontSize, 0, 0, this.model.getProductReceiptContainer().getTaxTotalHead(), Color.BLACK, null, HAlign.LEFT));
             totalTax.addElement(new BorderBox(Color.WHITE, Color.WHITE, 0, 0, 0, 5, 0));
-            totalTax.addElement(new SimpleTextBox(fonts[0], fontSize, 0, 0, products.getFmtTotalTax() + amountSuffix, Color.BLACK, null, HAlign.CENTER));//, "TTX"));
+            totalTax.addElement(new SimpleTextBox(fonts[0], fontSize, 0, 0,
+                    Part.withCurrency(products.getFmtTotalTax(), EntityTag.TTX, amountSuffix), Color.BLACK, null, HAlign.CENTER));
             annot.getTotal().setTaxPrice(products.getFmtTotalTax());
             //totalTax.setHeight(5);
             a6.addElement(totalTax);
@@ -420,7 +428,7 @@ public class GenericReceiptLayout implements ReceiptLayout {
             HorizontalContainer totalDiscount = new HorizontalContainer(0, 0);
             totalDiscount.addElement(new SimpleTextBox(fonts[0], fontSize + 1, 0, 0, this.model.getProductReceiptContainer().getDiscountHead(), Color.BLACK, null, HAlign.LEFT));
             totalDiscount.addElement(new BorderBox(Color.WHITE, Color.WHITE, 0, 0, 0, 5, 0));
-            totalDiscount.addElement(new SimpleTextBox(fonts[0], fontSize, 0, 0, this.model.getProductReceiptContainer().getFmtTotalDiscount(), Color.BLACK, null, HAlign.CENTER));
+            totalDiscount.addElement(new SimpleTextBox(fonts[0], fontSize, 0, 0, this.model.getProductReceiptContainer().getFmtTotalDiscount(), Color.BLACK, null, HAlign.CENTER, EntityTag.TD));
             annot.getTotal().setDiscountPrice(products.getFmtTotalDiscount());
             a6.addElement(totalDiscount);
             if(modeEval) {
@@ -433,14 +441,17 @@ public class GenericReceiptLayout implements ReceiptLayout {
         totalTTC.addElement(new BorderBox(Color.WHITE,Color.WHITE, 0,0, 0, 5, 0));
         annot.getTotal().setCurrency(VerifCharEncoding.shownText(products.getCurrency(), fonts[0]));
         if(this.model.getProductReceiptContainer().getRoundAvailable()) {
-            totalTTC.addElement(new SimpleTextBox(fonts[0], fontSize, 0, 0, products.getFmtTotalWithTaxAndDiscount() + amountSuffix, Color.BLACK, null, HAlign.CENTER));
+            // The total before the rounding is not the amount to pay. It has no tag.
+            totalTTC.addElement(new SimpleTextBox(fonts[0], fontSize, 0, 0, Part.withCurrency(
+                    products.getFmtTotalWithTaxAndDiscount(), EntityTag.undefined, amountSuffix), Color.BLACK, null, HAlign.CENTER));
             if(modeEval) {
                 pos_element++;
                 new SimpleTextBoxForEvaluation("rounded", pos_element).build(writerEval);
             }
         }
         else {
-            totalTTC.addElement(new SimpleTextBox(fonts[0], fontSize, 0, 0, products.getFmtTotalWithTaxAndDiscount() + amountSuffix, Color.BLACK, null, HAlign.CENTER, "TA"));
+            totalTTC.addElement(new SimpleTextBox(fonts[0], fontSize, 0, 0, Part.withCurrency(
+                    products.getFmtTotalWithTaxAndDiscount(), EntityTag.TA, amountSuffix), Color.BLACK, null, HAlign.CENTER));
             annot.getTotal().setTotalPrice(products.getFmtTotalWithTaxAndDiscount());
             if(modeEval) {
                 pos_element++;
@@ -452,7 +463,7 @@ public class GenericReceiptLayout implements ReceiptLayout {
             HorizontalContainer totalRounding = new HorizontalContainer(0, 0);
             totalRounding.addElement(new SimpleTextBox(fonts[0], fontSize + 1, 0, 0, this.model.getProductReceiptContainer().getRoundingHead(), Color.BLACK, null, HAlign.LEFT));
             totalRounding.addElement(new BorderBox(Color.WHITE, Color.WHITE, 0, 0, 0, 5, 0));
-            totalRounding.addElement(new SimpleTextBox(fonts[0], fontSize, 0, 0, this.model.getProductReceiptContainer().getTotalRounding(), Color.BLACK, null, HAlign.CENTER));
+            totalRounding.addElement(new SimpleTextBox(fonts[0], fontSize, 0, 0, this.model.getProductReceiptContainer().getTotalRounding(), Color.BLACK, null, HAlign.CENTER, EntityTag.TRND));
             annot.getTotal().setRoundingPrice(products.getTotalRounding());
             a6.addElement(totalRounding);
             if(modeEval) {
@@ -464,7 +475,7 @@ public class GenericReceiptLayout implements ReceiptLayout {
             HorizontalContainer totalRounded = new HorizontalContainer(0, 0);
             totalRounded.addElement(new SimpleTextBox(font, fontSize + 1, 0, 0, this.model.getProductReceiptContainer().getRoundedHead(), Color.BLACK, null, HAlign.LEFT));
             totalRounded.addElement(new BorderBox(Color.WHITE, Color.WHITE, 0, 0, 0, 5, 0));
-            totalRounded.addElement(new SimpleTextBox(font, fontSize, 0, 0, this.model.getProductReceiptContainer().getTotalRounded(), Color.BLACK, null, HAlign.CENTER, "TA"));
+            totalRounded.addElement(new SimpleTextBox(font, fontSize, 0, 0, this.model.getProductReceiptContainer().getTotalRounded(), Color.BLACK, null, HAlign.CENTER, EntityTag.TA));
             // The amount to pay is the rounded total
             annot.getTotal().setTotalPrice(products.getTotalRounded());
             a6.addElement(totalRounded);
@@ -516,11 +527,11 @@ public class GenericReceiptLayout implements ReceiptLayout {
         if(datePos==2){
             VerticalContainer dateTime = new VerticalContainer(0, 0, 0);
             HorizontalContainer dateH= new HorizontalContainer(0,0);
-            dateH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, date,Color.BLACK, null, HAlign.CENTER, "IDATE" ));
+            dateH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, date,Color.BLACK, null, HAlign.CENTER, EntityTag.IDATE ));
             dateH.addElement(new BorderBox(Color.WHITE,Color.WHITE, 0,0, 0, 5, 0));
             dateH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, this.model.getDate().getTime(),Color.BLACK, null, HAlign.CENTER ));
             dateH.addElement(new BorderBox(Color.WHITE,Color.WHITE, 0,0, 0, 5, 0));
-            dateH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, orderNumber,Color.BLACK, null, HAlign.CENTER ));
+            dateH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, orderNumber,Color.BLACK, null, HAlign.CENTER, EntityTag.ONUM ));
             annot.getInvoice().setInvoiceDate(VerifCharEncoding.shownText(date, fonts[0]));
             annot.getInvoice().setInvoiceOrderId(VerifCharEncoding.shownText(orderNumber, fonts[0]));
             dateTime.addElement(dateH);
@@ -541,16 +552,16 @@ public class GenericReceiptLayout implements ReceiptLayout {
             HorizontalContainer companyInfoH= new HorizontalContainer(0,0);
             companyInfoH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, model.getCompany().getIdNumbers().getSiretLabel(),Color.BLACK, null, HAlign.CENTER ));
             companyInfoH.addElement(new BorderBox(Color.WHITE,Color.WHITE, 0,0, 0, 5, 0));
-            companyInfoH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, model.getCompany().getIdNumbers().getSiretValue(),Color.BLACK, null, HAlign.CENTER));
+            companyInfoH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, model.getCompany().getIdNumbers().getSiretValue(),Color.BLACK, null, HAlign.CENTER, EntityTag.SSIRET));
             companyInfoH.addElement(new BorderBox(Color.WHITE,Color.WHITE, 0,0, 0, 5, 0));
             companyInfoH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, model.getCompany().getIdNumbers().getVatLabel(),Color.BLACK, null, HAlign.CENTER ));
             companyInfoH.addElement(new BorderBox(Color.WHITE,Color.WHITE, 0,0, 0, 5, 0));
-            companyInfoH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, model.getCompany().getIdNumbers().getVatValue(),Color.BLACK, null, HAlign.CENTER ));
+            companyInfoH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, model.getCompany().getIdNumbers().getVatValue(),Color.BLACK, null, HAlign.CENTER, EntityTag.SVAT ));
             annot.getVendor().setVendorTrn(VerifCharEncoding.shownText(model.getCompany().getIdNumbers().getVatValue(), fonts[0]));
             companyInfoH.addElement(new BorderBox(Color.WHITE,Color.WHITE, 0,0, 0, 5, 0));
             companyInfoH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, model.getCompany().getIdNumbers().getToaLabel(),Color.BLACK, null, HAlign.CENTER ));
             companyInfoH.addElement(new BorderBox(Color.WHITE,Color.WHITE, 0,0, 0, 5, 0));
-            companyInfoH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, model.getCompany().getIdNumbers().getToaValue(),Color.BLACK, null, HAlign.CENTER ));
+            companyInfoH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, model.getCompany().getIdNumbers().getToaValue(),Color.BLACK, null, HAlign.CENTER, EntityTag.STOA ));
             if(modeEval) {
                 pos_element++;
                 new SimpleTextBoxForEvaluation("siret", pos_element).build(writerEval);

@@ -2,6 +2,7 @@ package com.ssdgen.generator.documents.demo;
 
 import com.ssdgen.generator.documents.InvoiceGenerator;
 import com.ssdgen.generator.documents.common.StandardFonts;
+import com.ssdgen.generator.documents.element.EntityTag;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBox;
 import com.ssdgen.generator.documents.layout.InvoiceLayout;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
@@ -46,8 +47,7 @@ public class DemoTextBox implements InvoiceLayout {
                 12,
                 20,
                 750,
-                model.getReference().getLabelInvoice(),
-                "HEAD");
+                model.getReference().getLabelInvoice());
         stb.build(stream,writer);
         SimpleTextBox stb2 = new SimpleTextBox(
                 StandardFonts.HELVETICA,
@@ -55,7 +55,7 @@ public class DemoTextBox implements InvoiceLayout {
                 20 + stb.getBBox().getWidth() + 5,
                 750,
                 model.getReference().getValueInvoice(),
-                "IN");
+                EntityTag.IN);
         stb2.build(stream,writer);
 
         stream.close();

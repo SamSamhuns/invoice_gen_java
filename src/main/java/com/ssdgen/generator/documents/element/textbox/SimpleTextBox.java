@@ -4,6 +4,7 @@ import com.ssdgen.generator.documents.element.BoundingBox;
 import com.ssdgen.generator.documents.element.Padding;
 import com.ssdgen.generator.documents.common.VerifCharEncoding;
 import com.ssdgen.generator.documents.element.ElementBox;
+import com.ssdgen.generator.documents.element.EntityTag;
 import com.ssdgen.generator.documents.element.HAlign;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.font.PDFont;
@@ -12,7 +13,9 @@ import javax.xml.stream.XMLStreamWriter;
 import java.awt.Color;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.logging.Logger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -24,6 +27,30 @@ public class SimpleTextBox extends ElementBox {
     /** A word is a sequence of characters that are not white space. Two spaces give no empty word (ANN-9). */
     static final Pattern WORD = Pattern.compile("\\S+");
 
+    /**
+     * A part of the text and the tag of its words (ANN-3). A box that shows a label and a value in one text, for
+     * example "Invoice No: 123", gives them as two parts. The parts do not change the drawn text.
+     */
+    public record Part(String text, EntityTag tag) {
+
+        /** A part that is not a value, for example a label. Its words are undefined. */
+        public Part(String text) {
+            this(text, EntityTag.undefined);
+        }
+
+        /**
+         * An amount and the currency text after it, for example "12.50" and " AED". The currency code is a value of
+         * its own (CUR). The currency text can be empty.
+         */
+        public static List<Part> withCurrency(String amount, EntityTag tag, String currency) {
+            return List.of(new Part(amount, tag), new Part(currency, EntityTag.CUR));
+        }
+    }
+
+    /** A line of the text, from the index start to the index end. */
+    private record Line(int start, int end) {
+    }
+
     private Color textColor;
     private Color backgroundColor;
     private final PDFont font;
@@ -34,70 +61,84 @@ public class SimpleTextBox extends ElementBox {
     private final float underline;
     private final float overline;
     private final String text;
-    private List<String> textLines;
-    private String entityName;
+    // the parts of the text, with the text that the page shows
+    private final List<Part> parts;
+    private List<Line> lines;
     private HAlign halign;
 
     /*
      * (posX, posY) represent the top left corner of image
      */
     public SimpleTextBox(PDFont font, float fontSize, float posX, float posY, String text) throws Exception {
-        this(font, fontSize, posX, posY, text, Color.BLACK, null, HAlign.LEFT, "undefined", true);
+        this(font, fontSize, posX, posY, text, Color.BLACK, null, HAlign.LEFT, EntityTag.undefined);
     }
 
-    public SimpleTextBox(PDFont font, float fontSize, float posX, float posY, String text, String entityName)
+    public SimpleTextBox(PDFont font, float fontSize, float posX, float posY, String text, EntityTag tag)
             throws Exception {
-        this(font, fontSize, posX, posY, text, Color.BLACK, null, HAlign.LEFT, entityName, true);
+        this(font, fontSize, posX, posY, text, Color.BLACK, null, HAlign.LEFT, tag);
     }
 
     public SimpleTextBox(PDFont font, float fontSize, float posX, float posY, String text, HAlign halign)
             throws Exception {
-        this(font, fontSize, posX, posY, text, Color.BLACK, null, halign, "undefined", true);
+        this(font, fontSize, posX, posY, text, Color.BLACK, null, halign, EntityTag.undefined);
     }
 
-    public SimpleTextBox(PDFont font, float fontSize, float posX, float posY, String text, String entityName,
-            Boolean useANSIEncoding) throws Exception {
-        this(font, fontSize, posX, posY, text, Color.BLACK, null, HAlign.LEFT, entityName, useANSIEncoding);
+    public SimpleTextBox(PDFont font, float fontSize, float posX, float posY, String text, EntityTag tag,
+            boolean useANSIEncoding) throws Exception {
+        this(font, fontSize, posX, posY, List.of(new Part(text, tag)), Color.BLACK, null, HAlign.LEFT,
+                useANSIEncoding);
     }
 
     public SimpleTextBox(PDFont font, float fontSize, float posX, float posY, String text, HAlign halign,
-            String entityName) throws Exception {
-        this(font, fontSize, posX, posY, text, Color.BLACK, null, halign, entityName, true);
+            EntityTag tag) throws Exception {
+        this(font, fontSize, posX, posY, text, Color.BLACK, null, halign, tag);
     }
 
     public SimpleTextBox(PDFont font, float fontSize, float posX, float posY, String text, Color textColor,
             Color backgroundColor) throws Exception {
-        this(font, fontSize, posX, posY, text, textColor, backgroundColor, HAlign.LEFT, "undefined", true);
+        this(font, fontSize, posX, posY, text, textColor, backgroundColor, HAlign.LEFT, EntityTag.undefined);
     }
 
     public SimpleTextBox(PDFont font, float fontSize, float posX, float posY, String text, Color textColor,
-            Color backgroundColor, String entityName) throws Exception {
-        this(font, fontSize, posX, posY, text, textColor, backgroundColor, HAlign.LEFT, entityName, true);
+            Color backgroundColor, EntityTag tag) throws Exception {
+        this(font, fontSize, posX, posY, text, textColor, backgroundColor, HAlign.LEFT, tag);
     }
 
     public SimpleTextBox(PDFont font, float fontSize, float posX, float posY, String text, Color textColor,
             Color backgroundColor, HAlign halign) throws Exception {
-        this(font, fontSize, posX, posY, text, textColor, backgroundColor, halign, "undefined", true);
+        this(font, fontSize, posX, posY, text, textColor, backgroundColor, halign, EntityTag.undefined);
     }
 
     public SimpleTextBox(PDFont font, float fontSize, float posX, float posY, String text, Color textColor,
-            Color backgroundColor, HAlign halign, String entityName) throws Exception {
-        this(font, fontSize, posX, posY, text, textColor, backgroundColor, halign, entityName, true);
+            Color backgroundColor, HAlign halign, EntityTag tag) throws Exception {
+        this(font, fontSize, posX, posY, List.of(new Part(text, tag)), textColor, backgroundColor, halign, true);
     }
 
-    public SimpleTextBox(PDFont font, float fontSize, float posX, float posY, String text, Color textColor,
-            Color backgroundColor, HAlign halign, String entityName, Boolean useANSIEncoding) throws Exception {
+    public SimpleTextBox(PDFont font, float fontSize, float posX, float posY, List<Part> parts) throws Exception {
+        this(font, fontSize, posX, posY, parts, Color.BLACK, null, HAlign.LEFT, true);
+    }
+
+    public SimpleTextBox(PDFont font, float fontSize, float posX, float posY, List<Part> parts, Color textColor,
+            Color backgroundColor, HAlign halign) throws Exception {
+        this(font, fontSize, posX, posY, parts, textColor, backgroundColor, halign, true);
+    }
+
+    private SimpleTextBox(PDFont font, float fontSize, float posX, float posY, List<Part> parts, Color textColor,
+            Color backgroundColor, HAlign halign, boolean useANSIEncoding) throws Exception {
         this.padding = new Padding();
         this.font = font;
         this.fontSize = fontSize;
-        if (text == null) {
-            text = "";
+        List<Part> shownParts = new ArrayList<>();
+        StringBuilder shown = new StringBuilder();
+        for (Part part : parts) {
+            String partText = part.text() == null ? "" : part.text();
+            partText = useANSIEncoding ? VerifCharEncoding.shownText(partText, font) : partText;
+            shownParts.add(new Part(partText, part.tag()));
+            shown.append(partText);
         }
-        this.text = useANSIEncoding ? VerifCharEncoding.shownText(text, font) : text;
-        // this.text = text.replace("\n", "").replace("\r", "");
-        this.entityName = entityName;
-        this.textLines = new ArrayList<>();
-        this.textLines.add(this.text);
+        this.parts = List.copyOf(shownParts);
+        this.text = shown.toString();
+        this.lines = List.of(new Line(0, this.text.length()));
         this.underline = font.getFontDescriptor().getFontBoundingBox().getLowerLeftY() / 1000 * fontSize;
         this.overline = font.getFontDescriptor().getFontBoundingBox().getUpperRightY() / 1000 * fontSize;
         this.lineHeight = overline - underline;
@@ -105,14 +146,6 @@ public class SimpleTextBox extends ElementBox {
         this.textColor = textColor;
         this.backgroundColor = backgroundColor;
         this.halign = halign;
-    }
-
-    public String getEntityName() {
-        return entityName;
-    }
-
-    public void setEntityName(String entityName) {
-        this.entityName = entityName;
     }
 
     @Override
@@ -131,8 +164,8 @@ public class SimpleTextBox extends ElementBox {
     /** Sets the width of the box, padding included. The text wraps to the width that is left for it. */
     @Override
     public void setWidth(float width) throws IOException {
-        this.textLines = wrap(width - padding.getHorizontalPadding());
-        this.box.setHeight((this.textLines.size() * lineHeight) + padding.getVerticalPadding());
+        this.lines = wrap(width - padding.getHorizontalPadding());
+        this.box.setHeight((this.lines.size() * lineHeight) + padding.getVerticalPadding());
         this.box.setWidth(width);
     }
 
@@ -141,10 +174,10 @@ public class SimpleTextBox extends ElementBox {
      * wider than maxWidth breaks between two characters. Each line is a part of the text, thus a line keeps the spaces
      * between its words.
      */
-    private List<String> wrap(float maxWidth) throws IOException {
-        List<String> lines = new ArrayList<>();
+    private List<Line> wrap(float maxWidth) throws IOException {
+        List<Line> lines = new ArrayList<>();
         if (fits(text, maxWidth)) {
-            lines.add(text);
+            lines.add(new Line(0, text.length()));
             return lines;
         }
         Matcher word = WORD.matcher(text);
@@ -156,18 +189,18 @@ public class SimpleTextBox extends ElementBox {
                 continue;
             }
             if (start >= 0) {
-                lines.add(text.substring(start, end));
+                lines.add(new Line(start, end));
             }
             start = word.start();
             for (int cut = fittingEnd(start, word.end(), maxWidth); cut < word.end();
                     cut = fittingEnd(start, word.end(), maxWidth)) {
-                lines.add(text.substring(start, cut));
+                lines.add(new Line(start, cut));
                 start = cut;
             }
             end = word.end();
         }
         if (start >= 0) {
-            lines.add(text.substring(start, end));
+            lines.add(new Line(start, end));
         }
         return lines;
     }
@@ -199,7 +232,7 @@ public class SimpleTextBox extends ElementBox {
         float contentWidth = box.getWidth() - padding.getHorizontalPadding();
         this.padding = new Padding(left, top, right, bottom);
         this.box.setWidth(contentWidth + padding.getHorizontalPadding());
-        this.box.setHeight((this.textLines.size() * lineHeight) + padding.getVerticalPadding());
+        this.box.setHeight((this.lines.size() * lineHeight) + padding.getVerticalPadding());
     }
 
     public void setBackgroundColor(Color color) {
@@ -243,26 +276,59 @@ public class SimpleTextBox extends ElementBox {
         stream.setNonStrokingColor(textColor);
         stream.setFont(font, fontSize);
         stream.newLineAtOffset(box.getPosX(), box.getPosY() - underline - padding.getTop());
-        for (String line : this.textLines) {
-            float lineOffsetX = lineOffsetX(line);
+        for (Line line : this.lines) {
+            String lineText = text.substring(line.start(), line.end());
+            float lineOffsetX = lineOffsetX(lineText);
             stream.newLineAtOffset(lineOffsetX, 0 - lineHeight);
-            stream.showText(line);
+            stream.showText(lineText);
             stream.newLineAtOffset(0 - lineOffsetX, 0);
         }
         stream.endText();
 
         // Each word box starts at the measured width of the line text before the word (ANN-1)
         float offsetY = 0 - padding.getTop() - lineHeight;
-        for (String line : this.textLines) {
-            float lineX = box.getPosX() + lineOffsetX(line);
-            Matcher word = WORD.matcher(line);
+        for (Line line : this.lines) {
+            String lineText = text.substring(line.start(), line.end());
+            float lineX = box.getPosX() + lineOffsetX(lineText);
+            Matcher word = WORD.matcher(lineText);
             while (word.find()) {
-                BoundingBox wordBox = new BoundingBox(lineX + width(line.substring(0, word.start())),
+                BoundingBox wordBox = new BoundingBox(lineX + width(lineText.substring(0, word.start())),
                         box.getPosY() + offsetY, width(word.group()), lineHeight);
-                writeXMLZone(writer, "ocrx_word", word.group(), wordBox, entityName);
+                EntityTag tag = wordTag(line.start() + word.start(), line.start() + word.end());
+                writeXMLZone(writer, "ocrx_word", word.group(), wordBox, tag.name());
             }
             offsetY = offsetY - lineHeight;
         }
+    }
+
+    /**
+     * The tag of the word from the index start to the index end of the text: the tag of its letters and digits.
+     * Punctuation next to a value thus does not change the tag, for example in "12.50,". A word with letters or
+     * digits of two parts is undefined. A word with no letters and no digits gets the tag of its first character.
+     */
+    private EntityTag wordTag(int start, int end) {
+        Set<EntityTag> tags = EnumSet.noneOf(EntityTag.class);
+        for (int i = start; i < end; i++) {
+            if (Character.isLetterOrDigit(text.charAt(i))) {
+                tags.add(tagAt(i));
+            }
+        }
+        if (tags.isEmpty()) {
+            return tagAt(start);
+        }
+        return tags.size() == 1 ? tags.iterator().next() : EntityTag.undefined;
+    }
+
+    /** The tag of the part that holds the character at the index i of the text. */
+    private EntityTag tagAt(int i) {
+        int partEnd = 0;
+        for (Part part : parts) {
+            partEnd += part.text().length();
+            if (i < partEnd) {
+                return part.tag();
+            }
+        }
+        throw new IndexOutOfBoundsException(i);
     }
 
 }

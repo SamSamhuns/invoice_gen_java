@@ -19,11 +19,13 @@ import com.ssdgen.generator.documents.element.payment.PaymentInfoBox;
 import com.ssdgen.generator.documents.element.head.VendorInfoBox;
 import com.ssdgen.generator.documents.element.head.BillingInfoBox;
 import com.ssdgen.generator.documents.element.head.ShippingInfoBox;
+import com.ssdgen.generator.documents.element.EntityTag;
 import com.ssdgen.generator.documents.element.HAlign;
 import com.ssdgen.generator.documents.element.border.BorderBox;
 import com.ssdgen.generator.documents.element.container.HorizontalContainer;
 import com.ssdgen.generator.documents.element.container.VerticalContainer;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBox;
+import com.ssdgen.generator.documents.element.textbox.SimpleTextBox.Part;
 import com.ssdgen.generator.documents.element.textbox.RotatedTextBox;
 import com.ssdgen.generator.documents.element.image.ImageBox;
 import com.ssdgen.generator.documents.element.line.HorizontalLineBox;
@@ -179,7 +181,7 @@ public class DartyLayout implements InvoiceLayout {
         // add doc title
         String docTitle = rnd.nextBoolean() ? "Invoice": "Tax Invoice";
         new BorderBox(lgray,lgray,1, leftPageMargin-2, rectGrayY-42, rectGrayW, rectGrayH).build(stream,writer);
-        SimpleTextBox titleBox = new SimpleTextBox(fontB,11,0,0, docTitle);
+        SimpleTextBox titleBox = new SimpleTextBox(fontB,11,0,0, docTitle, EntityTag.TITLE);
         titleBox.translate(leftPageMargin + rectGrayW/2 - titleBox.getBBox().getWidth()/2, rectGrayY-3);  // move to rectGray center
         titleBox.build(stream,writer);
         annot.setTitle(docTitle);
@@ -187,10 +189,10 @@ public class DartyLayout implements InvoiceLayout {
         // invoice ref and date
         HorizontalContainer HDateCont = new HorizontalContainer(0,0);
         HDateCont.addElement(new SimpleTextBox(fontN,8,0,0, model.getReference().getLabelInvoice()+":  "));
-        HDateCont.addElement(new SimpleTextBox(fontN,8,0,0, model.getReference().getValueInvoice()+"  ", "IN" ));
+        HDateCont.addElement(new SimpleTextBox(fontN,8,0,0, model.getReference().getValueInvoice()+"  ", EntityTag.IN ));
         annot.getInvoice().setInvoiceId(model.getReference().getValueInvoice());
         HDateCont.addElement(new SimpleTextBox(fontN,8,0,0, model.getDate().getLabelInvoice().toLowerCase()+" "));
-        HDateCont.addElement(new SimpleTextBox(fontN,8,0,0, model.getDate().getValueInvoice(), "IDATE" ));
+        HDateCont.addElement(new SimpleTextBox(fontN,8,0,0, model.getDate().getValueInvoice(), EntityTag.IDATE ));
         annot.getInvoice().setInvoiceDate(model.getDate().getValueInvoice());
         HDateCont.translate(leftPageMargin + rectGrayW/2 - HDateCont.getBBox().getWidth()/2, rectGrayY-25);
         HDateCont.build(stream,writer);
@@ -198,10 +200,10 @@ public class DartyLayout implements InvoiceLayout {
         // payment order ref and due date
         HorizontalContainer HPayDateCont = new HorizontalContainer(leftPageMargin, 595 );
         HPayDateCont.addElement(new SimpleTextBox(fontB,9,0,0, model.getReference().getLabelOrder()+":  "));
-        HPayDateCont.addElement(new SimpleTextBox(fontNB,9,0,0, model.getReference().getValueOrder()+"  ","ONUM" ));
+        HPayDateCont.addElement(new SimpleTextBox(fontNB,9,0,0, model.getReference().getValueOrder()+"  ",EntityTag.ONUM ));
         annot.getInvoice().setInvoiceOrderId(model.getReference().getValueOrder());
         HPayDateCont.addElement(new SimpleTextBox(fontB,9,0,0, model.getDate().getLabelPaymentDue().toLowerCase()+" "));
-        HPayDateCont.addElement(new SimpleTextBox(fontNB,9,0,0, model.getDate().getValuePaymentDue(), "PDATE" ));
+        HPayDateCont.addElement(new SimpleTextBox(fontNB,9,0,0, model.getDate().getValuePaymentDue(), EntityTag.DDATE ));
         annot.getInvoice().setInvoiceDueDate(model.getDate().getValuePaymentDue());
         HPayDateCont.build(stream,writer);
 
@@ -219,8 +221,8 @@ public class DartyLayout implements InvoiceLayout {
 
         HorizontalContainer payCont = new HorizontalContainer(0,0);
         payCont.addElement(new SimpleTextBox(fontNB,9,0,0, payment.getLabelPaymentType()+": "));
-        payCont.addElement(new SimpleTextBox(fontNB,9,0,0, payment.getValuePaymentType()+", ","PMODE"));
-        payCont.addElement(new SimpleTextBox(fontB,9,0,0, pc.getFmtTotalWithTaxAndDiscount(),"TA"));
+        payCont.addElement(new SimpleTextBox(fontNB,9,0,0, payment.getValuePaymentType()+", ",EntityTag.PMODE));
+        payCont.addElement(new SimpleTextBox(fontB,9,0,0, pc.getFmtTotalWithTaxAndDiscount(),EntityTag.TA));
 
         tableFooterInfo.addElement(payCont);
         tableFooterInfo.addElement(new SimpleTextBox(fontN,8,0,0, "The contract of the trust specifies the guarantees and services you benefit from"));
@@ -240,8 +242,9 @@ public class DartyLayout implements InvoiceLayout {
 
         // Add Signature at bottom
         if (proba.get("signature_bottom")) {
-            String sigText = company.getSignature().getLabel()+" "+(company.getName().length() < 25 ? company.getName() : "");
-            SimpleTextBox sigTextBox = new SimpleTextBox(fontN,8,0,0,sigText, "Signature");
+            String sigName = company.getName().length() < 25 ? company.getName() : "";
+            SimpleTextBox sigTextBox = new SimpleTextBox(fontN,8,0,0,List.of(new Part(company.getSignature().getLabel()+" "),
+                    new Part(sigName, EntityTag.SN)));
 
             float sigTX;
             float sigTY = 130;
@@ -293,7 +296,7 @@ public class DartyLayout implements InvoiceLayout {
         // if no signature anåd no stamp, then add a footer note
         else if (!proba.get("signature_bottom")) {
             String noStampMsg = "*This document is computer generated and does not require a signature or \nthe Company's stamp in order to be considered valid";
-            new SimpleTextBox(fontN, 7, tableFooterInfo.getBBox().getPosX(), tableFooterInfo.getBBox().getPosY()-40, noStampMsg, "footnote").build(stream,writer);
+            new SimpleTextBox(fontN, 7, tableFooterInfo.getBBox().getPosX(), tableFooterInfo.getBBox().getPosY()-40, noStampMsg).build(stream,writer);
         }
 
         // Add bg logo watermark or confidential stamp, but not both at once

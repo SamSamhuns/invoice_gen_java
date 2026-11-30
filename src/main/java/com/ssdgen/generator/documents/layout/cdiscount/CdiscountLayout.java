@@ -12,6 +12,7 @@ import com.ssdgen.generator.documents.data.model.PaymentInfo;
 import com.ssdgen.generator.documents.data.model.InvoiceModel;
 import com.ssdgen.generator.documents.data.model.InvoiceAnnotModel;
 
+import com.ssdgen.generator.documents.element.EntityTag;
 import com.ssdgen.generator.documents.element.HAlign;
 import com.ssdgen.generator.documents.element.head.VendorInfoBox;
 import com.ssdgen.generator.documents.element.head.BillingInfoBox;
@@ -23,6 +24,7 @@ import com.ssdgen.generator.documents.element.payment.PaymentInfoBox;
 import com.ssdgen.generator.documents.element.product.ProductTableBox;
 import com.ssdgen.generator.documents.element.border.BorderBox;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBox;
+import com.ssdgen.generator.documents.element.textbox.SimpleTextBox.Part;
 import com.ssdgen.generator.documents.element.image.ImageBox;
 import com.ssdgen.generator.documents.element.footer.StampBox;
 
@@ -137,18 +139,18 @@ public class CdiscountLayout implements InvoiceLayout {
         float posHdrY = pageHeight-topPageMargin-hdrHeight;
 
         String docTitle = (rnd.nextBoolean() ? "Tax Invoice": "Invoice");
-        SimpleTextBox docTitleBox = new SimpleTextBox(fontB,15,0,0, docTitle, docTitle);
+        SimpleTextBox docTitleBox = new SimpleTextBox(fontB,15,0,0, docTitle, EntityTag.TITLE);
         docTitleBox.translate(posHdrX+hdrWidth/2-docTitleBox.getBBox().getWidth()/2, posHdrY+32);
         docTitleBox.build(stream,writer);
         // tax invoice number
         HorizontalContainer containerInvNum = new HorizontalContainer(0,0);
         containerInvNum.addElement(new SimpleTextBox(fontNB,9,0,0, model.getReference().getLabelInvoice()+" "));
-        containerInvNum.addElement(new SimpleTextBox(fontB,9,0,0, model.getReference().getValueInvoice(), "IN"));
+        containerInvNum.addElement(new SimpleTextBox(fontB,9,0,0, model.getReference().getValueInvoice(), EntityTag.IN));
         containerInvNum.translate(posHdrX + hdrWidth/2 - containerInvNum.getBBox().getWidth()/2, posHdrY+10);
         // tax invoice date
         HorizontalContainer containerDate = new HorizontalContainer(0,0);
         containerDate.addElement(new SimpleTextBox(fontNB,9,0,0, "From "));
-        containerDate.addElement(new SimpleTextBox(fontB,9,0,0, model.getDate().getValueInvoice(), "IDATE"));
+        containerDate.addElement(new SimpleTextBox(fontB,9,0,0, model.getDate().getValueInvoice(), EntityTag.IDATE));
         containerDate.translate(posHdrX + hdrWidth/2 - containerDate.getBBox().getWidth()/2, posHdrY-4);
 
         new BorderBox(gray,gray, 1, posHdrX, posHdrY-3, hdrWidth, hdrHeight).build(stream,writer);
@@ -244,14 +246,16 @@ public class CdiscountLayout implements InvoiceLayout {
         VerticalContainer valueInfo1 = new VerticalContainer(box1PosX+box1W+3,box1PosY,250);
         valueInfo1.addElement(new SimpleTextBox(fontN,8,0,0,client.getBillingName().split("\\s+")[0].toLowerCase()+"@gmail.com"));
         valueInfo1.addElement(new BorderBox(white,white,0,0,0,0,2.5f));
-        valueInfo1.addElement(new SimpleTextBox(fontN,8,0,0,model.getReference().getValueOrder(),"ONUM"));
+        valueInfo1.addElement(new SimpleTextBox(fontN,8,0,0,model.getReference().getValueOrder(),EntityTag.ONUM));
         valueInfo1.addElement(new BorderBox(white,white,0,0,0,0,2.5f));
-        valueInfo1.addElement(new SimpleTextBox(fontN,8,0,0,model.getPaymentInfo().getValuePaymentType(),"PMODE"));
+        valueInfo1.addElement(new SimpleTextBox(fontN,8,0,0,model.getPaymentInfo().getValuePaymentType(),EntityTag.PMODE));
         valueInfo1.addElement(new BorderBox(white,white,0,0,0,0,2.5f));
-        valueInfo1.addElement(new SimpleTextBox(fontN,8,0,0,model.getPaymentInfo().getValuePaymentTerm(),"PTERM"));
+        valueInfo1.addElement(new SimpleTextBox(fontN,8,0,0,model.getPaymentInfo().getValuePaymentTerm(),EntityTag.PTERM));
         valueInfo1.addElement(new BorderBox(white,white,0,0,0,0,2.5f));
-        valueInfo1.addElement(new SimpleTextBox(fontN,8,0,0,model.getPaymentInfo().getValueAccountCurrency(),"PCUR"));
+        valueInfo1.addElement(new SimpleTextBox(fontN,8,0,0,model.getPaymentInfo().getValueAccountCurrency(),EntityTag.CUR));
 
+        annot.getInvoice().setInvoiceOrderId(model.getReference().getValueOrder());
+        annot.getInvoice().setPaymentTerm(model.getPaymentInfo().getValuePaymentTerm());
         annot.getTotal().setCurrency(cur);
         valueInfo1.build(stream,writer);
 
@@ -277,7 +281,7 @@ public class CdiscountLayout implements InvoiceLayout {
         labelInfo2.addElement(new SimpleTextBox(fontN,8,0,0,model.getDate().getLabelInvoice()));
         boxes2.add(new BorderBox(box2Color,box2Color,1,labelInfo2.getBBox().getPosX(),labelInfo2.getBBox().getPosY()-labelInfo2.getBBox().getHeight()-1,box2W,box2H));
         labelInfo2.addElement(new BorderBox(white,white,0,0,0,0,2.5f));
-        labelInfo2.addElement(new SimpleTextBox(fontN,8,0,0,model.getDate().getValueInvoice()));
+        labelInfo2.addElement(new SimpleTextBox(fontN,8,0,0,model.getDate().getValueInvoice(),EntityTag.IDATE));
 
         annot.getInvoice().setInvoiceDate(model.getDate().getValueInvoice());
         for (BorderBox box : boxes2) box.build(stream,writer);
@@ -285,16 +289,16 @@ public class CdiscountLayout implements InvoiceLayout {
 
         // values info 2
         VerticalContainer valueInfo2 = new VerticalContainer(box2PosX+box2W+3,box2PosY,250);
-        valueInfo2.addElement(new SimpleTextBox(fontN,8,0,0,model.getReference().getValueClient(),"CNUM"));
+        valueInfo2.addElement(new SimpleTextBox(fontN,8,0,0,model.getReference().getValueClient(),EntityTag.CNUM));
         valueInfo2.addElement(new BorderBox(white,white,0,0,0,0,2.5f));
-        valueInfo2.addElement(new SimpleTextBox(fontN,8,0,0,model.getDate().getValueOrder(),"IDATE"));
+        valueInfo2.addElement(new SimpleTextBox(fontN,8,0,0,model.getDate().getValueOrder(),EntityTag.ODATE));
         valueInfo2.addElement(new BorderBox(white,white,0,0,0,0,2.5f));
-        valueInfo2.addElement(new SimpleTextBox(fontN,8,0,0,model.getDate().getValueShipping(),"SDATE"));
+        valueInfo2.addElement(new SimpleTextBox(fontN,8,0,0,model.getDate().getValueShipping(),EntityTag.SHDATE));
         valueInfo2.addElement(new BorderBox(white,white,0,0,0,0,2.5f));
         valueInfo2.addElement(new SimpleTextBox(fontN,8,0,0,model.getDate().getLabelPaymentDue()));
         new BorderBox(box2Color,box2Color,1,valueInfo2.getBBox().getPosX(),valueInfo2.getBBox().getPosY()-valueInfo2.getBBox().getHeight()-1,box2W,box2H).build(stream,writer);
         valueInfo2.addElement(new BorderBox(white,white,0,0,0,0,2.5f));
-        valueInfo2.addElement(new SimpleTextBox(fontN,8,0,0,model.getDate().getValuePaymentDue()));
+        valueInfo2.addElement(new SimpleTextBox(fontN,8,0,0,model.getDate().getValuePaymentDue(),EntityTag.DDATE));
 
         annot.getInvoice().setInvoiceDueDate(model.getDate().getValuePaymentDue());
         valueInfo2.build(stream,writer);
@@ -363,7 +367,7 @@ public class CdiscountLayout implements InvoiceLayout {
         List<BorderBox> valueTCBorders = new ArrayList<BorderBox>();
         VerticalContainer valueTC = new VerticalContainer(valueTCPosX,posMsgY-2,250);
 
-        valueTC.addElement(new SimpleTextBox(fontN,8,0,0,pc.getFmtTotalWithTaxAndDiscount()+amtSuffix,"TA"));
+        valueTC.addElement(new SimpleTextBox(fontN,8,0,0,Part.withCurrency(pc.getFmtTotalWithTaxAndDiscount(),EntityTag.TA,amtSuffix)));
         valueTCBorders.add(new BorderBox(lgray,lgray,1,valueTCPosX-3,valueTC.getBBox().getPosY()-valueTC.getBBox().getHeight(),valueTCWidth,1));
         valueTC.addElement(new BorderBox(white,white,0,0,0,0,4));
         valueTC.addElement(new SimpleTextBox(fontN,8,0,0,"0.00"));
@@ -375,22 +379,23 @@ public class CdiscountLayout implements InvoiceLayout {
         valueTC.addElement(new SimpleTextBox(fontN,8,0,0,"0.00"));
         valueTCBorders.add(new BorderBox(lgray,lgray,1,valueTCPosX-3,valueTC.getBBox().getPosY()-valueTC.getBBox().getHeight(),valueTCWidth,1));
         valueTC.addElement(new BorderBox(white,white,0,0,0,0,4));
-        valueTC.addElement(new SimpleTextBox(fontN,8,0,0,pc.getFmtTotalWithTax()+amtSuffix,"TA"));
+        valueTC.addElement(new SimpleTextBox(fontN,8,0,0,Part.withCurrency(pc.getFmtTotalWithTax(),EntityTag.TA,amtSuffix)));
         valueTCBorders.add(new BorderBox(lgray,lgray,1,valueTCPosX-3,valueTC.getBBox().getPosY()-valueTC.getBBox().getHeight(),valueTCWidth,1));
         valueTC.addElement(new BorderBox(white,white,0,0,0,0,4));
-        valueTC.addElement(new SimpleTextBox(fontN,8,0,0,pc.getFmtTotalTax()+amtSuffix,"TTX"));
+        valueTC.addElement(new SimpleTextBox(fontN,8,0,0,Part.withCurrency(pc.getFmtTotalTax(),EntityTag.TTX,amtSuffix)));
         valueTCBorders.add(new BorderBox(lgray,lgray,1,valueTCPosX-3,valueTC.getBBox().getPosY()-valueTC.getBBox().getHeight(),valueTCWidth,1));
         valueTC.addElement(new BorderBox(white,white,0,0,0,0,4));
-        valueTC.addElement(new SimpleTextBox(fontN,8,0,0,pc.getFmtTotal()+amtSuffix,"TWTX"));
+        valueTC.addElement(new SimpleTextBox(fontN,8,0,0,Part.withCurrency(pc.getFmtTotal(),EntityTag.TWTX,amtSuffix)));
         valueTCBorders.add(new BorderBox(lgray,lgray,1,valueTCPosX-3,valueTC.getBBox().getPosY()-valueTC.getBBox().getHeight(),valueTCWidth,1));
 
         new BorderBox(lgray,white,1,valueTCPosX-3,posMsgY-valueTC.getBBox().getHeight()-2,valueTCWidth,valueTC.getBBox().getHeight()+1).build(stream,writer);
         for (BorderBox valueBox: valueTCBorders) valueBox.build(stream,writer);
         valueTC.build(stream,writer);
 
-        annot.getTotal().setSubtotalPrice(pc.getFmtTotal()+amtSuffix);
-        annot.getTotal().setTaxPrice(pc.getFmtTotalTax()+amtSuffix);
-        annot.getTotal().setTotalPrice(pc.getFmtTotalWithTaxAndDiscount()+amtSuffix);
+        // The amounts are numbers. The currency is total.currency (ANN-3).
+        annot.getTotal().setSubtotalPrice(pc.getFmtTotal());
+        annot.getTotal().setTaxPrice(pc.getFmtTotalTax());
+        annot.getTotal().setTotalPrice(pc.getFmtTotalWithTaxAndDiscount());
         ////////////////////////////////////      Finished Table      ////////////////////////////////////
 
         float posTableFooterY = valueTC.getBBox().getPosY() - valueTC.getBBox().getHeight() - 3;
@@ -419,7 +424,7 @@ public class CdiscountLayout implements InvoiceLayout {
         int sizeTab2;
         for(sizeTab2=0; sizeTab2<Math.max(pc.getProducts().size()-2, 1); sizeTab2++) {
             Product randomProduct = pc.getProducts().get(sizeTab2);
-            new SimpleTextBox(fontN, 8, 155, posTableFooterY-47-13*sizeTab2, randomProduct.getEan(), "SNO").build(stream,writer);
+            new SimpleTextBox(fontN, 8, 155, posTableFooterY-47-13*sizeTab2, randomProduct.getEan(), EntityTag.SNO).build(stream,writer);
             new SimpleTextBox(fontN, 8, 283, posTableFooterY-47-13*sizeTab2, "N/A").build(stream,writer);
         }
 
@@ -427,7 +432,8 @@ public class CdiscountLayout implements InvoiceLayout {
         if (proba.get("signature_bottom")) {
             String compSignatureName = company.getName();
             compSignatureName = compSignatureName.length() < 25? compSignatureName: "";
-            SimpleTextBox sigTextBox = new SimpleTextBox(fontN,8,0,0, company.getSignature().getLabel()+" "+compSignatureName, "Signature");
+            SimpleTextBox sigTextBox = new SimpleTextBox(fontN,8,0,0, List.of(new Part(company.getSignature().getLabel()+" "),
+                    new Part(compSignatureName, EntityTag.SN)));
 
             float sigTX, sigTY = bottomPageMargin + 43;
             if (proba.get("signature_bottom_left")) {  // bottom left
@@ -458,7 +464,7 @@ public class CdiscountLayout implements InvoiceLayout {
         // no stamp or signature req info
         if (!proba.get("signature_bottom") && !proba.get("stamp_bottom")) {
             String noStampSignMsg = "*This document is computer generated and does not require a signature or \nthe Company's stamp in order to be considered valid";
-            SimpleTextBox noStampSignBox = new SimpleTextBox(fontN,7,0,0,noStampSignMsg,"Footnote");
+            SimpleTextBox noStampSignBox = new SimpleTextBox(fontN,7,0,0,noStampSignMsg);
             noStampSignBox.translate(pageMiddleX-noStampSignBox.getBBox().getWidth()/2, 60);
             noStampSignBox.build(stream,writer);
         }
@@ -492,15 +498,15 @@ public class CdiscountLayout implements InvoiceLayout {
         }
 
         // footer website & addr info
-        SimpleTextBox footerEmail = new SimpleTextBox(fontB,8,0,0,company.getWebsite());
+        SimpleTextBox footerEmail = new SimpleTextBox(fontB,8,0,0,company.getWebsite(),EntityTag.SWEB);
         footerEmail.translate(pageMiddleX-footerEmail.getBBox().getWidth()/2, bottomPageMargin-5);
         footerEmail.build(stream,writer);
         HorizontalContainer footercontainer = new HorizontalContainer(0,0);
         if (model.getLang().matches("fr")) {
             footercontainer.addElement(new SimpleTextBox(fontN,8,0,0,"N°RCS : "));
-            footercontainer.addElement(new SimpleTextBox(fontN,8,0,0,company.getIdNumbers().getCidValue(),"SCID"));
+            footercontainer.addElement(new SimpleTextBox(fontN,8,0,0,company.getIdNumbers().getCidValue(),EntityTag.SRCS));
         }
-        footercontainer.addElement(new SimpleTextBox(fontN,8,0,0," "+company.getAddress().getCity()));
+        footercontainer.addElement(new SimpleTextBox(fontN,8,0,0," "+company.getAddress().getCity(),EntityTag.SA));
         footercontainer.translate(pageMiddleX - footercontainer.getBBox().getWidth()/2, bottomPageMargin-13);
         footercontainer.build(stream,writer);
 

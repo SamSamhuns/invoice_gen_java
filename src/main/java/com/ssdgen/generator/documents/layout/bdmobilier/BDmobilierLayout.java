@@ -15,6 +15,7 @@ import com.ssdgen.generator.documents.data.model.Address;
 import com.ssdgen.generator.documents.data.model.ProductContainer;
 import com.ssdgen.generator.documents.data.model.InvoiceAnnotModel;
 
+import com.ssdgen.generator.documents.element.EntityTag;
 import com.ssdgen.generator.documents.element.HAlign;
 import com.ssdgen.generator.documents.element.head.BillingInfoBox;
 import com.ssdgen.generator.documents.element.head.ShippingInfoBox;
@@ -26,6 +27,7 @@ import com.ssdgen.generator.documents.element.product.ProductTableBox;
 import com.ssdgen.generator.documents.element.image.ImageBox;
 import com.ssdgen.generator.documents.element.border.BorderBox;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBox;
+import com.ssdgen.generator.documents.element.textbox.SimpleTextBox.Part;
 import com.ssdgen.generator.documents.element.footer.StampBox;
 import com.ssdgen.generator.documents.element.footer.FootCompanyBox;
 
@@ -128,7 +130,7 @@ public class BDmobilierLayout implements InvoiceLayout {
         String docTitle = (rnd.nextBoolean() ? "Tax Invoice": "Invoice");
         // Top center document title
         if (proba.get("doc_title_top_center")) {
-            SimpleTextBox docTitleBox = new SimpleTextBox(fontB,16,0,0,docTitle,"SN");
+            SimpleTextBox docTitleBox = new SimpleTextBox(fontB,16,0,0,docTitle,EntityTag.TITLE);
             docTitleBox.translate(pageMiddleX-(docTitleBox.getBBox().getWidth()/2), pageHeight-80);
             docTitleBox.build(stream,writer);
             annot.setTitle(docTitle);
@@ -137,31 +139,33 @@ public class BDmobilierLayout implements InvoiceLayout {
         // top right document title
         VerticalContainer headerCont = new VerticalContainer(0, pageHeight-topPageMargin, 250);  // PosX is reset later for alignment
         if (proba.get("doc_title_top_right") && !proba.get("doc_title_top_right")) {
-            headerCont.addElement(new SimpleTextBox(fontB,13,0,0,docTitle,"SN"));
+            headerCont.addElement(new SimpleTextBox(fontB,13,0,0,docTitle,EntityTag.TITLE));
             headerCont.addElement(new BorderBox(Color.WHITE, Color.WHITE, 0, 0, 0, 0, 5));
             annot.setTitle(docTitle);
         }
         // Vendor name
-        headerCont.addElement(new SimpleTextBox(fontNB,10,0,0,company.getName(),"SN"));
+        headerCont.addElement(new SimpleTextBox(fontNB,10,0,0,company.getName(),EntityTag.SN));
         // Invoice date
-        headerCont.addElement(new SimpleTextBox(fontN,10,0,0,model.getDate().getValueInvoice(),grayish,Color.WHITE,"IDATE"));
+        headerCont.addElement(new SimpleTextBox(fontN,10,0,0,model.getDate().getValueInvoice(),grayish,Color.WHITE,EntityTag.IDATE));
         annot.getVendor().setVendorName(VerifCharEncoding.shownText(company.getName(), fontNB));
         annot.getInvoice().setInvoiceDate(model.getDate().getValueInvoice());
 
         // Purchase Order Number
         if (proba.get("purchase_order_number_top_right")) {
-            headerCont.addElement(new SimpleTextBox(fontN,10,0,0,model.getReference().getLabelOrder()+": "+model.getReference().getValueOrder(),grayish,Color.WHITE,"LO"));
+            headerCont.addElement(new SimpleTextBox(fontN,10,0,0,List.of(new Part(model.getReference().getLabelOrder()+": "),
+                    new Part(model.getReference().getValueOrder(),EntityTag.ONUM)),grayish,Color.WHITE,HAlign.LEFT));
             annot.getInvoice().setInvoiceOrderId(model.getReference().getValueOrder());
         }
         // vendor tax number
         else if (proba.get("vendor_tax_number_top")) {
-            headerCont.addElement(new SimpleTextBox(fontN,10,0,0,company.getIdNumbers().getVatLabel() + ": " + company.getIdNumbers().getVatValue(),grayish,Color.WHITE,"SVAT"));
+            headerCont.addElement(new SimpleTextBox(fontN,10,0,0,List.of(new Part(company.getIdNumbers().getVatLabel() + ": "),
+                    new Part(company.getIdNumbers().getVatValue(),EntityTag.SVAT)),grayish,Color.WHITE,HAlign.LEFT));
             annot.getVendor().setVendorTrn(company.getIdNumbers().getVatValue());
         }
         // invoice id number
         HorizontalContainer invNumCont = new HorizontalContainer(0, 0);
         invNumCont.addElement(new SimpleTextBox(fontN,10,0,0,model.getReference().getLabelInvoice()+" ",grayish,Color.WHITE));
-        invNumCont.addElement(new SimpleTextBox(fontN,10,0,0,model.getReference().getValueInvoice(),grayish,Color.WHITE,"IN"));
+        invNumCont.addElement(new SimpleTextBox(fontN,10,0,0,model.getReference().getValueInvoice(),grayish,Color.WHITE,EntityTag.IN));
         annot.getInvoice().setInvoiceId(model.getReference().getValueInvoice());
 
         headerCont.addElement(invNumCont);
@@ -194,34 +198,35 @@ public class BDmobilierLayout implements InvoiceLayout {
         // Purhase Order Number right if not at the top
         if (proba.get("purchase_order_number_left") && !proba.get("purchase_order_number_top_right")) {
             infoOrder.addElement(new SimpleTextBox(fontNB,leftFSize,0,0,model.getReference().getLabelOrder()));
-            infoOrder.addElement(new SimpleTextBox(fontN,leftFSize,0,0,model.getReference().getValueOrder(),"ONUM"));
+            infoOrder.addElement(new SimpleTextBox(fontN,leftFSize,0,0,model.getReference().getValueOrder(),EntityTag.ONUM));
             infoOrder.addElement(new BorderBox(Color.WHITE,Color.WHITE,0,0,0,0,9));
             annot.getInvoice().setInvoiceOrderId(model.getReference().getValueOrder());
         }
         // Payment Due
         if (proba.get("payment_due_left")) {
             infoOrder.addElement(new SimpleTextBox(fontNB,leftFSize,0,0,model.getDate().getLabelPaymentDue()));
-            infoOrder.addElement(new SimpleTextBox(fontN,leftFSize,0,0,model.getDate().getValuePaymentDue(),"PDATE"));
+            infoOrder.addElement(new SimpleTextBox(fontN,leftFSize,0,0,model.getDate().getValuePaymentDue(),EntityTag.DDATE));
             infoOrder.addElement(new BorderBox(Color.WHITE,Color.WHITE,0,0,0,0,9));
             annot.getInvoice().setInvoiceDueDate(model.getDate().getValuePaymentDue());
         }
         // Currency Used
         if (proba.get("currency_left")) {
             infoOrder.addElement(new SimpleTextBox(fontNB,leftFSize,0,0,payment.getLabelAccountCurrency()));
-            infoOrder.addElement(new SimpleTextBox(fontN,leftFSize,0,0,cur, "CUR"));
+            infoOrder.addElement(new SimpleTextBox(fontN,leftFSize,0,0,cur, EntityTag.CUR));
             annot.getTotal().setCurrency(cur);
         }
         infoOrder.addElement(new SimpleTextBox(fontNB,leftFSize,0,0,payment.getLabelPaymentType()));
-        infoOrder.addElement(new SimpleTextBox(fontN,leftFSize,0,0,payment.getValuePaymentType(),"PMODE"));
-        infoOrder.addElement(new SimpleTextBox(fontN,leftFSize,0,0,pc.getFmtTotalWithTaxAndDiscount()+" "+cur,"TTX"));
+        infoOrder.addElement(new SimpleTextBox(fontN,leftFSize,0,0,payment.getValuePaymentType(),EntityTag.PMODE));
+        infoOrder.addElement(new SimpleTextBox(fontN,leftFSize,0,0,
+                Part.withCurrency(pc.getFmtTotalWithTaxAndDiscount(),EntityTag.TA," "+cur)));
         annot.getTotal().setCurrency(cur);
         annot.getTotal().setTotalPrice(pc.getFmtTotalWithTaxAndDiscount());
 
         infoOrder.addElement(new BorderBox(Color.WHITE,Color.WHITE,0,0,0,0,9));
         // Payment Terms
         if (proba.get("payment_terms_left")) {
-            infoOrder.addElement(new SimpleTextBox(fontNB,leftFSize,0,0,payment.getLabelPaymentTerm(), "PTL"));
-            infoOrder.addElement(new SimpleTextBox(fontN,leftFSize,0,0,payment.getValuePaymentTerm(), "PTV"));
+            infoOrder.addElement(new SimpleTextBox(fontNB,leftFSize,0,0,payment.getLabelPaymentTerm()));
+            infoOrder.addElement(new SimpleTextBox(fontN,leftFSize,0,0,payment.getValuePaymentTerm(), EntityTag.PTERM));
             infoOrder.addElement(new BorderBox(Color.WHITE,Color.WHITE,0,0,0,0,9));
             annot.getInvoice().setPaymentTerm(payment.getValuePaymentTerm());
         }
@@ -255,7 +260,8 @@ public class BDmobilierLayout implements InvoiceLayout {
         if (proba.get("signature_bottom")) {
             String compSignatureName = company.getName();
             compSignatureName = compSignatureName.length() < 25? compSignatureName: "";
-            SimpleTextBox sigTextBox = new SimpleTextBox(fontN,8,0,0, company.getSignature().getLabel()+" "+compSignatureName, "Signature");
+            SimpleTextBox sigTextBox = new SimpleTextBox(fontN,8,0,0, List.of(new Part(company.getSignature().getLabel()+" "),
+                    new Part(compSignatureName, EntityTag.SN)));
 
             float sigTX;
             float sigTY = 130;
@@ -307,7 +313,7 @@ public class BDmobilierLayout implements InvoiceLayout {
         // if no signature and no stamp, then add a footer note
         else if (!proba.get("signature_bottom")) {
             String noStampSignMsg = "*This document is computer generated and does not require a signature or the Company's stamp in order to be considered valid";
-            SimpleTextBox noStampSignMsgBox = new SimpleTextBox(fontN,8,0,80, noStampSignMsg, "footnote");
+            SimpleTextBox noStampSignMsgBox = new SimpleTextBox(fontN,8,0,80, noStampSignMsg);
             // align the text to the center
             noStampSignMsgBox.getBBox().setPosX(pageMiddleX - noStampSignMsgBox.getBBox().getWidth()/2);
             noStampSignMsgBox.build(stream,writer);

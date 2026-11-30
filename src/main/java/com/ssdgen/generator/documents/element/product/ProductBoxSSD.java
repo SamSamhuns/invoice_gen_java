@@ -4,6 +4,7 @@ import com.ssdgen.generator.documents.data.model.Product;
 import com.ssdgen.generator.documents.data.model.ProductContainer;
 import com.ssdgen.generator.documents.element.BoundingBox;
 import com.ssdgen.generator.documents.element.ElementBox;
+import com.ssdgen.generator.documents.element.EntityTag;
 import com.ssdgen.generator.documents.element.HAlign;
 import com.ssdgen.generator.documents.element.VAlign;
 import com.ssdgen.generator.documents.element.border.BorderBox;
@@ -114,7 +115,7 @@ public class ProductBoxSSD extends ElementBox {
 
         for (String colname : chosenFormat) {
             head.addElement(new SimpleTextBox(fontB, fontSize + 1, 0, 0, headLabels.get(colname), Color.WHITE, null,
-                    HAlign.CENTER), false);
+                    HAlign.CENTER, EntityTag.header(ProductTableBox.PRODUCT_COLUMNS.get(colname))), false);
         }
         container.addElement(head);
 
@@ -132,10 +133,8 @@ public class ProductBoxSSD extends ElementBox {
                 if (colname.equals("PD"))
                     halign = HAlign.LEFT;
                 // System.out.println(colname + productElement);
-                productLine.addElement(
-                        new SimpleTextBox(fontB, fontSize, 0, 0, productElement, Color.BLACK, null, halign), false);// ,
-                                                                                                                    // colname),
-                                                                                                                    // false);
+                productLine.addElement(new SimpleTextBox(fontB, fontSize, 0, 0, productElement, Color.BLACK, null,
+                        halign, EntityTag.item(ProductTableBox.PRODUCT_COLUMNS.get(colname))), false);
             }
             container.addElement(new BorderBox(Color.WHITE, Color.WHITE, 0, 0, 0, 0, 5));
             container.addElement(productLine);

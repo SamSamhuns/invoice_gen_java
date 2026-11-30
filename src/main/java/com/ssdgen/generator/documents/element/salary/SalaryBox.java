@@ -6,6 +6,7 @@ import com.ssdgen.generator.documents.data.model.SalaryCotisationTable;
 import com.ssdgen.generator.documents.data.model.SalaryLine;
 import com.ssdgen.generator.documents.element.BoundingBox;
 import com.ssdgen.generator.documents.element.ElementBox;
+import com.ssdgen.generator.documents.element.EntityTag;
 import com.ssdgen.generator.documents.element.HAlign;
 import com.ssdgen.generator.documents.element.VAlign;
 import com.ssdgen.generator.documents.element.border.BorderBox;
@@ -159,9 +160,10 @@ public class SalaryBox extends ElementBox {
         TableRowBox head = new TableRowBox(configRow, 0, 0, VAlign.BOTTOM);
         head.setBackgroundColor(Color.LIGHT_GRAY);
 
+        // The cells get the classes of their column (ANN-4)
         for (String colname : chosenFormat) {
             head.addElement(new SimpleTextBox(fontB, fontSize + 1, 0, 0, headLabels.get(colname), Color.black, null,
-                    HAlign.CENTER), false);
+                    HAlign.CENTER, EntityTag.header(colname)), false);
 
         }
         container.addElement(head);
@@ -176,10 +178,8 @@ public class SalaryBox extends ElementBox {
             for (String colname : chosenFormat) {
                 salaryElement = getProductElement(salaryLine, colname);
                 halign = HAlign.LEFT;
-                // productLine.addElement(new SimpleTextBox(fontB, fontSize, 0, 0,
-                // salaryElement, Color.BLACK, null, halign, colname), false);
-                productLine.addElement(
-                        new SimpleTextBox(fontB, fontSize, 0, 0, salaryElement, Color.BLACK, null, halign), false);
+                productLine.addElement(new SimpleTextBox(fontB, fontSize, 0, 0, salaryElement, Color.BLACK, null,
+                        halign, EntityTag.item(colname)), false);
                 if (!salaryElement.isEmpty()) {
                     annotate(annotLine, colname, VerifCharEncoding.shownText(salaryElement, fontB));
                 }

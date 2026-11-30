@@ -4,6 +4,7 @@ import com.ssdgen.generator.documents.common.StandardFonts;
 import com.ssdgen.generator.documents.data.model.InvoiceModel;
 import com.ssdgen.generator.documents.data.model.Model;
 import com.ssdgen.generator.documents.element.ElementBox;
+import com.ssdgen.generator.documents.element.EntityTag;
 import com.ssdgen.generator.documents.element.HAlign;
 import com.ssdgen.generator.documents.element.VAlign;
 import com.ssdgen.generator.documents.element.border.BorderBox;
@@ -355,7 +356,7 @@ public class InvoiceSSDLayout implements SSDLayout {
             HorizontalContainer totalDiscount = new HorizontalContainer(0, 0);
             totalDiscount.addElement(new SimpleTextBox(font, fontSize + 1, 0, 0, model.getProductContainer().getDiscountHead(), Color.BLACK, null, HAlign.LEFT));
             totalDiscount.addElement(new BorderBox(Color.WHITE, Color.WHITE, 0, 0, 0, 5, 0));
-            totalDiscount.addElement(new SimpleTextBox(font, fontSize, 0, 0, model.getProductContainer().getFmtTotalDiscount(), Color.BLACK, null, HAlign.CENTER));
+            totalDiscount.addElement(new SimpleTextBox(font, fontSize, 0, 0, model.getProductContainer().getFmtTotalDiscount(), Color.BLACK, null, HAlign.CENTER, EntityTag.TD));
             totalsContainer.addElement(totalDiscount);
             pos_element++;
             new SimpleTextBoxForEvaluation("discount",pos_element).build(writerEval);
@@ -363,7 +364,7 @@ public class InvoiceSSDLayout implements SSDLayout {
         HorizontalContainer totalHT = new HorizontalContainer(0,0);
         totalHT.addElement(new SimpleTextBox(font, fontSize+1, 0, 0, model.getProductContainer().getTotalHead(), Color.BLACK, null, HAlign.LEFT));
         totalHT.addElement(new BorderBox(Color.WHITE,Color.WHITE, 0,0, 0, 10, 0));
-        totalHT.addElement(new SimpleTextBox(font, fontSize, 0, 0, model.getProductContainer().getFmtTotal(), Color.BLACK, null, HAlign.CENTER , "TWTX"));
+        totalHT.addElement(new SimpleTextBox(font, fontSize, 0, 0, model.getProductContainer().getFmtTotal(), Color.BLACK, null, HAlign.CENTER , EntityTag.TWTX));
         totalsContainer.addElement(totalHT);
         pos_element++;
         new SimpleTextBoxForEvaluation("TWTX",pos_element).build(writerEval);
@@ -371,7 +372,7 @@ public class InvoiceSSDLayout implements SSDLayout {
             HorizontalContainer totalTaxRate = new HorizontalContainer(0, 0);
             totalTaxRate.addElement(new SimpleTextBox(font, fontSize + 1, 0, 0, model.getProductContainer().getTaxRateHead(), Color.BLACK, null, HAlign.LEFT));
             totalTaxRate.addElement(new BorderBox(Color.WHITE, Color.WHITE, 0, 0, 0, 10, 0));
-            totalTaxRate.addElement(new SimpleTextBox(font, fontSize, 0, 0, model.getProductContainer().getProducts().get(0).getFmtTaxRate(), Color.BLACK, null, HAlign.CENTER, "TXR"));
+            totalTaxRate.addElement(new SimpleTextBox(font, fontSize, 0, 0, model.getProductContainer().getProducts().get(0).getFmtTaxRate(), Color.BLACK, null, HAlign.CENTER, EntityTag.TXR));
             totalsContainer.addElement(totalTaxRate);
             pos_element++;
             new SimpleTextBoxForEvaluation("TXR",pos_element).build(writerEval);
@@ -379,14 +380,14 @@ public class InvoiceSSDLayout implements SSDLayout {
         HorizontalContainer totalTax = new HorizontalContainer(0,0);
         totalTax.addElement(new SimpleTextBox(font, fontSize+1, 0, 0, model.getProductContainer().getTaxTotalHead(), Color.BLACK, null, HAlign.LEFT));
         totalTax.addElement(new BorderBox(Color.WHITE,Color.WHITE, 0,0, 0, 10, 0));
-        totalTax.addElement(new SimpleTextBox(font, fontSize, 0, 0, model.getProductContainer().getFmtTotalTax(), Color.BLACK, null, HAlign.CENTER , "TTX"));
+        totalTax.addElement(new SimpleTextBox(font, fontSize, 0, 0, model.getProductContainer().getFmtTotalTax(), Color.BLACK, null, HAlign.CENTER , EntityTag.TTX));
         totalsContainer.addElement(totalTax);
         pos_element++;
         new SimpleTextBoxForEvaluation("TTX",pos_element).build(writerEval);
         HorizontalContainer totalTTC = new HorizontalContainer(0,0);
         totalTTC.addElement(new SimpleTextBox(font, fontSize+1, 0, 0, model.getProductContainer().getWithTaxTotalHead(), Color.BLACK, null, HAlign.LEFT));
         totalTTC.addElement(new BorderBox(Color.WHITE,Color.WHITE, 0,0, 0, 10, 0));
-        totalTTC.addElement(new SimpleTextBox(font, fontSize, 0, 0, model.getProductContainer().getFmtTotalWithTax(), Color.BLACK, null, HAlign.CENTER,"TA" ));
+        totalTTC.addElement(new SimpleTextBox(font, fontSize, 0, 0, model.getProductContainer().getFmtTotalWithTax(), Color.BLACK, null, HAlign.CENTER,EntityTag.TA ));
         totalsContainer.addElement(totalTTC);
         pos_element++;
         new SimpleTextBoxForEvaluation("TA",pos_element).build(writerEval);
@@ -503,7 +504,7 @@ public class InvoiceSSDLayout implements SSDLayout {
         SimpleTextBox iNumLabel = new SimpleTextBox(fonts[1], fontSize+2, 0, 0, model.getReference().getLabelInvoice());
         iNumLabel.setPadding(0,0,5,0);
         iNumContainer.addElement(iNumLabel);
-        SimpleTextBox iNumValue = new SimpleTextBox(fonts[2], fontSize+1, 0, 0, model.getReference().getValueInvoice(), "IN");
+        SimpleTextBox iNumValue = new SimpleTextBox(fonts[2], fontSize+1, 0, 0, model.getReference().getValueInvoice(), EntityTag.IN);
         iNumValue.setPadding(5,0,0,0);
         iNumContainer.addElement(iNumValue);
         return iNumContainer;
@@ -514,7 +515,7 @@ public class InvoiceSSDLayout implements SSDLayout {
         SimpleTextBox dateLabel = new SimpleTextBox(fonts[1], fontSize+2, 0, 0, model.getDate().getLabelInvoice());
         dateLabel.setPadding(0,0,5,0);
         iDateContainer.addElement(dateLabel);
-        SimpleTextBox dateValue = new SimpleTextBox(fonts[2], fontSize+1, 0, 0, model.getDate().getValueInvoice(), "IDATE");
+        SimpleTextBox dateValue = new SimpleTextBox(fonts[2], fontSize+1, 0, 0, model.getDate().getValueInvoice(), EntityTag.IDATE);
         dateValue.setPadding(5,0,0,0);
         iDateContainer.addElement(dateValue);
         return  iDateContainer;
@@ -525,35 +526,35 @@ public class InvoiceSSDLayout implements SSDLayout {
         leftInfoClasses = new ArrayList<String>();
         if(iNumNeeded && this.invoiceNumAvailable!=-1)
         {
-            invoiceInfo.addElement(getInfoAsLabelValue(model.getReference().getLabelInvoice(), model.getReference().getValueInvoice(), "IN"));
+            invoiceInfo.addElement(getInfoAsLabelValue(model.getReference().getLabelInvoice(), model.getReference().getValueInvoice(), EntityTag.IN));
             invoiceInfo.addElement(new BorderBox(Color.WHITE,Color.WHITE, 0,0, 0, 0, 5));
             this.invoiceNumAvailable = -1;
             leftInfoClasses.add("InvoiceNum");
         }
         if(iDateNeeded && this.iDateAvailable!=-1)
         {
-            invoiceInfo.addElement(getInfoAsLabelValue(model.getDate().getLabelInvoice(), model.getDate().getValueInvoice(), "IDATE"));
+            invoiceInfo.addElement(getInfoAsLabelValue(model.getDate().getLabelInvoice(), model.getDate().getValueInvoice(), EntityTag.IDATE));
             invoiceInfo.addElement(new BorderBox(Color.WHITE,Color.WHITE, 0,0, 0, 0, 5));
             this.iDateAvailable= -1;
             leftInfoClasses.add("IDate");
         }
         if(clNumDesired && this.clNumAvailable==1)
         {
-            invoiceInfo.addElement(getInfoAsLabelValue(model.getReference().getLabelClient(), model.getReference().getValueClient(), "CNUM"));
+            invoiceInfo.addElement(getInfoAsLabelValue(model.getReference().getLabelClient(), model.getReference().getValueClient(), EntityTag.CNUM));
             invoiceInfo.addElement(new BorderBox(Color.WHITE,Color.WHITE, 0,0, 0, 0, 5));
             this.clNumAvailable = -1;
             leftInfoClasses.add("ClNum");
         }
         if(oNumDesired && this.oNumAvailable==1)
         {
-            invoiceInfo.addElement(getInfoAsLabelValue(model.getReference().getLabelOrder(), model.getReference().getValueOrder(), "ONUM"));
+            invoiceInfo.addElement(getInfoAsLabelValue(model.getReference().getLabelOrder(), model.getReference().getValueOrder(), EntityTag.ONUM));
             invoiceInfo.addElement(new BorderBox(Color.WHITE,Color.WHITE, 0,0, 0, 0, 5));
             this.oNumAvailable = -1;
             leftInfoClasses.add("Onum");
         }
         if(pInfoDesired && this.pInfoAvailable==1)
         {
-            invoiceInfo.addElement(getInfoAsLabelValue(model.getPaymentInfo().getLabelPaymentType(), model.getPaymentInfo().getValuePaymentType(), "PMODE"));
+            invoiceInfo.addElement(getInfoAsLabelValue(model.getPaymentInfo().getLabelPaymentType(), model.getPaymentInfo().getValuePaymentType(), EntityTag.PMODE));
             invoiceInfo.addElement(new BorderBox(Color.WHITE,Color.WHITE, 0,0, 0, 0, 5));
             this.pInfoAvailable = -1;
             leftInfoClasses.add("pInfo");
@@ -563,7 +564,7 @@ public class InvoiceSSDLayout implements SSDLayout {
         if(this.pInfoAvailable!=-1){ this.pInfoAvailable = model.getRandom().nextInt(2);}
         return invoiceInfo;
     }
-    private TableRowBox getInfoAsLabelValue(String label, String value, String entityClass) throws  Exception{
+    private TableRowBox getInfoAsLabelValue(String label, String value, EntityTag entityClass) throws  Exception{
         float[] configRow = {150f, 200f};
         TableRowBox elementInfoContainer = new TableRowBox(configRow, 0, 0);
         SimpleTextBox Label = new SimpleTextBox(fonts[1], fontSize+1, 0,0, label,Color.BLACK, null, HAlign.LEFT);

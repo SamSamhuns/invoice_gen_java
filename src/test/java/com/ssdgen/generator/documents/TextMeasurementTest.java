@@ -7,8 +7,10 @@ import com.ssdgen.generator.documents.data.model.InvoiceAnnotModel;
 import com.ssdgen.generator.documents.data.model.InvoiceModel;
 import com.ssdgen.generator.documents.data.model.ReceiptModel;
 import com.ssdgen.generator.documents.element.ElementBox;
+import com.ssdgen.generator.documents.element.EntityTag;
 import com.ssdgen.generator.documents.element.payment.PaymentInfoBox;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBox;
+import com.ssdgen.generator.documents.element.textbox.SimpleTextBox.Part;
 import com.ssdgen.generator.documents.layout.InvoiceLayout;
 import com.ssdgen.generator.documents.layout.amazon.AmazonLayout;
 import com.ssdgen.generator.documents.layout.darty.DartyLayout;
@@ -53,8 +55,9 @@ import static org.junit.Assume.assumeNotNull;
 
 /**
  * Regression tests of the text measurement (TODO.md IMP-5): the wrap and the padding (PAY-1), the word boxes (ANN-1,
- * ANN-9), empty text (STAB-8), rows and boxes that are too wide (STAB-5, VAL-10) and receipt columns (RCPT-4). The
- * tests that use the fonts or the data of the resource bundle need the bundle. Without it, JUnit skips them.
+ * ANN-9), the tags of a text with a label and a value (ANN-3), empty text (STAB-8), rows and boxes that are too wide
+ * (STAB-5, VAL-10) and receipt columns (RCPT-4). The tests that use the fonts or the data of the resource bundle need
+ * the bundle. Without it, JUnit skips them.
  */
 public class TextMeasurementTest {
 
@@ -135,6 +138,28 @@ public class TextMeasurementTest {
         // Before the fix, the two spaces gave a zone with no text and the width 0
         assertEquals(List.of("Total", "12.50"), page.zones().stream().map(Zone::contents).toList());
         assertEquals(page.pdfCol("12.50"), page.zones().get(1).col(), 1.0);
+    }
+
+    @Test
+    public void labelAndValueInOneTextGetTheirOwnTags() throws Exception {
+        List<Part> parts = List.of(new Part("Registered Address for "), new Part("Gulf Trading LLC", EntityTag.SN),
+                new Part(", "), new Part("12 Road, Dubai", EntityTag.SA), new Part(" by"), new Part("ACME", EntityTag.SN));
+        String text = "Registered Address for Gulf Trading LLC, 12 Road, Dubai byACME";
+        // Before the fix, one tag marked all the words of a box, the label words too
+        List<Zone> zones = build(new SimpleTextBox(StandardFonts.HELVETICA, 9, 50, 700, parts)).zones();
+        assertEquals(List.of("undefined", "undefined", "undefined", "SN", "SN", "SN", "SA", "SA", "SA", "undefined"),
+                zones.stream().map(Zone::tag).toList());
+        // The parts do not move the text
+        List<Zone> plain = build(new SimpleTextBox(StandardFonts.HELVETICA, 9, 50, 700, text)).zones();
+        assertEquals(plain.stream().map(Zone::col).toList(), zones.stream().map(Zone::col).toList());
+        // A value that wraps to the next line keeps its tag
+        SimpleTextBox wrapped = new SimpleTextBox(StandardFonts.HELVETICA, 9, 50, 700,
+                List.of(new Part("Invoice No: "), new Part("INV-2019-0042", EntityTag.IN)));
+        wrapped.setWidth(70);
+        List<Zone> lines = build(wrapped).zones();
+        assertEquals(List.of("Invoice", "No:", "INV-2019-0042"), lines.stream().map(Zone::contents).toList());
+        assertEquals(List.of("undefined", "undefined", "IN"), lines.stream().map(Zone::tag).toList());
+        assertTrue(lines.get(2).row() > lines.get(0).row());
     }
 
     @Test

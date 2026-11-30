@@ -2,6 +2,7 @@ package com.ssdgen.generator.documents.element;
 
 import com.ssdgen.generator.documents.InvoiceGenerator;
 import com.ssdgen.generator.documents.data.helper.HelperCommon;
+import com.ssdgen.generator.documents.element.EntityTag;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBox;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.model.InvoiceModel;
@@ -91,15 +92,15 @@ public class TestSimpleTextBoxFontRender implements InvoiceLayout {
         PDFont BFont = nonAFont.getFontBold();
         PDFont IFont = nonAFont.getFontItalic();
 
-        stb = new SimpleTextBox(NFont, 12, 20, currentPosY, "N Arabic: "+fontNonANSI+" "+ar_currency+all_currencies, "undefined", false);
+        stb = new SimpleTextBox(NFont, 12, 20, currentPosY, "N Arabic: "+fontNonANSI+" "+ar_currency+all_currencies, EntityTag.undefined, false);
         stb.build(stream,writer);
         currentPosY -= stb.getBBox().getHeight();
 
-        stb = new SimpleTextBox(BFont, 12, 20, currentPosY, "B Arabic: "+fontNonANSI+" "+ar_currency+all_currencies, "undefined", false);
+        stb = new SimpleTextBox(BFont, 12, 20, currentPosY, "B Arabic: "+fontNonANSI+" "+ar_currency+all_currencies, EntityTag.undefined, false);
         stb.build(stream,writer);
         currentPosY -= stb.getBBox().getHeight();
 
-        stb = new SimpleTextBox(IFont, 12, 20, currentPosY, "I Arabic: "+fontNonANSI+" "+ar_currency+all_currencies, "undefined", false);
+        stb = new SimpleTextBox(IFont, 12, 20, currentPosY, "I Arabic: "+fontNonANSI+" "+ar_currency+all_currencies, EntityTag.undefined, false);
         stb.build(stream,writer);
 
         stream.close();

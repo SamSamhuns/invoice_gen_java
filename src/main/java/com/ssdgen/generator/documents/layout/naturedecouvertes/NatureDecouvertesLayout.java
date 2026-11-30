@@ -13,6 +13,7 @@ import com.ssdgen.generator.documents.data.model.PaymentInfo;
 import com.ssdgen.generator.documents.data.model.Company;
 import com.ssdgen.generator.documents.data.model.Client;
 
+import com.ssdgen.generator.documents.element.EntityTag;
 import com.ssdgen.generator.documents.element.HAlign;
 import com.ssdgen.generator.documents.element.head.VendorInfoBox;
 import com.ssdgen.generator.documents.element.head.BillingInfoBox;
@@ -21,6 +22,7 @@ import com.ssdgen.generator.documents.element.container.VerticalContainer;
 import com.ssdgen.generator.documents.element.product.ProductTableBox;
 import com.ssdgen.generator.documents.element.payment.PaymentInfoBox;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBox;
+import com.ssdgen.generator.documents.element.textbox.SimpleTextBox.Part;
 import com.ssdgen.generator.documents.element.border.BorderBox;
 import com.ssdgen.generator.documents.element.line.HorizontalLineBox;
 import com.ssdgen.generator.documents.element.line.VerticalLineBox;
@@ -143,7 +145,7 @@ public class NatureDecouvertesLayout implements InvoiceLayout {
             posLogoY = pageHeight-topPageMargin;
             new ImageBox(logoImg, posLogoX, posLogoY, logoWidth, logoHeight, "logo").build(stream,writer);
         } else {  // Barcode top
-            new ImageBox(barcodeImg, leftPageMargin, pageHeight-topPageMargin, barcodeImg.getWidth(), (float)(barcodeImg.getHeight()/2), barcodeNum).build(stream,writer);
+            new ImageBox(barcodeImg, leftPageMargin, pageHeight-topPageMargin, barcodeImg.getWidth(), (float)(barcodeImg.getHeight()/2), "barcode:"+barcodeNum).build(stream,writer);
         }
 
         float topAddrX = 307;
@@ -188,21 +190,26 @@ public class NatureDecouvertesLayout implements InvoiceLayout {
         float tableTopY = billingInfoBox.getBBox().getPosY() - billingInfoBox.getBBox().getHeight() - 25;
 
         if (proba.get("currency_top")) {
-            new SimpleTextBox(fontB,12, leftPageMargin,tableTopY, payment.getLabelAccountCurrency()+": "+cur,"CUR").build(stream,writer);
+            new SimpleTextBox(fontB,12, leftPageMargin,tableTopY, List.of(new Part(payment.getLabelAccountCurrency()+": "),
+                    new Part(cur,EntityTag.CUR))).build(stream,writer);
             annot.getTotal().setCurrency(cur);
         }
         else if (proba.get("purchase_order_number_top")) {
-            new SimpleTextBox(fontB,12, leftPageMargin,tableTopY, model.getReference().getLabelOrder()+": "+model.getReference().getValueOrder(),"ONUM").build(stream,writer);
+            new SimpleTextBox(fontB,12, leftPageMargin,tableTopY, List.of(new Part(model.getReference().getLabelOrder()+": "),
+                    new Part(model.getReference().getValueOrder(),EntityTag.ONUM))).build(stream,writer);
             annot.getInvoice().setInvoiceOrderId(model.getReference().getValueOrder());
 
-            new SimpleTextBox(fontNB,12, leftPageMargin,tableTopY-13, model.getDate().getLabelPaymentDue()+": "+model.getDate().getValuePaymentDue(),"DDATE").build(stream,writer);
+            new SimpleTextBox(fontNB,12, leftPageMargin,tableTopY-13, List.of(new Part(model.getDate().getLabelPaymentDue()+": "),
+                    new Part(model.getDate().getValuePaymentDue(),EntityTag.DDATE))).build(stream,writer);
             annot.getInvoice().setInvoiceDueDate(model.getDate().getValuePaymentDue());
         }
         if (proba.get("invoice_number_top")) {
-            new SimpleTextBox(fontB,12, topAddrX,tableTopY, model.getReference().getLabelInvoice()+": "+model.getReference().getValueInvoice(),"IN").build(stream,writer);
+            new SimpleTextBox(fontB,12, topAddrX,tableTopY, List.of(new Part(model.getReference().getLabelInvoice()+": "),
+                    new Part(model.getReference().getValueInvoice(),EntityTag.IN))).build(stream,writer);
             annot.getInvoice().setInvoiceId(model.getReference().getValueInvoice());
 
-            new SimpleTextBox(fontNB,12, topAddrX,tableTopY-13, model.getDate().getLabelInvoice()+": "+model.getDate().getValueInvoice(),"IN").build(stream,writer);
+            new SimpleTextBox(fontNB,12, topAddrX,tableTopY-13, List.of(new Part(model.getDate().getLabelInvoice()+": "),
+                    new Part(model.getDate().getValueInvoice(),EntityTag.IDATE))).build(stream,writer);
             annot.getInvoice().setInvoiceDate(model.getDate().getValueInvoice());
         }
         ////////////////////////////////////      Building Table      ////////////////////////////////////
@@ -223,11 +230,12 @@ public class NatureDecouvertesLayout implements InvoiceLayout {
         // table footer payment & total info
         VerticalContainer paymentInfoCont = new VerticalContainer(340, yPos-tableHeight-5, 250);
         paymentInfoCont.addElement(new SimpleTextBox(fontB,11,0,0,pc.getWithTaxAndDiscountTotalHead()));
-        paymentInfoCont.addElement(new SimpleTextBox(fontN,8,0,0,payment.getLabelPaymentType()+": "+payment.getValuePaymentType(),"PT"));
+        paymentInfoCont.addElement(new SimpleTextBox(fontN,8,0,0,List.of(new Part(payment.getLabelPaymentType()+": "),
+                new Part(payment.getValuePaymentType(),EntityTag.PMODE))));
         paymentInfoCont.build(stream,writer);
 
         VerticalContainer totalCont = new VerticalContainer(500, yPos-tableHeight-5, 250);
-        totalCont.addElement(new SimpleTextBox(fontN,11,0,0,pc.getFmtTotalWithTaxAndDiscount(),"TA"));
+        totalCont.addElement(new SimpleTextBox(fontN,11,0,0,pc.getFmtTotalWithTaxAndDiscount(),EntityTag.TA));
         annot.getTotal().setTotalPrice(pc.getFmtTotalWithTaxAndDiscount());
         totalCont.build(stream,writer);
 
@@ -253,12 +261,12 @@ public class NatureDecouvertesLayout implements InvoiceLayout {
         // text above barcode bottom left
         VerticalContainer backContainer = new VerticalContainer(82, bottomPageMargin+165, 150);
         backContainer.addElement(new SimpleTextBox(fontN,10,0,0,"Label to stick on your package in case of return. "));
-        backContainer.addElement(new SimpleTextBox(fontN,8,0,0,"Order "+model.getReference().getValueOrder()));
+        backContainer.addElement(new SimpleTextBox(fontN,8,0,0,List.of(new Part("Order "), new Part(model.getReference().getValueOrder(),EntityTag.ONUM))));
         annot.getInvoice().setInvoiceOrderId(model.getReference().getValueOrder());
         backContainer.build(stream,writer);
 
         // barcode bottom left
-        new ImageBox(barcodeImg, leftPageMargin+20, backContainer.getBBox().getPosY()-backContainer.getBBox().getHeight()-3, 160, 50, barcodeNum).build(stream,writer);
+        new ImageBox(barcodeImg, leftPageMargin+20, backContainer.getBBox().getPosY()-backContainer.getBBox().getHeight()-3, 160, 50, "barcode:"+barcodeNum).build(stream,writer);
 
         // footer table with total amt + total taxFCont info
         float[] footerConfigRow = {55,55,45,60};
@@ -282,9 +290,9 @@ public class NatureDecouvertesLayout implements InvoiceLayout {
         // tax+total value heads
         TableRowBox taxValueRow = new TableRowBox(footerConfigRow,0,0);
         taxValueRow.addElement(new SimpleTextBox(fontN,8,0,0, HelperRegex.generate("[0-9]{5}", rnd), black,null,taxAlign), false);
-        taxValueRow.addElement(new SimpleTextBox(fontN,8,0,0, pc.getFmtTotal(), black,null,taxAlign), false);
-        taxValueRow.addElement(new SimpleTextBox(fontN,8,0,0, pc.getFmtTotalTaxRate(), black,null,taxAlign), false);
-        taxValueRow.addElement(new SimpleTextBox(fontN,8,0,0, pc.getFmtTotalTax(), black,null,taxAlign), false);
+        taxValueRow.addElement(new SimpleTextBox(fontN,8,0,0, pc.getFmtTotal(), black,null,taxAlign,EntityTag.TWTX), false);
+        taxValueRow.addElement(new SimpleTextBox(fontN,8,0,0, pc.getFmtTotalTaxRate(), black,null,taxAlign,EntityTag.TXR), false);
+        taxValueRow.addElement(new SimpleTextBox(fontN,8,0,0, pc.getFmtTotalTax(), black,null,taxAlign,EntityTag.TTX), false);
         taxValueRow.setBorderColor(black);
         taxFCont.addElement(taxValueRow);
 
@@ -300,7 +308,8 @@ public class NatureDecouvertesLayout implements InvoiceLayout {
             compSignatureName = compSignatureName.length() < 25? compSignatureName: "";
             float sigTX = tFX;
             float sigTY = taxFCont.getBBox().getPosY() - taxFCont.getBBox().getHeight() - 60;
-            SimpleTextBox sigTextBox = new SimpleTextBox(fontN, 8,sigTX,sigTY, company.getSignature().getLabel()+" "+compSignatureName, "Signature");
+            SimpleTextBox sigTextBox = new SimpleTextBox(fontN, 8,sigTX,sigTY, List.of(new Part(company.getSignature().getLabel()+" "),
+                    new Part(compSignatureName, EntityTag.SN)));
             sigTextBox.build(stream,writer);
 
             new HorizontalLineBox(
@@ -345,7 +354,7 @@ public class NatureDecouvertesLayout implements InvoiceLayout {
         else if (!proba.get("signature_bottom")) {
             String noStampText = "*This document is computer generated and does not require a signature or \nthe Company's stamp in order to be considered valid";
             VerticalContainer noStampCont = new VerticalContainer(leftPageMargin,tFY,240);
-            noStampCont.addElement(new SimpleTextBox(fontN,7,0,0, noStampText, "Footnote"));
+            noStampCont.addElement(new SimpleTextBox(fontN,7,0,0, noStampText));
             noStampCont.build(stream,writer);
         }
 

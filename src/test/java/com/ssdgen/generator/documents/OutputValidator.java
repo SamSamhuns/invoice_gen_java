@@ -12,6 +12,7 @@ import com.google.zxing.NotFoundException;
 import com.google.zxing.client.j2se.BufferedImageLuminanceSource;
 import com.google.zxing.common.HybridBinarizer;
 import com.ibm.icu.text.RuleBasedNumberFormat;
+import com.ssdgen.generator.documents.element.EntityTag;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
@@ -36,6 +37,7 @@ import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 import java.time.temporal.ChronoField;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -76,9 +78,10 @@ final class OutputValidator {
         IN_PAGE("3a", "each XML zone is in the page", "VAL-7 VAL-10", "PAY-5", ENFORCED),
         WORD_BOXES("3b", "each word box is at the position of its PDF text", ENFORCED, ENFORCED, ENFORCED),
         NO_OVERLAP("3c", "XML zones do not overlap", "VAL-7", "PAY-5", ENFORCED),
-        JSON_ON_PAGE("4", "each JSON string is on the page", "ANN-8", ENFORCED, ENFORCED),
+        JSON_ON_PAGE("4", "each JSON string is on the page", ENFORCED, ENFORCED, ENFORCED),
         MONEY("5", "amounts agree to the cent, and the total in words is the total", ENFORCED, ENFORCED, ENFORCED),
-        TAGS("6", "each word tag is in the README list", "ANN-3", "ANN-3", "ANN-3"),
+        TAGS("6", "tags and image names are in the list, and each JSON value has its tag", ENFORCED, ENFORCED,
+                ENFORCED),
         DATES("7", "dates parse and are in order", ENFORCED, ENFORCED, ENFORCED),
         BARCODE("8", "the barcode annotation is the value that ZXing reads from the image", ENFORCED, ENFORCED,
                 ENFORCED);
@@ -128,10 +131,100 @@ final class OutputValidator {
      */
     static final double OVERLAP_PART = 0.25;
 
-    /** The word tags in the README section "Annotations in Invoices GEDI File". ANN-3 replaces this list. */
-    static final Set<String> README_TAGS = Set.of("IN", "SN", "SA", "SVAT", "SCID", "SSIRET", "STOA", "SRCS", "SWEB",
-            "SEMAIL", "SCN", "SFAX", "EN", "EWEB", "EOID", "IDATE", "TPDATE", "BN", "BA", "BCN", "SHN", "SHA", "SHCN",
-            "TBL", "CNUM", "ONUM", "PMODE", "undefined");
+    /** The word tags: the names of EntityTag (README section "Annotations in the GEDI XML files"). */
+    private static final Set<String> TAGS = Arrays.stream(EntityTag.values()).map(Enum::name)
+            .collect(Collectors.toUnmodifiableSet());
+
+    /** The names of the image zones. A barcode zone has the 13 digits of the barcode after "barcode:". */
+    private static final Pattern IMAGE_NAME = Pattern.compile("logo|signature|stamp|barcode:\\d{13}");
+
+    /**
+     * The tag of the words of each JSON value of an invoice or a receipt, from the README table of the tags. A path has
+     * [] in place of the array indices.
+     */
+    private static final Map<String, EntityTag> INVOICE_JSON_TAGS = Map.ofEntries(
+            Map.entry("title", EntityTag.TITLE),
+            Map.entry("invoice.invoice_date", EntityTag.IDATE),
+            Map.entry("invoice.invoice_id", EntityTag.IN),
+            Map.entry("invoice.invoice_order_id", EntityTag.ONUM),
+            Map.entry("invoice.invoice_due_date", EntityTag.DDATE),
+            Map.entry("invoice.payment_term", EntityTag.PTERM),
+            Map.entry("vendor.vendor_name", EntityTag.SN),
+            Map.entry("vendor.vendor_addr", EntityTag.SA),
+            Map.entry("vendor.vendor_po_box", EntityTag.SA),
+            Map.entry("vendor.vendor_trn", EntityTag.SVAT),
+            Map.entry("billto.customer_name", EntityTag.BN),
+            Map.entry("billto.customer_addr", EntityTag.BA),
+            Map.entry("billto.customer_po_box", EntityTag.BA),
+            Map.entry("billto.customer_trn", EntityTag.BVAT),
+            Map.entry("shipto.shipto_name", EntityTag.SHN),
+            Map.entry("shipto.shipto_addr", EntityTag.SHA),
+            Map.entry("shipto.shipto_po_box", EntityTag.SHA),
+            Map.entry("paymentto.bank_name", EntityTag.PBN),
+            Map.entry("paymentto.account_name", EntityTag.PAName),
+            Map.entry("paymentto.account_number", EntityTag.PANum),
+            Map.entry("paymentto.branch_address", EntityTag.PBName),
+            Map.entry("paymentto.iban_number", EntityTag.PBNum),
+            Map.entry("paymentto.routing_number", EntityTag.PRNum),
+            Map.entry("paymentto.swift_code", EntityTag.PSNum),
+            Map.entry("items[].serial_number", EntityTag.SNItem),
+            Map.entry("items[].description", EntityTag.ItemItem),
+            Map.entry("items[].item_code", EntityTag.ItemCodeItem),
+            Map.entry("items[].quantity", EntityTag.QtyItem),
+            Map.entry("items[].unit_price", EntityTag.ItemRateItem),
+            Map.entry("items[].discount", EntityTag.DiscItem),
+            Map.entry("items[].discount_rate", EntityTag.DiscRateItem),
+            Map.entry("items[].tax", EntityTag.TaxItem),
+            Map.entry("items[].tax_rate", EntityTag.TaxRateItem),
+            Map.entry("items[].sub_total", EntityTag.SubTotalItem),
+            Map.entry("items[].total", EntityTag.TotalItem),
+            Map.entry("total.tax_price", EntityTag.TTX),
+            Map.entry("total.tax_rate", EntityTag.TXR),
+            Map.entry("total.discount_price", EntityTag.TD),
+            Map.entry("total.discount_rate", EntityTag.TDR),
+            Map.entry("total.subtotal_price", EntityTag.TWTX),
+            Map.entry("total.total_price", EntityTag.TA),
+            Map.entry("total.rounding_price", EntityTag.TRND),
+            Map.entry("total.currency", EntityTag.CUR));
+
+    /** The tag of the words of each JSON value of a payslip. The payslip fields that invoices have use invoice keys. */
+    private static final Map<String, EntityTag> PAYSLIP_JSON_TAGS = Map.ofEntries(
+            Map.entry("title", EntityTag.TITLE),
+            Map.entry("invoice.invoice_date", EntityTag.PD),
+            Map.entry("vendor.vendor_name", EntityTag.SN),
+            Map.entry("vendor.vendor_addr", EntityTag.SA),
+            Map.entry("vendor.vendor_po_box", EntityTag.SA),
+            Map.entry("vendor.vendor_trn", EntityTag.SVAT),
+            Map.entry("employee.employee_name", EntityTag.EN),
+            Map.entry("employee.employee_addr", EntityTag.EA),
+            Map.entry("employee.employee_code", EntityTag.EC),
+            Map.entry("employee.registration_number", EntityTag.ERN),
+            Map.entry("employee.social_security_number", EntityTag.SSN),
+            Map.entry("employee.job", EntityTag.EEM),
+            Map.entry("employee.classification", EntityTag.CLE),
+            Map.entry("employee.coefficient", EntityTag.COE),
+            Map.entry("employee.entry_date", EntityTag.DS),
+            Map.entry("employee.seniority_date", EntityTag.SD),
+            Map.entry("employee.monthly_salary", EntityTag.BS),
+            Map.entry("payslip.pay_period", EntityTag.PP),
+            Map.entry("payslip.period_start", EntityTag.PPS),
+            Map.entry("payslip.period_end", EntityTag.PPE),
+            Map.entry("payslip.collective_agreement", EntityTag.CCN),
+            Map.entry("payslip.net_taxable", EntityTag.NSI),
+            Map.entry("salary_lines[].code", EntityTag.ElementItem),
+            Map.entry("salary_lines[].heading", EntityTag.RubriqueItem),
+            Map.entry("salary_lines[].base", EntityTag.BaseItem),
+            Map.entry("salary_lines[].salary_rate", EntityTag.TxSalarialItem),
+            Map.entry("salary_lines[].employee_amount", EntityTag.CtSalarialItem),
+            Map.entry("salary_lines[].employer_rate", EntityTag.TxPatrnlItem),
+            Map.entry("salary_lines[].employer_amount", EntityTag.CotPatrnlItem),
+            Map.entry("total.subtotal_price", EntityTag.NSB),
+            Map.entry("total.tax_rate", EntityTag.TXR),
+            Map.entry("total.tax_price", EntityTag.TTX),
+            Map.entry("total.total_price", EntityTag.NS));
+
+    private static final Map<String, Map<String, EntityTag>> JSON_TAGS = Map.of("invoice", INVOICE_JSON_TAGS,
+            "receipt", INVOICE_JSON_TAGS, "payslip", PAYSLIP_JSON_TAGS);
 
     /**
      * Date formats of the generators, with the calendar year (u) in place of the week year (Y) of VAL-3. In dd/MM/yy,
@@ -154,7 +247,7 @@ final class OutputValidator {
     private static final DateTimeFormatter HEADER_DATE_FORMAT = formatter("MM/dd/uuuu HH:mm");
 
     private static final Pattern AMOUNT = Pattern.compile("-?\\d+(\\.\\d+)?");
-    private static final Pattern BARCODE_CONTENTS = Pattern.compile("(?:barcode:)?(\\d{8,})");
+    private static final Pattern BARCODE_CONTENTS = Pattern.compile("barcode:(\\d+)");
 
     private OutputValidator() {
     }
@@ -289,6 +382,9 @@ final class OutputValidator {
         if (json && pdf) {
             checkJsonOnPage(c);
             checkMoney(c);
+        }
+        if (json && xml) {
+            checkJsonTags(c);
         }
         return out;
     }
@@ -601,13 +697,40 @@ final class OutputValidator {
         }
     }
 
-    // Rule 6
+    // Rule 6: the word tags are EntityTag names, and the image zones have the names of the README (ANN-3)
     private static void checkTags(Checker c) {
         Map<String, Integer> words = new TreeMap<>();
         c.d().zones.stream().filter(Zone::isWord).forEach(z -> words.merge(z.tag(), 1, Integer::sum));
         words.forEach((tag, n) -> {
-            if (!README_TAGS.contains(tag)) {
-                c.add(Rule.TAGS, "tag '" + tag + "' (" + n + " words) is not in the README list");
+            if (!TAGS.contains(tag)) {
+                c.add(Rule.TAGS, "tag '" + tag + "' (" + n + " words) is not an EntityTag");
+            }
+        });
+        for (Zone z : c.d().zones) {
+            if (!z.isWord() && (!z.tag().equals("img") || !IMAGE_NAME.matcher(z.contents()).matches())) {
+                c.add(Rule.TAGS, "image zone '" + z.contents() + "' (" + z.tag() + ") does not have an image name");
+            }
+        }
+    }
+
+    /**
+     * Rule 6 for the JSON: each JSON value is in the words that have the tag of its key. The words of a tag are joined
+     * in the order of the XML, and the check ignores white space, as rule 4 does.
+     */
+    private static void checkJsonTags(Checker c) {
+        Map<String, EntityTag> keyTags = JSON_TAGS.get(c.d().type);
+        Map<String, StringBuilder> tagText = new HashMap<>();
+        c.d().zones.stream().filter(Zone::isWord)
+                .forEach(z -> tagText.computeIfAbsent(z.tag(), t -> new StringBuilder()).append(z.contents()));
+        Map<String, String> strings = new LinkedHashMap<>();
+        collectStrings("", c.d().json, strings);
+        strings.forEach((path, value) -> {
+            EntityTag tag = keyTags.get(path.replaceAll("\\[\\d+]", "[]"));
+            if (tag == null) {
+                c.add(Rule.TAGS, path + " has no tag in the README table");
+            } else if (!compact(value).isEmpty()
+                    && !tagText.getOrDefault(tag.name(), new StringBuilder()).toString().contains(compact(value))) {
+                c.add(Rule.TAGS, path + " '" + value + "' is not in the words with the tag " + tag);
             }
         });
     }
@@ -692,8 +815,7 @@ final class OutputValidator {
         return null;
     }
 
-    // Rule 8 (ANN-6). An image zone with digits is a barcode: Amazon writes barcode:<digits>, Nature&Decouvertes
-    // writes the digits only.
+    // Rule 8 (ANN-6). A barcode zone has the name barcode:<digits>.
     private static void checkBarcodes(Checker c, BufferedImage image) {
         for (Zone z : c.d().zones) {
             Matcher m = BARCODE_CONTENTS.matcher(z.contents());

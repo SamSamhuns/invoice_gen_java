@@ -6,6 +6,7 @@ import com.ssdgen.generator.documents.data.model.PayslipAnnotModel;
 import com.ssdgen.generator.documents.data.model.PayslipModel;
 import com.ssdgen.generator.documents.element.BoundingBox;
 import com.ssdgen.generator.documents.element.ElementBox;
+import com.ssdgen.generator.documents.element.EntityTag;
 import com.ssdgen.generator.documents.element.HAlign;
 import com.ssdgen.generator.documents.element.container.HorizontalContainer;
 import com.ssdgen.generator.documents.element.container.VerticalContainer;
@@ -97,11 +98,10 @@ public class EmployeeInfoPayslipBox extends ElementBox {
 
         SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0,
                 model.getEmployeeInformation().getEmployeCodeLabel());
-        // Label.setEntityName("ECH");
         Label.setPadding(0, 0, 2, 0);
         companyIDContainer.addElement(Label);
-        SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getEmployeCode());
-        Value.setEntityName("EC");
+        SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getEmployeCode(),
+                EntityTag.EC);
         annot.getEmployee().setEmployeeCode(shown(model.getEmployeeInformation().getEmployeCode()));
         Value.setPadding(0, 0, 3, 0);
         companyIDContainer.addElement(Value);
@@ -117,12 +117,10 @@ public class EmployeeInfoPayslipBox extends ElementBox {
 
         SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0,
                 model.getEmployeeInformation().getRegistartionNumberLabel());
-        // Label.setEntityName("ERNH");
         Label.setPadding(0, 0, 2, 0);
         companyIDContainer.addElement(Label);
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0,
-                model.getEmployeeInformation().getRegistrationNumber());
-        Value.setEntityName("ERN");
+                model.getEmployeeInformation().getRegistrationNumber(), EntityTag.ERN);
         annot.getEmployee().setRegistrationNumber(shown(model.getEmployeeInformation().getRegistrationNumber()));
         Value.setPadding(0, 0, 3, 0);
         companyIDContainer.addElement(Value);
@@ -138,12 +136,10 @@ public class EmployeeInfoPayslipBox extends ElementBox {
 
         SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0,
                 model.getEmployeeInformation().getSecurityNumberLabel());
-        // Label.setEntityName("SSNH");
         Label.setPadding(0, 0, 2, 0);
         companyIDContainer.addElement(Label);
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0,
-                model.getEmployeeInformation().getSocialSecurityNumber());
-        Value.setEntityName("SSN");
+                model.getEmployeeInformation().getSocialSecurityNumber(), EntityTag.SSN);
         annot.getEmployee().setSocialSecurityNumber(shown(model.getEmployeeInformation().getSocialSecurityNumber()));
         Value.setPadding(0, 0, 3, 0);
         companyIDContainer.addElement(Value);
@@ -159,11 +155,10 @@ public class EmployeeInfoPayslipBox extends ElementBox {
 
         SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0,
                 model.getEmployeeInformation().getDateStartLabel());
-        // Label.setEntityName("DSH");
         Label.setPadding(0, 0, 2, 0);
         companyIDContainer.addElement(Label);
-        SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getArrivalDate());
-        Value.setEntityName("DS");
+        SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getArrivalDate(),
+                EntityTag.DS);
         annot.getEmployee().setEntryDate(shown(model.getEmployeeInformation().getArrivalDate()));
         Value.setPadding(0, 0, 3, 0);
         companyIDContainer.addElement(Value);
@@ -179,11 +174,10 @@ public class EmployeeInfoPayslipBox extends ElementBox {
 
         SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0,
                 model.getEmployeeInformation().getEmploymentLabel());
-        // Label.setEntityName("EEMH");
         Label.setPadding(0, 0, 2, 0);
         companyIDContainer.addElement(Label);
-        SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getEmployment());
-        Value.setEntityName("EEM");
+        SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getEmployment(),
+                EntityTag.EEM);
         annot.getEmployee().setJob(shown(model.getEmployeeInformation().getEmployment()));
         Value.setWidth(100 - Label.getBBox().getWidth());
         Value.setPadding(0, 0, 3, 0);
@@ -199,11 +193,10 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         HorizontalContainer companyIDContainer = new HorizontalContainer(0, 0);
 
         SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getQualifLabel());
-        // Label.setEntityName("QEH");
         Label.setPadding(0, 0, 2, 0);
         companyIDContainer.addElement(Label);
-        SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getAssignment());
-        Value.setEntityName("QE");
+        SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getAssignment(),
+                EntityTag.QE);
         Value.setPadding(0, 0, 3, 0);
         companyIDContainer.addElement(Value);
 
@@ -221,7 +214,6 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         Label.setPadding(0, 0, 2, 0);
         companyIDContainer.addElement(Label);
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getReleaseDate());
-        // Value.setEntityName("S" + idName.toUpperCase());
         Value.setPadding(0, 0, 3, 0);
         companyIDContainer.addElement(Value);
 
@@ -236,12 +228,10 @@ public class EmployeeInfoPayslipBox extends ElementBox {
 
         SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0,
                 model.getEmployeeInformation().getClassificationLabel());
-        // Label.setEntityName("CLEH");
         Label.setPadding(0, 0, 2, 0);
         companyIDContainer.addElement(Label);
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0,
-                model.getEmployeeInformation().getClassification());
-        Value.setEntityName("CLE");
+                model.getEmployeeInformation().getClassification(), EntityTag.CLE);
         annot.getEmployee().setClassification(shown(model.getEmployeeInformation().getClassification()));
         Value.setPadding(0, 0, 3, 0);
         companyIDContainer.addElement(Value);
@@ -256,11 +246,10 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         HorizontalContainer companyIDContainer = new HorizontalContainer(0, 0);
 
         SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getCoeffLabel());
-        // Label.setEntityName("COEH");
         Label.setPadding(0, 0, 2, 0);
         companyIDContainer.addElement(Label);
-        SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getCoef());
-        Value.setEntityName("COE");
+        SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getCoef(),
+                EntityTag.COE);
         annot.getEmployee().setCoefficient(shown(model.getEmployeeInformation().getCoef()));
         Value.setPadding(0, 0, 3, 0);
         companyIDContainer.addElement(Value);
@@ -280,7 +269,6 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         companyIDContainer.addElement(Label);
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0,
                 model.getEmployeeInformation().getSocialSecurityCeiling());
-        // Value.setEntityName("S" + idName.toUpperCase());
         Value.setPadding(0, 0, 3, 0);
         companyIDContainer.addElement(Value);
 
@@ -299,7 +287,6 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         Label.setPadding(0, 0, 2, 0);
         companyIDContainer.addElement(Label);
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getHourlyRate());
-        // Value.setEntityName("HR");
         Value.setPadding(0, 0, 3, 0);
         companyIDContainer.addElement(Value);
 
@@ -314,12 +301,10 @@ public class EmployeeInfoPayslipBox extends ElementBox {
 
         SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0,
                 model.getEmployeeInformation().getDateSeniorityLabel());
-        // Label.setEntityName("SDH");
         Label.setPadding(0, 0, 2, 0);
         companyIDContainer.addElement(Label);
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0,
-                model.getEmployeeInformation().getDateSeniority());
-        Value.setEntityName("SD");
+                model.getEmployeeInformation().getDateSeniority(), EntityTag.SD);
         annot.getEmployee().setSeniorityDate(shown(model.getEmployeeInformation().getDateSeniority()));
         Value.setPadding(0, 0, 3, 0);
         companyIDContainer.addElement(Value);
@@ -339,7 +324,6 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         companyIDContainer.addElement(Label);
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0,
                 model.getEmployeeInformation().getMonthlyPayRef());
-        // Value.setEntityName("S" + idName.toUpperCase());
         Value.setPadding(0, 0, 3, 0);
         companyIDContainer.addElement(Value);
 
@@ -353,11 +337,10 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         HorizontalContainer companyIDContainer = new HorizontalContainer(0, 0);
         SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0,
                 model.getEmployeeInformation().getMonthlyPayLabel());
-        // Label.setEntityName("BSH");
         Label.setPadding(0, 0, 2, 0);
         companyIDContainer.addElement(Label);
-        SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getMonthlyPay());
-        Value.setEntityName("BS");
+        SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getMonthlyPay(),
+                EntityTag.BS);
         annot.getEmployee().setMonthlySalary(shown(model.getEmployeeInformation().getMonthlyPay()));
         Value.setPadding(0, 0, 3, 0);
         companyIDContainer.addElement(Value);
@@ -375,7 +358,6 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         Label.setPadding(0, 0, 2, 0);
         companyIDContainer.addElement(Label);
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getTimetable());
-        // Value.setEntityName("S" + idName.toUpperCase());
         Value.setPadding(0, 0, 3, 0);
         companyIDContainer.addElement(Value);
 
@@ -392,7 +374,6 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         Label.setPadding(0, 0, 2, 0);
         companyIDContainer.addElement(Label);
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getEchelon());
-        // Value.setEntityName("S" + idName.toUpperCase());
         Value.setPadding(0, 0, 3, 0);
         companyIDContainer.addElement(Value);
 
@@ -409,7 +390,6 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         Label.setPadding(0, 0, 2, 0);
         companyIDContainer.addElement(Label);
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getContratType());
-        // Value.setEntityName("S" + idName.toUpperCase());
         Value.setPadding(0, 0, 3, 0);
         companyIDContainer.addElement(Value);
 
@@ -427,7 +407,6 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         Label.setPadding(0, 0, 2, 0);
         companyIDContainer.addElement(Label);
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getAssignment());
-        // Value.setEntityName("S" + idName.toUpperCase());
         Value.setPadding(0, 0, 3, 0);
         companyIDContainer.addElement(Value);
 
@@ -445,7 +424,6 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         Label.setPadding(0, 0, 2, 0);
         companyIDContainer.addElement(Label);
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getMincoef());
-        // Value.setEntityName("S" + idName.toUpperCase());
         Value.setPadding(0, 0, 3, 0);
         companyIDContainer.addElement(Value);
 
@@ -460,13 +438,11 @@ public class EmployeeInfoPayslipBox extends ElementBox {
 
         SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0,
                 model.getEmployeeInformation().getPaymentPeriodLabel());
-        // Label.setEntityName("PPH");
         Label.setPadding(0, 0, 2, 0);
         companyIDContainer.addElement(Label);
         DateTimeFormatter df = periodFormats.get(model.getRandom().nextInt(periodFormats.size()));
         String dateAsString = df.format(model.getEmployeeInformation().getPeriode());
-        SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, dateAsString);
-        Value.setEntityName("PP");
+        SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, dateAsString, EntityTag.PP);
         annot.getPayslip().setPayPeriod(shown(dateAsString));
         Value.setPadding(0, 0, 3, 0);
         companyIDContainer.addElement(Value);
@@ -482,11 +458,10 @@ public class EmployeeInfoPayslipBox extends ElementBox {
 
         SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0,
                 model.getEmployeeInformation().getPaymentDateLabel());
-        // Label.setEntityName("PDH");
         Label.setPadding(0, 0, 2, 0);
         companyIDContainer.addElement(Label);
-        SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getPaymentDate());
-        Value.setEntityName("PD");
+        SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getPaymentDate(),
+                EntityTag.PD);
         annot.getInvoice().setInvoiceDate(shown(model.getEmployeeInformation().getPaymentDate()));
         Value.setPadding(0, 0, 3, 0);
         companyIDContainer.addElement(Value);
@@ -513,8 +488,7 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         SimpleTextBox Label1 = new SimpleTextBox(font, fontSize, 0, 0, "From");
         Label1.setPadding(0, 0, 2, 0);
         companyIDContainer.addElement(Label1);
-        SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, date1AsString);
-        // Value.setEntityName("S" + idName.toUpperCase());
+        SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, date1AsString, EntityTag.PPS);
         Value.setPadding(0, 0, 3, 0);
         companyIDContainer.addElement(Value);
         annot.getPayslip().setPeriodStart(shown(date1AsString));
@@ -524,8 +498,7 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         companyIDContainer.addElement(Label2);
 
         String date2AsString = periodDayFormat.format(periode.with(TemporalAdjusters.lastDayOfMonth()));
-        SimpleTextBox Value1 = new SimpleTextBox(font, fontSize, 0, 0, date2AsString);
-        // Value.setEntityName("S" + idName.toUpperCase());
+        SimpleTextBox Value1 = new SimpleTextBox(font, fontSize, 0, 0, date2AsString, EntityTag.PPE);
         Value1.setPadding(0, 0, 3, 0);
         companyIDContainer.addElement(Value1);
         annot.getPayslip().setPeriodEnd(shown(date2AsString));
@@ -539,11 +512,10 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         VerticalContainer idContainer = new VerticalContainer(0, 0, 0);
         HorizontalContainer companyIDContainer = new HorizontalContainer(0, 0);
 
-        SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getConv());
+        SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getConv(),
+                EntityTag.CCN);
         annot.getPayslip().setCollectiveAgreement(shown(model.getEmployeeInformation().getConv()));
-        // Label.setEntityName("CCNH");
         Label.setPadding(0, 0, 2, 0);
-        Label.setEntityName("CCN");
         Label.setWidth(300);
         companyIDContainer.addElement(Label);
         idContainer.addElement(companyIDContainer);
@@ -793,14 +765,12 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0,
                 model.getEmployeeInformation().getSecurityNumberLabel());
         Value.setPadding(0, 0, 3, 0);
-        // Value.setEntityName("SSNH");
         Value.setWidth(configRow[1]);
         ligne1.addElement(Value);
         listOptClasses.add("ESSN");
 
         SimpleTextBox Value1 = new SimpleTextBox(font, fontSize, 0, 0,
                 model.getEmployeeInformation().getCategoryLabel());
-        // Value1.setEntityName("EEMH");
         Value1.setPadding(0, 0, 3, 0);
         Value1.setWidth(configRow[2]);
         ligne1.addElement(Value1);
@@ -808,7 +778,6 @@ public class EmployeeInfoPayslipBox extends ElementBox {
 
         SimpleTextBox Value2 = new SimpleTextBox(font, fontSize, 0, 0,
                 model.getEmployeeInformation().getEchelonLabel());
-        // Value.setEntityName("S" + idName.toUpperCase());
         Value2.setPadding(0, 0, 3, 0);
         Value2.setWidth(configRow[3]);
         ligne1.addElement(Value2);
@@ -816,7 +785,6 @@ public class EmployeeInfoPayslipBox extends ElementBox {
 
         SimpleTextBox Value3 = new SimpleTextBox(font, fontSize, 0, 0,
                 model.getEmployeeInformation().getTimeTableLabel());
-        // Value.setEntityName("S" + idName.toUpperCase());
         Value3.setPadding(0, 0, 3, 0);
         Value3.setWidth(configRow[4]);
         ligne1.addElement(Value3);
@@ -824,14 +792,12 @@ public class EmployeeInfoPayslipBox extends ElementBox {
 
         SimpleTextBox Value4 = new SimpleTextBox(font, fontSize, 0, 0,
                 model.getEmployeeInformation().getHourlyRateLabel());
-        // Value.setEntityName("S" + idName.toUpperCase());
         Value4.setPadding(0, 0, 3, 0);
         Value4.setWidth(configRow[5]);
         ligne1.addElement(Value4);
         listOptClasses.add("HourlyRate");
 
         SimpleTextBox Value5 = new SimpleTextBox(font, fontSize, 0, 0, "part-time");
-        // Value.setEntityName("S" + idName.toUpperCase());
         Value5.setPadding(0, 0, 3, 0);
         Value4.setWidth(configRow[6]);
         ligne1.addElement(Value5);
@@ -848,41 +814,36 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         ligne2.addElement(Label5);
 
         SimpleTextBox Value6 = new SimpleTextBox(font, fontSize, 0, 0,
-                model.getEmployeeInformation().getSocialSecurityNumber());
-        Value6.setEntityName("SSN");
+                model.getEmployeeInformation().getSocialSecurityNumber(), EntityTag.SSN);
         annot.getEmployee().setSocialSecurityNumber(shown(model.getEmployeeInformation().getSocialSecurityNumber()));
         Value6.setPadding(0, 0, 3, 0);
         Value6.setWidth(configRow[1]);
         ligne2.addElement(Value6);
 
-        SimpleTextBox Value7 = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getEmployment());
-        Value7.setEntityName("EEM");
+        SimpleTextBox Value7 = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getEmployment(),
+                EntityTag.EEM);
         annot.getEmployee().setJob(shown(model.getEmployeeInformation().getEmployment()));
         Value7.setPadding(0, 0, 3, 0);
         Value7.setWidth(configRow[2]);
         ligne2.addElement(Value7);
 
         SimpleTextBox Value8 = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getEchelon());
-        // Value8.setEntityName("S" + idName.toUpperCase());
         Value8.setPadding(0, 0, 3, 0);
         Value8.setWidth(configRow[3]);
         ligne2.addElement(Value8);
 
         SimpleTextBox Value9 = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getTimetable());
-        // Value8.setEntityName("S" + idName.toUpperCase());
         Value9.setPadding(0, 0, 3, 0);
         Value9.setWidth(configRow[4]);
         ligne2.addElement(Value9);
 
         SimpleTextBox Value10 = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getHourlyRate());
-        // Value10.setEntityName("HR");
         Value10.setPadding(0, 0, 3, 0);
         Value10.setWidth(configRow[5]);
         ligne2.addElement(Value10);
 
         SimpleTextBox Value11 = new SimpleTextBox(font, fontSize, 0, 0,
                 Integer.toString(model.getRandom().nextInt(35)));
-        // Value8.setEntityName("S" + idName.toUpperCase());
         Value11.setPadding(0, 0, 3, 0);
         Value11.setWidth(configRow[6]);
         ligne2.addElement(Value11);

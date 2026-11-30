@@ -11,6 +11,7 @@ import com.ssdgen.generator.documents.data.model.ContactNumber;
 import com.ssdgen.generator.documents.element.HAlign;
 import com.ssdgen.generator.documents.element.BoundingBox;
 import com.ssdgen.generator.documents.element.ElementBox;
+import com.ssdgen.generator.documents.element.EntityTag;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBox;
 import com.ssdgen.generator.documents.element.container.HorizontalContainer;
 import com.ssdgen.generator.documents.element.container.VerticalContainer;
@@ -66,36 +67,38 @@ public class FootCompanyBox extends ElementBox {
         ContactNumber contact = company.getContact();
 
         HorizontalContainer line1 = new HorizontalContainer(0, 0);
-        line1.addElement(new SimpleTextBox(fontNB, fontSizeSmall, 0, 0, company.getName(), "SN"));
+        line1.addElement(new SimpleTextBox(fontNB, fontSizeSmall, 0, 0, company.getName(), EntityTag.SN));
         line1.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, " - "));
-        line1.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, address.getCountry(), "SA"));
+        line1.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, address.getCountry(), EntityTag.SA));
 
         HorizontalContainer line2 = new HorizontalContainer(0, 0);
-        line2.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, address.getLine1() + " ", "SA"));
-        line2.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, " - "));
-        line2.addElement(
-                new SimpleTextBox(fontN, fontSizeSmall, 0, 0, address.getZip() + " " + address.getCity(), "SA"));
+        line2.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, address.getLine1() + " ", EntityTag.SA));
+        // The dash is a part of the address, as in the JSON
+        line2.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, " - ", EntityTag.SA));
+        line2.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, address.getZip() + " " + address.getCity(),
+                EntityTag.SA));
         if (model.getLang().equals("fr")) { // specific to FR invoices
             line2.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, " " + idNumber.getSiretLabel() + " "));
-            line2.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, idNumber.getSiretValue(), "SSIRET"));
+            line2.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, idNumber.getSiretValue(),
+                    EntityTag.SSIRET));
         }
         if (proba.get("vendor_tax_number_bottom")) {
             line2.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, " - " + idNumber.getVatLabel() + " : "));
-            line2.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, idNumber.getVatValue(), "SVAT"));
+            line2.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, idNumber.getVatValue(), EntityTag.SVAT));
             annot.getVendor().setVendorTrn(idNumber.getVatValue());
         }
 
         line2.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, " - " + contact.getFaxLabel() + " : "));
-        line2.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, contact.getFaxValue(), "SFAX"));
+        line2.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, contact.getFaxValue(), EntityTag.SFAX));
 
         HorizontalContainer line3 = new HorizontalContainer(0, 0);
         line3.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, contact.getPhoneLabel() + " : "));
-        line3.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, contact.getPhoneValue(), "SCN"));
+        line3.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, contact.getPhoneValue(), EntityTag.SCN));
 
         annot.getVendor().setVendorName(VerifCharEncoding.shownText(company.getName(), fontNB));
-        annot.getVendor().setVendorAddr(VerifCharEncoding.shownText(
-                address.getLine1() + " " + address.getZip() + " " + address.getCity() + " " + address.getCountry(),
-                fontN));
+        // The address as the page shows it: the country ends the first line, the street starts the second (ANN-8)
+        annot.getVendor().setVendorAddr(VerifCharEncoding.shownText(address.getCountry() + " " + address.getLine1()
+                + " - " + address.getZip() + " " + address.getCity(), fontN));
         annot.getVendor().setVendorPOBox(VerifCharEncoding.shownText(address.getZip(), fontN));
 
         vContainer.addElement(line1);

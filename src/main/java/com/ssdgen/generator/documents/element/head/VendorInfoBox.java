@@ -10,7 +10,9 @@ import com.ssdgen.generator.documents.data.model.ContactNumber;
 
 import com.ssdgen.generator.documents.element.BoundingBox;
 import com.ssdgen.generator.documents.element.ElementBox;
+import com.ssdgen.generator.documents.element.EntityTag;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBox;
+import com.ssdgen.generator.documents.element.textbox.SimpleTextBox.Part;
 import com.ssdgen.generator.documents.element.container.VerticalContainer;
 import com.ssdgen.generator.documents.element.border.BorderBox;
 
@@ -19,6 +21,7 @@ import org.apache.pdfbox.pdmodel.font.PDFont;
 
 import java.awt.Color;
 import javax.xml.stream.XMLStreamWriter;
+import java.util.List;
 import java.util.Map;
 
 public class VendorInfoBox extends ElementBox {
@@ -80,27 +83,27 @@ public class VendorInfoBox extends ElementBox {
         String compAddr = address.getLine1() + " " + address.getZip() + " " + address.getCity();
         String compZip = address.getZip();
 
-        vContainer.addElement(new SimpleTextBox(fontB, fontSizeBig + 1, 0, 0, compName + "", "SN"));
-        vContainer.addElement(new SimpleTextBox(fontN, fontSizeBig, 0, 0, address.getLine1(), "SA"));
-        vContainer.addElement(
-                new SimpleTextBox(fontN, fontSizeBig, 0, 0, address.getZip() + "  " + address.getCity(), "SA"));
+        vContainer.addElement(new SimpleTextBox(fontB, fontSizeBig + 1, 0, 0, compName + "", EntityTag.SN));
+        vContainer.addElement(new SimpleTextBox(fontN, fontSizeBig, 0, 0, address.getLine1(), EntityTag.SA));
+        vContainer.addElement(new SimpleTextBox(fontN, fontSizeBig, 0, 0,
+                address.getZip() + "  " + address.getCity(), EntityTag.SA));
         vContainer.addElement(new BorderBox(Color.WHITE, Color.WHITE, 0, 0, 0, 0, 3));
         if (proba.get("vendor_address_country")) {
-            vContainer.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, address.getCountry(), "BA"));
+            vContainer.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, address.getCountry(), EntityTag.SA));
             compAddr += " " + address.getCountry();
         } else {
             if (proba.get("vendor_address_phone")) {
-                vContainer.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0,
-                        contact.getPhoneLabel() + ": " + contact.getPhoneValue(), "SC"));
+                vContainer.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, List.of(
+                        new Part(contact.getPhoneLabel() + ": "), new Part(contact.getPhoneValue(), EntityTag.SCN))));
             }
             if (proba.get("vendor_address_fax")) {
-                vContainer.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0,
-                        contact.getFaxLabel() + ": " + contact.getFaxValue(), "SF"));
+                vContainer.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, List.of(
+                        new Part(contact.getFaxLabel() + ": "), new Part(contact.getFaxValue(), EntityTag.SFAX))));
             }
         }
         if (proba.get("vendor_address_tax_number")) {
-            String vatText = idNumber.getVatLabel() + ": " + idNumber.getVatValue();
-            vContainer.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, vatText, "SVAT"));
+            vContainer.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, List.of(
+                    new Part(idNumber.getVatLabel() + ": "), new Part(idNumber.getVatValue(), EntityTag.SVAT))));
             annot.getVendor().setVendorTrn(idNumber.getVatValue());
         }
 

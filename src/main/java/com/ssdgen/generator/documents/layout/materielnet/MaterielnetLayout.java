@@ -19,11 +19,13 @@ import com.ssdgen.generator.documents.element.payment.PaymentInfoBox;
 import com.ssdgen.generator.documents.element.head.VendorInfoBox;
 import com.ssdgen.generator.documents.element.head.BillingInfoBox;
 import com.ssdgen.generator.documents.element.head.ShippingInfoBox;
+import com.ssdgen.generator.documents.element.EntityTag;
 import com.ssdgen.generator.documents.element.HAlign;
 import com.ssdgen.generator.documents.element.border.BorderBox;
 import com.ssdgen.generator.documents.element.container.HorizontalContainer;
 import com.ssdgen.generator.documents.element.container.VerticalContainer;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBox;
+import com.ssdgen.generator.documents.element.textbox.SimpleTextBox.Part;
 import com.ssdgen.generator.documents.element.image.ImageBox;
 import com.ssdgen.generator.documents.element.line.HorizontalLineBox;
 import com.ssdgen.generator.documents.element.footer.StampBox;
@@ -134,7 +136,7 @@ public class MaterielnetLayout implements InvoiceLayout {
 
         // title top
         String docTitle = (rnd.nextBoolean() ? "Tax Invoice": "Invoice");
-        SimpleTextBox docTitleBox = new SimpleTextBox(fontNB, 13, 0, 0, docTitle);
+        SimpleTextBox docTitleBox = new SimpleTextBox(fontNB, 13, 0, 0, docTitle, EntityTag.TITLE);
         docTitleBox.translate(pageMiddleX-docTitleBox.getBBox().getWidth()/2, pageHeight-topPageMargin);
         annot.setTitle(docTitle);
         docTitleBox.build(stream,writer);
@@ -143,10 +145,10 @@ public class MaterielnetLayout implements InvoiceLayout {
         VerticalContainer invNumCont = new VerticalContainer(pageMiddleX-30, pageHeight-45, 250);
         HorizontalContainer numFact = new HorizontalContainer(0,0);
         numFact.addElement(new SimpleTextBox(fontN,9,0,0,model.getReference().getLabelInvoice()+" "));
-        numFact.addElement(new SimpleTextBox(fontN,9,0,0, model.getReference().getValueInvoice(), "IN"));
+        numFact.addElement(new SimpleTextBox(fontN,9,0,0, model.getReference().getValueInvoice(), EntityTag.IN));
         annot.getInvoice().setInvoiceId(model.getReference().getValueInvoice());
         numFact.addElement(new SimpleTextBox(fontN,9,0,0, " - "));
-        numFact.addElement(new SimpleTextBox(fontN,9,0,0, model.getDate().getValueInvoice(), "IDATE"));
+        numFact.addElement(new SimpleTextBox(fontN,9,0,0, model.getDate().getValueInvoice(), EntityTag.IDATE));
         annot.getInvoice().setInvoiceDate(model.getDate().getValueInvoice());
         invNumCont.addElement(numFact);
         invNumCont.build(stream,writer);
@@ -163,7 +165,7 @@ public class MaterielnetLayout implements InvoiceLayout {
 
         HorizontalContainer orderHCont = new HorizontalContainer(0,0);
         orderHCont.addElement(new SimpleTextBox(fontN,9,0,0,model.getReference().getLabelOrder()+" "));
-        orderHCont.addElement(new SimpleTextBox(fontN,9,0,0,model.getReference().getValueOrder()));
+        orderHCont.addElement(new SimpleTextBox(fontN,9,0,0,model.getReference().getValueOrder(),EntityTag.ONUM));
         annot.getInvoice().setInvoiceOrderId(model.getReference().getValueOrder());
 
         orderNumCont.addElement(orderHCont);
@@ -203,19 +205,19 @@ public class MaterielnetLayout implements InvoiceLayout {
 
         HorizontalContainer baseHT = new HorizontalContainer(0,0);
         baseHT.addElement(new SimpleTextBox(fontB,9,0,0,model.getProductContainer().getTotalHead()+"  "));
-        baseHT.addElement(new SimpleTextBox(fontN,9,0,0,model.getProductContainer().getFmtTotal(),"TWTX"));
+        baseHT.addElement(new SimpleTextBox(fontN,9,0,0,model.getProductContainer().getFmtTotal(),EntityTag.TWTX));
         annot.getTotal().setSubtotalPrice(model.getProductContainer().getFmtTotal());
 
         HorizontalContainer taxeTVA = new HorizontalContainer(0,0);
         taxeTVA.addElement(new SimpleTextBox(fontB,9,0,0,model.getProductContainer().getTaxTotalHead()));
-        taxeTVA.addElement(new SimpleTextBox(fontB,9,0,0," "+model.getProductContainer().getFmtTotalTaxRate()+"  "));
-        taxeTVA.addElement(new SimpleTextBox(fontN,9,0,0,model.getProductContainer().getFmtTotalTax(),"TTX"));
+        taxeTVA.addElement(new SimpleTextBox(fontB,9,0,0," "+model.getProductContainer().getFmtTotalTaxRate()+"  ",EntityTag.TXR));
+        taxeTVA.addElement(new SimpleTextBox(fontN,9,0,0,model.getProductContainer().getFmtTotalTax(),EntityTag.TTX));
         annot.getTotal().setTaxRate(model.getProductContainer().getFmtTotalTaxRate());
         annot.getTotal().setTaxPrice(model.getProductContainer().getFmtTotalTax());
 
         HorizontalContainer totalTTC = new HorizontalContainer(0,0);
         totalTTC.addElement(new SimpleTextBox(fontB,9,0,0,model.getProductContainer().getWithTaxAndDiscountTotalHead()+"  "));
-        totalTTC.addElement(new SimpleTextBox(fontN,9,0,0,model.getProductContainer().getFmtTotalWithTaxAndDiscount(),"TA"));
+        totalTTC.addElement(new SimpleTextBox(fontN,9,0,0,model.getProductContainer().getFmtTotalWithTaxAndDiscount(),EntityTag.TA));
         annot.getTotal().setTotalPrice(model.getProductContainer().getFmtTotalWithTaxAndDiscount());
 
         totalContainer.addElement(baseHT);
@@ -235,8 +237,8 @@ public class MaterielnetLayout implements InvoiceLayout {
         paymentLabels.build(stream,writer);
 
         VerticalContainer paymentValues = new VerticalContainer(leftPageMargin+paymentLabels.getBBox().getWidth()+20,footerPosY,250);
-        paymentValues.addElement(new SimpleTextBox(fontI, 9,0,0,payment.getValuePaymentType(),"PMODE"));
-        paymentValues.addElement(new SimpleTextBox(fontI, 9,0,0,model.getDate().getValuePaymentDue()));
+        paymentValues.addElement(new SimpleTextBox(fontI, 9,0,0,payment.getValuePaymentType(),EntityTag.PMODE));
+        paymentValues.addElement(new SimpleTextBox(fontI, 9,0,0,model.getDate().getValuePaymentDue(),EntityTag.DDATE));
         annot.getInvoice().setInvoiceDueDate(model.getDate().getValuePaymentDue());
         paymentValues.build(stream,writer);
 
@@ -254,8 +256,9 @@ public class MaterielnetLayout implements InvoiceLayout {
 
         // Add Signature at bottom
         if (proba.get("signature_bottom")) {
-            String sigText = company.getSignature().getLabel()+" "+(company.getName().length() < 25 ? company.getName() : "");
-            SimpleTextBox sigTextBox = new SimpleTextBox(fontN,8,0,0,sigText, "Signature");
+            String sigName = company.getName().length() < 25 ? company.getName() : "";
+            SimpleTextBox sigTextBox = new SimpleTextBox(fontN,8,0,0,List.of(new Part(company.getSignature().getLabel()+" "),
+                    new Part(sigName, EntityTag.SN)));
 
             float sigTX;
             float sigTY = 120;
@@ -306,7 +309,7 @@ public class MaterielnetLayout implements InvoiceLayout {
         // if no signature anåd no stamp, then add a footer note
         else if (!proba.get("signature_bottom")) {
             String noStampMsg = "*This document is computer generated and does not require a signature or \nthe Company's stamp in order to be considered valid";
-            new SimpleTextBox(fontN, 7, 20, 130, noStampMsg, "footnote").build(stream,writer);
+            new SimpleTextBox(fontN, 7, 20, 130, noStampMsg).build(stream,writer);
         }
 
         // Add bg logo watermark or confidential stamp, but not both at once

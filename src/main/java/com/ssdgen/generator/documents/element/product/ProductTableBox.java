@@ -4,6 +4,7 @@ import com.ssdgen.generator.documents.common.VerifCharEncoding;
 import com.ssdgen.generator.documents.data.helper.HelperCommon;
 import com.ssdgen.generator.documents.data.helper.HelperRegex;
 
+import com.ssdgen.generator.documents.data.model.Address;
 import com.ssdgen.generator.documents.data.model.InvoiceAnnotModel;
 import com.ssdgen.generator.documents.data.model.InvoiceModel;
 import com.ssdgen.generator.documents.data.model.Product;
@@ -12,8 +13,10 @@ import com.ssdgen.generator.documents.data.model.ProductContainer;
 
 import com.ssdgen.generator.documents.element.BoundingBox;
 import com.ssdgen.generator.documents.element.ElementBox;
+import com.ssdgen.generator.documents.element.EntityTag;
 import com.ssdgen.generator.documents.element.HAlign;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBox;
+import com.ssdgen.generator.documents.element.textbox.SimpleTextBox.Part;
 import com.ssdgen.generator.documents.element.container.VerticalContainer;
 import com.ssdgen.generator.documents.element.border.BorderBox;
 import com.ssdgen.generator.documents.element.table.TableRowBox;
@@ -42,6 +45,7 @@ public class ProductTableBox extends ElementBox {
         private String labelHeader;
         private String labelFooter;
         private String ValueFooter;
+        private final EntityTag footerTag;
 
         public float getWidthWeight() {
             return widthWeight;
@@ -57,6 +61,11 @@ public class ProductTableBox extends ElementBox {
 
         public String getValueFooter() {
             return ValueFooter;
+        }
+
+        /** The tag of the footer value: the tag of the total of the column (ANN-4). */
+        public EntityTag getFooterTag() {
+            return footerTag;
         }
 
         public void setWidthWeight(float widthWeight) {
@@ -75,11 +84,13 @@ public class ProductTableBox extends ElementBox {
             this.ValueFooter = ValueFooter;
         }
 
-        public ColItem(float widthWeight, String labelHeader, String labelFooter, String ValueFooter) {
+        public ColItem(float widthWeight, String labelHeader, String labelFooter, String ValueFooter,
+                EntityTag footerTag) {
             this.widthWeight = widthWeight;
             this.labelHeader = labelHeader;
             this.labelFooter = labelFooter;
             this.ValueFooter = ValueFooter;
+            this.footerTag = footerTag;
         }
 
         @Override
@@ -130,6 +141,12 @@ public class ProductTableBox extends ElementBox {
     private final Random rnd;
     private static final Collection<String> numericalHdrs = Arrays.asList("ItemRate", "Disc", "Tax", "SubTotal",
             "Total");
+    /**
+     * The column of this table that has the field of each column of the receipt and SSD product tables. The cells of
+     * those tables get the classes of this column (ANN-4).
+     */
+    static final Map<String, String> PRODUCT_COLUMNS = Map.of("PD", "Item", "QTY", "Qty", "UP", "ItemRate", "TXR",
+            "TaxRate", "PTWTX", "SubTotal", "SNO", "SN");
     // This list also order determins which fields to display in table
     // candTableSize allows to further filter the ppssible values, lower
     // candTableSize means table with fewer cols
@@ -251,7 +268,7 @@ public class ProductTableBox extends ElementBox {
         Company company = model.getCompany();
         ProductContainer pc = model.getProductContainer();
 
-        // check if cur should be included in table amt items
+        // check if cur should be included in table amt items. The currency after an amount is a word of its own (CUR).
         String amtSuffix = "";
         String cur = pc.getCurrency();
         if (proba.get("currency_in_table_items")) {
@@ -266,23 +283,25 @@ public class ProductTableBox extends ElementBox {
         // Building Header Item labels, table values and footer labels list
         Map<String, ColItem> itemMap = new HashMap<>();
         // Hdr Identifier Width-weight Column Label Head Col Label Footer Col Value
-        // Footer
-        itemMap.put("SN", new ColItem(1.00f, pc.getsnHead(), "", ""));
-        itemMap.put("Qty", new ColItem(1.00f, pc.getQtyHead(), "", ""));
-        itemMap.put("ItemCode", new ColItem(1.09f, pc.getCodeHead(), "", ""));
-        itemMap.put("Item", new ColItem(3.50f, pc.getNameHead(), "", ""));
-        itemMap.put("ItemRate", new ColItem(1.55f, pc.getUPHead(), pc.getTotalHead(), pc.getFmtTotal() + amtSuffix));
+        // Footer, Footer value tag
+        itemMap.put("SN", new ColItem(1.00f, pc.getsnHead(), "", "", EntityTag.undefined));
+        itemMap.put("Qty", new ColItem(1.00f, pc.getQtyHead(), "", "", EntityTag.undefined));
+        itemMap.put("ItemCode", new ColItem(1.09f, pc.getCodeHead(), "", "", EntityTag.undefined));
+        itemMap.put("Item", new ColItem(3.50f, pc.getNameHead(), "", "", EntityTag.undefined));
+        itemMap.put("ItemRate",
+                new ColItem(1.55f, pc.getUPHead(), pc.getTotalHead(), pc.getFmtTotal(), EntityTag.TWTX));
         itemMap.put("Disc", new ColItem(1.55f, pc.getDiscountHead(), pc.getDiscountTotalHead(),
-                pc.getFmtTotalDiscount() + amtSuffix));
+                pc.getFmtTotalDiscount(), EntityTag.TD));
         itemMap.put("DiscRate", new ColItem(1.50f, pc.getDiscountRateHead(), pc.getDiscountRateTotalHead(),
-                pc.getFmtTotalDiscountRate()));
-        itemMap.put("Tax", new ColItem(1.55f, pc.getTaxHead(), pc.getTaxTotalHead(), pc.getFmtTotalTax() + amtSuffix));
-        itemMap.put("TaxRate",
-                new ColItem(1.50f, pc.getTaxRateHead(), pc.getTaxRateTotalHead(), pc.getFmtTotalTaxRate()));
-        itemMap.put("SubTotal",
-                new ColItem(1.55f, pc.getTotalHead(), pc.getTotalHead(), pc.getFmtTotalWithDiscount() + amtSuffix));
+                pc.getFmtTotalDiscountRate(), EntityTag.TDR));
+        itemMap.put("Tax",
+                new ColItem(1.55f, pc.getTaxHead(), pc.getTaxTotalHead(), pc.getFmtTotalTax(), EntityTag.TTX));
+        itemMap.put("TaxRate", new ColItem(1.50f, pc.getTaxRateHead(), pc.getTaxRateTotalHead(),
+                pc.getFmtTotalTaxRate(), EntityTag.TXR));
+        itemMap.put("SubTotal", new ColItem(1.55f, pc.getTotalHead(), pc.getTotalHead(), pc.getFmtTotalWithDiscount(),
+                EntityTag.TWTX));
         itemMap.put("Total", new ColItem(1.55f, pc.getWithTaxTotalHead(), pc.getWithTaxAndDiscountTotalHead(),
-                pc.getFmtTotalWithTaxAndDiscount() + amtSuffix));
+                pc.getFmtTotalWithTaxAndDiscount(), EntityTag.TA));
 
         // find total col weight sums based on randomly selected tableHeaders
         List<String> tableHeaders = candidateTableHeaders.get(rnd.nextInt(candSize));
@@ -330,10 +349,14 @@ public class ProductTableBox extends ElementBox {
         // table top info, randomly select tableTopInfo based on lang
         List<String> tableTopTexts = candidateTableTopInfo.get(model.getLang());
         String tableTopText = HelperRegex.generate(tableTopTexts.get(rnd.nextInt(tableTopTexts.size())), rnd);
-        tableTopText = tableTopText.equals("All prices are in") ? tableTopText + " " + cur : tableTopText;
         tableTopText = (hdrBgColor == white) ? "" : tableTopText;
+        String tableTopCur = tableTopText.equals("All prices are in") ? " " + cur : "";
+        if (!tableTopCur.isEmpty()) {
+            annot.getTotal().setCurrency(cur);
+        }
 
-        vContainer.addElement(new SimpleTextBox(((rnd.nextInt(100) < 40) ? fontN : fontB), 9, 0, 0, tableTopText));
+        vContainer.addElement(new SimpleTextBox(((rnd.nextInt(100) < 40) ? fontN : fontB), 9, 0, 0,
+                List.of(new Part(tableTopText), new Part(tableTopCur, EntityTag.CUR))));
         vContainer.addElement(new BorderBox(white, white, 0, 0, 0, 0, 1));
 
         float tableTopTextHeight = vContainer.getBBox().getHeight();
@@ -352,8 +375,9 @@ public class ProductTableBox extends ElementBox {
                     && numericalHdrs.contains(tableHeader)) {
                 tableHdrLabel += " (" + cur + ")";
             }
+            // All the words of a header cell get the class of the column, not of the label (ANN-4)
             row1.addElement(new SimpleTextBox(fontNB, fontSizeBig, 0, 0, tableHdrLabel, hdrTextColor, hdrBgColor,
-                    tableHdrAlign, hdrLabel + "HeaderLabel"), false);
+                    tableHdrAlign, EntityTag.header(tableHeader)), false);
         }
         row1.setBackgroundColor(hdrBgColor);
 
@@ -400,11 +424,11 @@ public class ProductTableBox extends ElementBox {
                         randomItem.setDescription(VerifCharEncoding.shownText(cellText, cellFont));
                         break;
                     case "ItemRate":
-                        cellText = randomProduct.getFmtPrice() + amtSuffix;
+                        cellText = randomProduct.getFmtPrice();
                         randomItem.setUnitPrice(cellText);
                         break;
                     case "Disc":
-                        cellText = randomProduct.getFmtTotalDiscount() + amtSuffix;
+                        cellText = randomProduct.getFmtTotalDiscount();
                         randomItem.setDiscount(cellText);
                         break;
                     case "DiscRate":
@@ -412,7 +436,7 @@ public class ProductTableBox extends ElementBox {
                         randomItem.setDiscountRate(cellText);
                         break;
                     case "Tax":
-                        cellText = randomProduct.getFmtTotalTax() + amtSuffix;
+                        cellText = randomProduct.getFmtTotalTax();
                         randomItem.setTax(cellText);
                         break;
                     case "TaxRate":
@@ -420,17 +444,18 @@ public class ProductTableBox extends ElementBox {
                         randomItem.setTaxRate(cellText);
                         break;
                     case "SubTotal":
-                        cellText = randomProduct.getFmtTotalPriceWithDiscount() + amtSuffix;
+                        cellText = randomProduct.getFmtTotalPriceWithDiscount();
                         randomItem.setSubTotal(cellText);
                         break;
                     case "Total":
-                        cellText = randomProduct.getFmtTotalPriceWithTaxAndDiscount() + amtSuffix;
+                        cellText = randomProduct.getFmtTotalPriceWithTaxAndDiscount();
                         randomItem.setTotal(cellText);
                         break;
                 }
                 cellBgColor = proba.get("alternate_table_items_bg_color") && w % 2 == 0 ? lgray : cellBgColor;
-                SimpleTextBox rowBox = new SimpleTextBox(cellFont, fontSizeSmall, 0, 0, cellText, cellTextColor,
-                        cellBgColor, cellAlign, tableHeader + "Item");
+                SimpleTextBox rowBox = new SimpleTextBox(cellFont, fontSizeSmall, 0, 0, Part.withCurrency(cellText,
+                        EntityTag.item(tableHeader), numericalHdrs.contains(tableHeader) ? amtSuffix : ""),
+                        cellTextColor, cellBgColor, cellAlign);
                 productLine.addElement(rowBox, false);
             }
             annot.getItems().add(randomItem);
@@ -457,11 +482,11 @@ public class ProductTableBox extends ElementBox {
                 String hdrLabel = itemMap.get(tableHeader).getLabelFooter();
                 String hdrValue = itemMap.get(tableHeader).getValueFooter();
                 footerInvoice.addElement(new SimpleTextBox(fontNB, fontSizeSmall, 0, 0,
-                        (upperCap ? hdrLabel.toUpperCase() : hdrLabel), HAlign.RIGHT, tableHeader + "FooterLabel"),
-                        false);
-                footerInvoice.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0,
-                        (upperCap ? hdrValue.toUpperCase() : hdrValue), HAlign.RIGHT, tableHeader + "FooterValue"),
-                        false);
+                        (upperCap ? hdrLabel.toUpperCase() : hdrLabel), HAlign.RIGHT), false);
+                // The value and its currency keep their case, as in the JSON (ANN-8)
+                footerInvoice.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, Part.withCurrency(hdrValue,
+                        itemMap.get(tableHeader).getFooterTag(), numericalHdrs.contains(tableHeader) ? amtSuffix : ""),
+                        Color.BLACK, null, HAlign.RIGHT), false);
                 vContainer.addElement(footerInvoice);
 
                 switch (tableHeader) {
@@ -495,8 +520,7 @@ public class ProductTableBox extends ElementBox {
             for (String tableHeader : tableHeaders) {
                 String hdrLabel = itemMap.get(tableHeader).getLabelFooter();
                 titleTotalInvoice.addElement(new SimpleTextBox(fontNB, fontSizeSmall, 0, 0,
-                        (upperCap ? hdrLabel.toUpperCase() : hdrLabel), tableHdrAlign, tableHeader + "FooterLabel"),
-                        false);
+                        (upperCap ? hdrLabel.toUpperCase() : hdrLabel), tableHdrAlign), false);
             }
             vContainer.addElement(titleTotalInvoice);
 
@@ -509,9 +533,9 @@ public class ProductTableBox extends ElementBox {
             TableRowBox totalInvoice1 = new TableRowBox(configRow, 0, 0);
             for (String tableHeader : tableHeaders) {
                 String hdrValue = itemMap.get(tableHeader).getValueFooter();
-                totalInvoice1.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0,
-                        (upperCap ? hdrValue.toUpperCase() : hdrValue), tableHdrAlign, tableHeader + "FooterValue"),
-                        false);
+                totalInvoice1.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, Part.withCurrency(hdrValue,
+                        itemMap.get(tableHeader).getFooterTag(), numericalHdrs.contains(tableHeader) ? amtSuffix : ""),
+                        Color.BLACK, null, tableHdrAlign), false);
                 switch (tableHeader) {
                     case "Tax":
                         annot.getTotal().setTaxPrice(hdrValue);
@@ -548,24 +572,21 @@ public class ProductTableBox extends ElementBox {
             vContainer.addElement(new HorizontalLineBox(0, 0, tableWidth, 0, lineStrokeColor));
             vContainer.addElement(new BorderBox(white, white, 0, 0, 0, 0, 5));
 
-            String addressFooterText = String.format("Registered Address for %s, %s, %s, %s, %s, %s",
-                    company.getName(),
-                    company.getAddress().getLine1(),
-                    company.getAddress().getLine2(),
-                    company.getAddress().getZip(),
-                    company.getAddress().getCity(),
-                    company.getAddress().getCountry());
-            SimpleTextBox addressFooter = new SimpleTextBox(fontN, fontSizeBig, 0, 0, addressFooterText);
+            Address address = company.getAddress();
+            String vendorAddr = String.format("%s, %s, %s, %s, %s", address.getLine1(), address.getLine2(),
+                    address.getZip(), address.getCity(), address.getCountry());
+            SimpleTextBox addressFooter = new SimpleTextBox(fontN, fontSizeBig, 0, 0,
+                    List.of(new Part("Registered Address for "), new Part(company.getName(), EntityTag.SN),
+                            new Part(", "), new Part(vendorAddr, EntityTag.SA)));
             addressFooter.setWidth(500);
             vContainer.addElement(addressFooter);
             vContainer.addElement(new BorderBox(white, white, 0, 0, 0, 0, 5));
             vContainer.addElement(new HorizontalLineBox(0, 0, tableWidth, 0, lineStrokeColor));
 
             annot.getVendor().setVendorName(VerifCharEncoding.shownText(company.getName(), fontN));
-            annot.getVendor().setVendorAddr(VerifCharEncoding.shownText(company.getAddress().getLine1() + " "
-                    + company.getAddress().getZip() + " " + company.getAddress().getCity() + " "
-                    + company.getAddress().getCountry(), fontN));
-            annot.getVendor().setVendorPOBox(VerifCharEncoding.shownText(company.getAddress().getZip(), fontN));
+            // The address with the separators of the page (ANN-8)
+            annot.getVendor().setVendorAddr(VerifCharEncoding.shownText(vendorAddr, fontN));
+            annot.getVendor().setVendorPOBox(VerifCharEncoding.shownText(address.getZip(), fontN));
         } else if (proba.get("total_in_words")) {
             vContainer.addElement(new HorizontalLineBox(0, 0, tableWidth, 0, lineStrokeColor));
             vContainer.addElement(new BorderBox(white, white, 0, 0, 0, 0, 5));
@@ -574,10 +595,12 @@ public class ProductTableBox extends ElementBox {
             String totalInWordsText = HelperCommon.spellout_number(
                     pc.getTotalWithTaxAndDiscount(),
                     new Locale(model.getLocale()));
-            totalInWordsText = "Total in Words: " + totalInWordsText + " " + cur;
+            totalInWordsText = "Total in Words: " + totalInWordsText;
             totalInWordsText = (rnd.nextInt(100) < 50) ? totalInWordsText.toUpperCase() : totalInWordsText;
 
-            SimpleTextBox totalInWordsFooter = new SimpleTextBox(fontN, fontSizeBig + 1, 0, 0, totalInWordsText);
+            // The currency keeps its case, as in the JSON (ANN-8)
+            SimpleTextBox totalInWordsFooter = new SimpleTextBox(fontN, fontSizeBig + 1, 0, 0,
+                    List.of(new Part(totalInWordsText), new Part(" " + cur, EntityTag.CUR)));
             totalInWordsFooter.setWidth(500);
             vContainer.addElement(totalInWordsFooter);
             vContainer.addElement(new BorderBox(white, white, 0, 0, 0, 0, 5));

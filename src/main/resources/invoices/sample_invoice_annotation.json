@@ -9,7 +9,7 @@
   },
   "vendor": {
     "vendor_name": "Vendor Name",
-    "vendor_addr": "Vendor Address",
+    "vendor_addr": "Vendor Address: the address parts and separators of the page, in the order of the page",
     "vendor_po_box": "Vendor PO Box/ZIP",
     "vendor_trn": "Vendor Tax Id"
   },
@@ -31,8 +31,7 @@
     "branch_address": "Branch Name/Address",
     "iban_number": "Iban Number",
     "swift_code": "Swift Code",
-    "routing_number": "Routing Number",
-    "vendor_trn": "Vendor Tax Id"
+    "routing_number": "Routing Number"
   },
   "items": [{
     "serial_number": "Serial Number of item",
@@ -40,21 +39,21 @@
     "item_code": "Item code i.e. sku, ean",
     "quantity": "Item Quantity",
     "unit": "Item unit i.e. hours, lbs, kgs",
-    "unit_price": "Price per unit i.e. 5$ per Gallon",
-    "discount": "Discount Amount",
+    "unit_price": "Price per unit, the number only",
+    "discount": "Discount Amount, the number only",
     "discount_rate": "Discount Rate",
-    "tax": "Tax Amount",
+    "tax": "Tax Amount, the number only",
     "tax_rate": "Tax Percentage",
-    "sub_total": "Subtotal of Item ie. quantity x UnitPrice (Inc Disc but no Tax)",
-    "total": "Total of Item ie. quantity x UnitPrice (Inc Tax+discount Or just qty x up w/o Tax)"
+    "sub_total": "Subtotal of Item ie. quantity x UnitPrice (Inc Disc but no Tax), the number only",
+    "total": "Total of Item ie. quantity x UnitPrice (Inc Tax+discount Or just qty x up w/o Tax), the number only"
   }],
   "total": {
-    "tax_price": "Tax Total",
+    "tax_price": "Tax Total, the number only",
     "tax_rate": "Tax Rate",
-    "discount_price": "Discount Total",
+    "discount_price": "Discount Total, the number only",
     "discount_rate": "Discount Rate",
-    "subtotal_price": "SubTotal (Inc Disc but no Tax)",
-    "total_price": "Amount Due (Inc Tax)",
-    "currency": "Invoice Currency"
+    "subtotal_price": "SubTotal (Inc Disc but no Tax), the number only",
+    "total_price": "Amount Due (Inc Tax), the number only",
+    "currency": "Invoice Currency: the currency code that the page shows next to the amounts"
   }
 }

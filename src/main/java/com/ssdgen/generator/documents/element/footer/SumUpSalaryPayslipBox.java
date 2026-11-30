@@ -7,6 +7,7 @@ import com.ssdgen.generator.documents.data.model.PayslipAnnotModel;
 import com.ssdgen.generator.documents.data.model.PayslipModel;
 import com.ssdgen.generator.documents.element.BoundingBox;
 import com.ssdgen.generator.documents.element.ElementBox;
+import com.ssdgen.generator.documents.element.EntityTag;
 import com.ssdgen.generator.documents.element.HAlign;
 import com.ssdgen.generator.documents.element.container.HorizontalContainer;
 import com.ssdgen.generator.documents.element.container.VerticalContainer;
@@ -71,12 +72,10 @@ public class SumUpSalaryPayslipBox extends ElementBox {
 
         idContainer.addElement(new HorizontalLineBox(0, 0, configRow[0] + configRow[1] + 15, 0));
         SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0, model.getSumUpSalary().getNetAvantImpotLabel());
-        // Label.setEntityName("NSBH");
         Label.setPadding(0, 0, 2, 0);
         Label.setWidth(configRow[0]);
         container.addElement(Label);
-        SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, netBeforeTax());
-        Value.setEntityName("NSB");
+        SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, netBeforeTax(), EntityTag.NSB);
         annot.getTotal().setSubtotalPrice(VerifCharEncoding.shownText(netBeforeTax(), font));
         Value.setPadding(0, 0, 3, 0);
         Value.setWidth(configRow[1]);
@@ -104,13 +103,11 @@ public class SumUpSalaryPayslipBox extends ElementBox {
         idContainer.addElement(new HorizontalLineBox(0, 0, configRow[0] + configRow[1] + 15, 0));
 
         SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0, model.getSumUpSalary().getNetApayerLabel());
-        // Label.setEntityName("NSH");
         Label.setPadding(0, 0, 2, 0);
         Label.setWidth(configRow[0]);
         container.addElement(Label);
         String netPay = new BigDecimal(netBeforeTax()).subtract(new BigDecimal(tax)).toPlainString();
-        SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, netPay);
-        Value.setEntityName("NS");
+        SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, netPay, EntityTag.NS);
         annot.getTotal().setTotalPrice(VerifCharEncoding.shownText(netPay, font));
         Value.setPadding(0, 0, 3, 0);
         Value.setWidth(configRow[1]);
@@ -169,8 +166,7 @@ public class SumUpSalaryPayslipBox extends ElementBox {
         acquis.addElement(Label4);
 
         String netTaxable = String.format(Locale.ROOT, "%.2f", model.getSalaryTable().getNetImposabel());
-        SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, netTaxable);
-        Value.setEntityName("NSI");
+        SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, netTaxable, EntityTag.NSI);
         annot.getPayslip().setNetTaxable(VerifCharEncoding.shownText(netTaxable, font));
         Value.setPadding(0, 0, 3, 0);
         Value.setWidth(configRow[1]);
@@ -178,18 +174,16 @@ public class SumUpSalaryPayslipBox extends ElementBox {
 
         float taux = 10 + model.getRandom().nextFloat() * 10;
         String rate = String.format(Locale.ROOT, "%.2f", taux);
-        SimpleTextBox Value1 = new SimpleTextBox(font, fontSize, 0, 0, rate);
+        SimpleTextBox Value1 = new SimpleTextBox(font, fontSize, 0, 0, rate, EntityTag.TXR);
         annot.getTotal().setTaxRate(VerifCharEncoding.shownText(rate, font));
-        // Value.setEntityName("S" + idName.toUpperCase());
         Value1.setPadding(0, 0, 3, 0);
         Value1.setWidth(configRow[2]);
         acquis.addElement(Value1);
 
         float impot = model.getSalaryTable().getNetImposabel() * taux / 100;
         String tax = String.format(Locale.ROOT, "%.2f", impot);
-        SimpleTextBox Value2 = new SimpleTextBox(font, fontSize, 0, 0, tax);
+        SimpleTextBox Value2 = new SimpleTextBox(font, fontSize, 0, 0, tax, EntityTag.TTX);
         annot.getTotal().setTaxPrice(VerifCharEncoding.shownText(tax, font));
-        // Value.setEntityName("S" + idName.toUpperCase());
         Value2.setPadding(0, 0, 3, 0);
         Value2.setWidth(configRow[3]);
         acquis.addElement(Value2);
@@ -253,8 +247,7 @@ public class SumUpSalaryPayslipBox extends ElementBox {
         acquis.addElement(Label4);
 
         String netTaxable = String.format(Locale.ROOT, "%.2f", model.getSalaryTable().getNetImposabel());
-        SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, netTaxable);
-        Value.setEntityName("NSI");
+        SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, netTaxable, EntityTag.NSI);
         annot.getPayslip().setNetTaxable(VerifCharEncoding.shownText(netTaxable, font));
         Value.setPadding(0, 0, 3, 0);
         Value.setWidth(configRow[1]);
@@ -262,18 +255,16 @@ public class SumUpSalaryPayslipBox extends ElementBox {
 
         float taux = 10 + model.getRandom().nextFloat() * 10;
         String rate = String.format(Locale.ROOT, "%.2f", taux);
-        SimpleTextBox Value1 = new SimpleTextBox(font, fontSize, 0, 0, rate);
+        SimpleTextBox Value1 = new SimpleTextBox(font, fontSize, 0, 0, rate, EntityTag.TXR);
         annot.getTotal().setTaxRate(VerifCharEncoding.shownText(rate, font));
-        // Value.setEntityName("S" + idName.toUpperCase());
         Value1.setPadding(0, 0, 3, 0);
         Value1.setWidth(configRow[2]);
         acquis.addElement(Value1);
 
         float impot = model.getSalaryTable().getNetImposabel() * taux / 100;
         String tax = String.format(Locale.ROOT, "%.2f", impot);
-        SimpleTextBox Value2 = new SimpleTextBox(font, fontSize, 0, 0, tax);
+        SimpleTextBox Value2 = new SimpleTextBox(font, fontSize, 0, 0, tax, EntityTag.TTX);
         annot.getTotal().setTaxPrice(VerifCharEncoding.shownText(tax, font));
-        // Value.setEntityName("S" + idName.toUpperCase());
         Value2.setPadding(0, 0, 3, 0);
         Value2.setWidth(configRow[3]);
         acquis.addElement(Value2);

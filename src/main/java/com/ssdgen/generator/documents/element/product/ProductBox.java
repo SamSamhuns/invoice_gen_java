@@ -4,6 +4,7 @@ import com.ssdgen.generator.documents.data.model.Product;
 import com.ssdgen.generator.documents.data.model.ProductContainer;
 import com.ssdgen.generator.documents.element.BoundingBox;
 import com.ssdgen.generator.documents.element.ElementBox;
+import com.ssdgen.generator.documents.element.EntityTag;
 import com.ssdgen.generator.documents.element.border.BorderBox;
 import com.ssdgen.generator.documents.element.container.VerticalContainer;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBox;
@@ -152,7 +153,7 @@ public class ProductBox extends ElementBox {
         totalHT.addElement(new SimpleTextBox(fontB, fontSize + 1, 0, 0, productContainer.getTotalHead(), Color.BLACK,
                 null, HAlign.LEFT), false);
         totalHT.addElement(new SimpleTextBox(font, fontSize, 0, 0, productContainer.getFmtTotal(), Color.BLACK, null,
-                HAlign.CENTER, "TWTX"), false);
+                HAlign.CENTER, EntityTag.TWTX), false);
 
         container.addElement(totalHT);
 
@@ -163,7 +164,7 @@ public class ProductBox extends ElementBox {
         totalTax.addElement(new SimpleTextBox(fontB, fontSize + 1, 0, 0, productContainer.getTaxTotalHead(),
                 Color.BLACK, null, HAlign.LEFT), false);
         totalTax.addElement(new SimpleTextBox(font, fontSize, 0, 0, productContainer.getFmtTotalTax(), Color.BLACK,
-                null, HAlign.CENTER, "TTX"), false);
+                null, HAlign.CENTER, EntityTag.TTX), false);
 
         container.addElement(totalTax);
 
@@ -174,7 +175,7 @@ public class ProductBox extends ElementBox {
         totalTTC.addElement(new SimpleTextBox(fontB, fontSize + 1, 0, 0, productContainer.getWithTaxTotalHead(),
                 Color.BLACK, null, HAlign.LEFT), false);
         totalTTC.addElement(new SimpleTextBox(font, fontSize, 0, 0, productContainer.getFmtTotalWithTax(), Color.BLACK,
-                null, HAlign.CENTER, "TA"), false);
+                null, HAlign.CENTER, EntityTag.TA), false);
 
         container.addElement(totalTTC);
     }
