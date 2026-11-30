@@ -198,9 +198,10 @@ public class BDmobilierLayout implements InvoiceLayout {
         shippingInfoBox.translate(shipX, shipY);
         shippingInfoBox.build(stream,writer);
 
-        // Left side info
+        // Left side info. The column ends 3 pt left of the left line of the product table at x = ttx1 (VAL-19).
+        float ttx1 = 85;
         int leftFSize = 7;
-        VerticalContainer infoOrder = new VerticalContainer(leftPageMargin,pageHeight-211,76);
+        VerticalContainer infoOrder = new VerticalContainer(leftPageMargin,pageHeight-211,ttx1-3-leftPageMargin);
         // Purhase Order Number right if not at the top
         if (proba.get("purchase_order_number_left") && !proba.get("purchase_order_number_top_right")) {
             infoOrder.addElement(new SimpleTextBox(fontNB,leftFSize,0,0,model.getReference().getLabelOrder()));
@@ -239,7 +240,6 @@ public class BDmobilierLayout implements InvoiceLayout {
         infoOrder.build(stream,writer);
 
         // The table starts below the taller address box (VAL-7)
-        float ttx1 = 85;
         float tty1 = Math.min(billingInfoBox.getBBox().getPosY() - billingInfoBox.getBBox().getHeight(),
                 shippingInfoBox.getBBox().getPosY() - shippingInfoBox.getBBox().getHeight()) - 15;
 

@@ -115,7 +115,8 @@ import static org.junit.Assume.assumeTrue;
  * <li>the shared standard fonts keep their caches while documents are made (STAB-9),</li>
  * <li>the ID row of a receipt shows no label without a value (RCPT-5),</li>
  * <li>the payslip totals are the sums of their printed lines (PAY-9),</li>
- * <li>the payslip zones are in the page and do not overlap (PAY-5),</li>
+ * <li>the payslip zones are in the page and do not overlap (PAY-5), and the words of the salary table do not touch
+ * (PAY-14),</li>
  * <li>no head word of the salary table breaks (VAL-11),</li>
  * <li>the payslip hourly rate, monthly hours and reference salary have a JSON key and a tag (PAY-11),</li>
  * <li>the main methods of the generators write each evaluation XML file to the xmlEval folder, with the name of its
@@ -825,6 +826,9 @@ public class DocumentGenerationTest {
         // a column of the employee table went into the next column (PAY-5)
         assertEquals(List.of(), report.violations(OutputValidator.Rule.IN_PAGE, "payslip"));
         assertEquals(List.of(), report.violations(OutputValidator.Rule.NO_OVERLAP, "payslip"));
+        // Before the fix, the cells of the salary table had no padding, and a value that filled its column touched
+        // the value in the next column, for example a base of 2164.34 and the rate after it (PAY-14)
+        assertEquals(List.of(), report.violations(OutputValidator.Rule.WORD_GAP, "payslip"));
     }
 
     @Test

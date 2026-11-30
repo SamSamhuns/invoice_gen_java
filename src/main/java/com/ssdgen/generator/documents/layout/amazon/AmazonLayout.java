@@ -195,10 +195,15 @@ public class AmazonLayout implements InvoiceLayout {
             annot.getVendor().setVendorTrn(company.getIdNumbers().getVatValue());
         }
 
+        // The info lines of the right side start at the page middle, or right of the vendor box and of its border (1.5
+        // pt outside the box) when its widest line goes past the middle. A tall vendor box goes down to their height
+        // (VAL-23).
+        float rightInfoX = Math.max(pageWidth/2,
+                vendorInfoBox.getBBox().getPosX() + vendorInfoBox.getBBox().getWidth() + 6);
         float rightTopInfoY = 670;
         // Currency Used, Right side
         if (proba.get("currency_top")) {
-            SimpleTextBox currencyBox = new SimpleTextBox(fontN, 9, pageWidth/2, rightTopInfoY, List.of(new Part(payment.getLabelAccountCurrency()+": "),
+            SimpleTextBox currencyBox = new SimpleTextBox(fontN, 9, rightInfoX, rightTopInfoY, List.of(new Part(payment.getLabelAccountCurrency()+": "),
                     new Part(cur, EntityTag.CUR)));
             currencyBox.build(stream,writer);
             rightTopInfoY += currencyBox.getBBox().getHeight();
@@ -206,7 +211,7 @@ public class AmazonLayout implements InvoiceLayout {
         }
         // Payment Terms, Right side
         if (proba.get("payment_terms_top")) {
-            SimpleTextBox termsBox = new SimpleTextBox(fontN, 9, pageWidth/2, rightTopInfoY, List.of(new Part(payment.getLabelPaymentTerm()+": "),
+            SimpleTextBox termsBox = new SimpleTextBox(fontN, 9, rightInfoX, rightTopInfoY, List.of(new Part(payment.getLabelPaymentTerm()+": "),
                     new Part(payment.getValuePaymentTerm(), EntityTag.PTERM)));
             termsBox.build(stream,writer);
             rightTopInfoY += termsBox.getBBox().getHeight();
@@ -214,7 +219,7 @@ public class AmazonLayout implements InvoiceLayout {
         }
         // Payment Due Date if Payment Terms is not mentioned
         else if (proba.get("payment_due_top")) {
-            SimpleTextBox dueBox = new SimpleTextBox(fontN, 9, pageWidth/2, rightTopInfoY, List.of(new Part(model.getDate().getLabelPaymentDue()+": "),
+            SimpleTextBox dueBox = new SimpleTextBox(fontN, 9, rightInfoX, rightTopInfoY, List.of(new Part(model.getDate().getLabelPaymentDue()+": "),
                     new Part(model.getDate().getValuePaymentDue(), EntityTag.DDATE)));
             dueBox.build(stream,writer);
             rightTopInfoY += dueBox.getBBox().getHeight();
@@ -222,7 +227,7 @@ public class AmazonLayout implements InvoiceLayout {
         }
         // invoice number, Right side
         if (proba.get("invoice_number_top")) {
-            new SimpleTextBox(fontN, 9, pageWidth/2, rightTopInfoY, List.of(new Part(model.getReference().getLabelInvoice() + ": "),
+            new SimpleTextBox(fontN, 9, rightInfoX, rightTopInfoY, List.of(new Part(model.getReference().getLabelInvoice() + ": "),
                     new Part(model.getReference().getValueInvoice(), EntityTag.IN))).build(stream,writer);
             annot.getInvoice().setInvoiceId(model.getReference().getValueInvoice());
         }

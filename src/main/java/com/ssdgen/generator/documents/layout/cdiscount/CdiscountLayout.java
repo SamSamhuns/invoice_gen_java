@@ -169,13 +169,13 @@ public class CdiscountLayout implements InvoiceLayout {
         containerInvNum.build(stream,writer);
         containerDate.build(stream,writer);
 
-        // border box around invoice body
-        new BorderBox(themeColor,white,1,leftPageMargin,bottomPageMargin,pageWidth-rightPageMargin-leftPageMargin,655).build(stream,writer);
-
         // Payment Info and Address top right. The layout draws a payment box at the bottom after the body.
         proba.put("vendor_tax_number_top", proba.get("vendor_address_tax_number"));
-        // The top of the address boxes. They start below the payment box at the top right (VAL-15).
-        float addrTop = pageHeight-158;
+        // The top of the address boxes. They start below the vendor box at the top left (VAL-20) and below the payment
+        // box at the top right (VAL-15). 8 pt: the address borders start 2 pt above the boxes, thus they are 6 pt
+        // below the box above them.
+        float addrTop = Math.min(pageHeight-158,
+                vendorInfoBox.getBBox().getPosY() - vendorInfoBox.getBBox().getHeight() - 8);
         if (proba.get("payment_address_top")) {
             float pAX = posHdrX;
             float pAY = containerDate.getBBox().getPosY() - containerDate.getBBox().getHeight() - 5;
@@ -184,9 +184,13 @@ public class CdiscountLayout implements InvoiceLayout {
             PaymentInfoBox paymentBox = new PaymentInfoBox(fontN,fontB,fontI,7,9,pAW,lineStrokeColor,model,annot,proba);
             paymentBox.translate(pAX, pAY);
             paymentBox.build(stream,writer);
-            // 8 pt: the address borders start 2 pt above the boxes, thus they are 6 pt below the payment box
             addrTop = Math.min(addrTop, pAY - paymentBox.getBBox().getHeight() - 8);
         }
+
+        // border box around invoice body, 6 pt above the address boxes and below the boxes at the top. The white fill
+        // of the box hides the text that is under it (VAL-20).
+        new BorderBox(themeColor,white,1,leftPageMargin,bottomPageMargin,pageWidth-rightPageMargin-leftPageMargin,
+                Math.min(655, addrTop+6-bottomPageMargin)).build(stream,writer);
 
         // check if billing and shipping addresses should be switched
         float addrShift = rnd.nextInt(10);

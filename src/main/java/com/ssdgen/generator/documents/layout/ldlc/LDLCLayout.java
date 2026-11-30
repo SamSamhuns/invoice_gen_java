@@ -147,8 +147,17 @@ public class LDLCLayout implements InvoiceLayout {
         posLogoY = pageHeight-topPageMargin;
         new ImageBox(logoImg, posLogoX, posLogoY, logoWidth, logoHeight, "logo").build(stream,writer);
 
-        // Vendor simplified address
-        VerticalContainer infoCompanyCont = new VerticalContainer(leftPageMargin,posLogoY-logoHeight-20,400);
+        // title top
+        String docTitle = (rnd.nextBoolean() ? "Tax Invoice": "Invoice");
+        SimpleTextBox docTitleBox = new SimpleTextBox(fontNB, 15, 0, 0, docTitle, EntityTag.TITLE);
+        docTitleBox.translate(pageMiddleX-docTitleBox.getBBox().getWidth()/2, pageHeight-topPageMargin-30);
+        annot.setTitle(docTitle);
+        docTitleBox.build(stream,writer);
+
+        // Vendor simplified address, below the logo and below the title. A long first line in a wide font goes under
+        // the centred title, and a flat logo puts it at the height of the title (VAL-21).
+        VerticalContainer infoCompanyCont = new VerticalContainer(leftPageMargin, Math.min(posLogoY-logoHeight-20,
+                docTitleBox.getBBox().getPosY()-docTitleBox.getBBox().getHeight()-4), 400);
 
         HorizontalContainer infoCompany1 = new HorizontalContainer(0,0);
         List<Part> info1 = List.of(new Part(company.getName(), EntityTag.SN));
@@ -185,13 +194,6 @@ public class LDLCLayout implements InvoiceLayout {
         infoCompanyCont.addElement(infoCompany4);
 
         infoCompanyCont.build(stream,writer);
-
-        // title top
-        String docTitle = (rnd.nextBoolean() ? "Tax Invoice": "Invoice");
-        SimpleTextBox docTitleBox = new SimpleTextBox(fontNB, 15, 0, 0, docTitle, EntityTag.TITLE);
-        docTitleBox.translate(pageMiddleX-docTitleBox.getBBox().getWidth()/2, pageHeight-topPageMargin-30);
-        annot.setTitle(docTitle);
-        docTitleBox.build(stream,writer);
 
         // Barcode top
         float sizeBarcode = barcodeImg.getWidth() - 30;

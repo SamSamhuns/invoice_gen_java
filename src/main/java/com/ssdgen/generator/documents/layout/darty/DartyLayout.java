@@ -190,13 +190,14 @@ public class DartyLayout implements InvoiceLayout {
         titleBox.build(stream,writer);
         annot.setTitle(docTitle);
 
-        // invoice ref and date
-        HorizontalContainer HDateCont = new HorizontalContainer(0,0);
-        HDateCont.addElement(new SimpleTextBox(fontN,8,0,0, model.getReference().getLabelInvoice()+":  "));
-        HDateCont.addElement(new SimpleTextBox(fontN,8,0,0, model.getReference().getValueInvoice()+"  ", EntityTag.IN ));
+        // invoice ref and date, centred 2 pt right of the centre of the gray box, as the title. A line that is wider
+        // than the box less 8 pt gets a smaller font. Thus it ends 2 pt or more inside the box, and it does not start
+        // left of the page (VAL-28).
+        HorizontalContainer HDateCont = invoiceRefAndDate(model, fontN, 8);
+        if (HDateCont.getBBox().getWidth() > rectGrayW - 8) {
+            HDateCont = invoiceRefAndDate(model, fontN, 8 * (rectGrayW - 8) / HDateCont.getBBox().getWidth());
+        }
         annot.getInvoice().setInvoiceId(model.getReference().getValueInvoice());
-        HDateCont.addElement(new SimpleTextBox(fontN,8,0,0, model.getDate().getLabelInvoice().toLowerCase()+" "));
-        HDateCont.addElement(new SimpleTextBox(fontN,8,0,0, model.getDate().getValueInvoice(), EntityTag.IDATE ));
         annot.getInvoice().setInvoiceDate(model.getDate().getValueInvoice());
         HDateCont.translate(leftPageMargin + rectGrayW/2 - HDateCont.getBBox().getWidth()/2, rectGrayY-25);
         HDateCont.build(stream,writer);
@@ -363,5 +364,16 @@ public class DartyLayout implements InvoiceLayout {
         }
 
         writer.writeEndElement();
+    }
+
+    // The line of the invoice reference and the invoice date, in the font size
+    private static HorizontalContainer invoiceRefAndDate(InvoiceModel model, PDFont font, float size)
+            throws Exception {
+        HorizontalContainer line = new HorizontalContainer(0,0);
+        line.addElement(new SimpleTextBox(font,size,0,0, model.getReference().getLabelInvoice()+":  "));
+        line.addElement(new SimpleTextBox(font,size,0,0, model.getReference().getValueInvoice()+"  ", EntityTag.IN ));
+        line.addElement(new SimpleTextBox(font,size,0,0, model.getDate().getLabelInvoice().toLowerCase()+" "));
+        line.addElement(new SimpleTextBox(font,size,0,0, model.getDate().getValueInvoice(), EntityTag.IDATE ));
+        return line;
     }
 }

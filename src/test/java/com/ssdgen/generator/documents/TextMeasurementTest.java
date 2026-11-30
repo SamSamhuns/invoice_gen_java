@@ -3,8 +3,11 @@ package com.ssdgen.generator.documents;
 import com.ssdgen.generator.documents.common.StandardFonts;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.helper.HelperCommon;
+import com.ssdgen.generator.documents.data.model.Address;
+import com.ssdgen.generator.documents.data.model.Company;
 import com.ssdgen.generator.documents.data.model.InvoiceAnnotModel;
 import com.ssdgen.generator.documents.data.model.InvoiceModel;
+import com.ssdgen.generator.documents.data.model.Logo;
 import com.ssdgen.generator.documents.data.model.ProductContainer;
 import com.ssdgen.generator.documents.data.model.ReceiptModel;
 import com.ssdgen.generator.documents.element.ElementBox;
@@ -19,8 +22,10 @@ import com.ssdgen.generator.documents.element.textbox.SimpleTextBox;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBox.Part;
 import com.ssdgen.generator.documents.layout.InvoiceLayout;
 import com.ssdgen.generator.documents.layout.amazon.AmazonLayout;
+import com.ssdgen.generator.documents.layout.bdmobilier.BDmobilierLayout;
 import com.ssdgen.generator.documents.layout.cdiscount.CdiscountLayout;
 import com.ssdgen.generator.documents.layout.darty.DartyLayout;
+import com.ssdgen.generator.documents.layout.ldlc.LDLCLayout;
 import com.ssdgen.generator.documents.layout.naturedecouvertes.NatureDecouvertesLayout;
 import com.ssdgen.generator.documents.layout.receipt.GenericReceiptLayout;
 import org.apache.commons.csv.CSVFormat;
@@ -74,8 +79,11 @@ import static org.junit.Assume.assumeNotNull;
  * ANN-9), the tags of a text with a label and a value (ANN-3), empty text (STAB-8), rows and boxes that are too wide
  * (STAB-5, VAL-10), receipt columns (RCPT-4, RCPT-6), the receipt name and order number (RCPT-7), product table header
  * words (VAL-11, VAL-13), product table item words (VAL-17), the Nature&Decouvertes totals (VAL-16), line breaks
- * (VAL-12), the Cdiscount payment box at the top (VAL-15) and the borders of containers. The tests that need a layout form find their seeds (TEST-3). The tests that use the fonts or the data of
- * the resource bundle need the bundle. Without it, JUnit skips them.
+ * (VAL-12), the Cdiscount payment box at the top (VAL-15), the BDMobilier left column (VAL-19), the Cdiscount vendor
+ * box (VAL-20), the LDLC title (VAL-21), the Amazon vendor box (VAL-23), the Darty invoice reference (VAL-28) and the
+ * borders of containers. The tests that need a layout form find their seeds (TEST-3). The tests of a rare case set the
+ * values that make the case, for example a long name or a flat logo, thus the case does not depend on the random draws.
+ * The tests that use the fonts or the data of the resource bundle need the bundle. Without it, JUnit skips them.
  */
 public class TextMeasurementTest {
 
@@ -85,6 +93,13 @@ public class TextMeasurementTest {
     // The first words of the labels that the receipt tests give to the receipt number, the order number and the client
     // reference. No other word of a receipt has this text.
     private static final Set<String> LABEL_STARTS = Set.of("Receiptref", "Orderref", "Clientref");
+    // The tags of the values of the Amazon info lines on the right side: currency, payment terms, due date, number
+    private static final Set<String> RIGHT_INFO_TAGS = Set.of("CUR", "PTERM", "DDATE", "IN");
+    // The tags of the values of a vendor box: name, address, phone, fax and tax number
+    private static final Set<String> VENDOR_TAGS = Set.of("SN", "SA", "SCN", "SFAX", "SVAT");
+    // The logo zone of an XML file: its height in pixels
+    private static final Pattern LOGO_ZONE = Pattern.compile("<DL_ZONE gedi_type=\"ocr_carea\" id=\"\\d+\" "
+            + "col=\"\\d+\" row=\"\\d+\" width=\"\\d+\" height=\"(\\d+)\" contents=\"logo\"");
     private static final Pattern WORD_ZONE = Pattern.compile("<DL_ZONE gedi_type=\"ocrx_word\" id=\"\\d+\" "
             + "col=\"(-?\\d+)\" row=\"(-?\\d+)\" width=\"(\\d+)\" height=\"(\\d+)\" contents=\"([^\"]*)\" "
             + "correctclass=\"([^\"]*)\"");
@@ -478,6 +493,55 @@ public class TextMeasurementTest {
     }
 
     @Test
+    public void bdmobilierLeftColumnEndsLeftOfTheTableLine() throws Exception {
+        requireBundle();
+        // The left column always shows the payment type. A payment type of one long word of narrow letters breaks into
+        // lines that fill the column. The left line of the product table, the payment box and the totals of the table
+        // are at x = 85. Before the fix, the column ended at x = 86, thus a full line ended on the table line, or it
+        // touched a word at x = 85 (VAL-19).
+        for (long seed = 1; seed <= 10; seed++) {
+            InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
+            model.getPaymentInfo().setValuePaymentType("i".repeat(80));
+            List<Zone> type = zones(DocumentGenerationTest.layOutInvoice(new BDmobilierLayout(), model)).stream()
+                    .filter(z -> z.tag().equals("PMODE")).toList();
+            assertFalse("seed " + seed + ": no payment type", type.isEmpty());
+            for (Zone z : type) {
+                assertTrue("seed " + seed + ": " + z + " ends right of x = 82", z.right() <= 82 * PX_PER_PT);
+            }
+        }
+    }
+
+    @Test
+    public void amazonRightInfoLinesStartRightOfTheVendorBox() throws Exception {
+        requireBundle();
+        // A company name of short words fills the lines of the vendor box, which is 300 pt wide from x = 25. Thus the
+        // box goes past the page middle. Before the fix, the info lines of the right side started at the page middle
+        // (x = 297.6), under the box. A tall box with a border then crossed the first word of a line, for example
+        // "Invoice" of "Invoice Number" (VAL-23).
+        int words = 0;
+        for (long seed = 1; seed <= 10; seed++) {
+            InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
+            model.getCompany().setName("Al ".repeat(40).trim());
+            List<Zone> zones = zones(DocumentGenerationTest.layOutInvoice(new AmazonLayout(), model));
+            // the name lines of the vendor box, from y = 760 down, above the line at y = 650 (row 799)
+            int vendorRight = zones.stream().filter(z -> z.tag().equals("SN") && z.row() < 799).mapToInt(Zone::right)
+                    .max().orElseThrow();
+            // the info lines of the right side: from y = 670 up, below the text at the top (rows 500 to 799)
+            Set<Integer> rows = new HashSet<>(zones.stream().filter(z -> RIGHT_INFO_TAGS.contains(z.tag())
+                    && z.row() > 500 && z.row() < 799 && z.col() > 250 * PX_PER_PT).map(Zone::row).toList());
+            for (Zone z : zones) {
+                if (rows.contains(z.row()) && z.col() > 250 * PX_PER_PT && !z.tag().equals("SN")
+                        && !z.tag().equals("SA")) {
+                    assertTrue("seed " + seed + ": " + z + " starts left of the vendor box end, col " + vendorRight,
+                            z.col() >= vendorRight + 4 * PX_PER_PT);
+                    words++;
+                }
+            }
+        }
+        assertTrue("no info lines on the right side", words > 0);
+    }
+
+    @Test
     public void borderOfAContainerIsTheSameAtEachBuild() throws Exception {
         VerticalContainer container = new VerticalContainer(50, 700, 200);
         container.addElement(new SimpleTextBox(StandardFonts.HELVETICA, 9, 0, 0, "Text in a border"));
@@ -567,6 +631,94 @@ public class TextMeasurementTest {
         OutputValidator.Report report = OutputValidator.validate(folder);
         assertEquals(List.of(), report.violations(OutputValidator.Rule.NO_OVERLAP, "invoice"));
         assertEquals(List.of(), report.violations(OutputValidator.Rule.IN_PAGE, "invoice"));
+    }
+
+    @Test
+    public void cdiscountAddressesAndBodyStartBelowTheVendorBox() throws Exception {
+        requireBundle();
+        // A long name and a long address make the vendor box at the top left end below 168 pt from the top (row 700),
+        // also below a flat logo. The old top of the address boxes was at 158 pt (row 658). Before the fix, the vendor
+        // box covered the headings of the address boxes, and the white body box, which started at y = 689, hid the
+        // last lines of the vendor box (VAL-20).
+        for (long seed = 1; seed <= 3; seed++) {
+            InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
+            Company company = model.getCompany();
+            Address address = company.getAddress();
+            company.setName("Al ".repeat(100).trim());
+            // a new address object: the companies of the bundle share their addresses
+            company.setAddress(new Address("Al ".repeat(150).trim(), address.getLine2(), "", address.getZip(),
+                    address.getCity(), address.getCountry()));
+            StringWriter xml = new StringWriter();
+            XMLStreamWriter writer = XMLOutputFactory.newInstance().createXMLStreamWriter(xml);
+            float bodyTop;
+            try (PDDocument document = new PDDocument()) {
+                model.getContext().runLayout(() -> new CdiscountLayout().buildInvoice(model, document, writer,
+                        new InvoiceAnnotModel(true)));
+                // the body box is the rectangle at x = 34 and y = 34
+                bodyTop = operands(document.getPage(0), "re").stream().filter(r -> r[0] == 34 && r[1] == 34)
+                        .map(r -> r[1] + r[3]).findFirst().orElseThrow();
+            }
+            writer.close();
+            List<Zone> zones = zones(xml.toString());
+            // the vendor values in the left part (x < 297.6) of the upper half of the page
+            int vendorBottom = zones.stream().filter(z -> VENDOR_TAGS.contains(z.tag()) && z.col() < 1240
+                    && z.row() < 1754).mapToInt(z -> z.row() + z.height()).max().orElseThrow();
+            assertTrue("seed " + seed + ": the vendor box ends above row 700", vendorBottom > 700);
+            int billingName = zones.stream().filter(z -> z.tag().equals("BN")).mapToInt(Zone::row).min()
+                    .orElseThrow();
+            assertTrue("seed " + seed + ": the billing name at row " + billingName
+                    + " is above the vendor box end, row " + vendorBottom, billingName >= vendorBottom);
+            assertTrue("seed " + seed + ": the body box starts at y = " + bodyTop + ", above the vendor box end",
+                    bodyTop < PDRectangle.A4.getHeight() - vendorBottom / PX_PER_PT);
+        }
+    }
+
+    @Test
+    public void ldlcVendorLinesStartBelowTheTitle() throws Exception {
+        requireBundle();
+        // The logo of this company is flat (12.5 pt high in the logo box), thus the vendor lines start at the height of
+        // the centred title. A long name makes the first vendor line go under the title. Before the fix, the line and
+        // the title overlapped (VAL-21).
+        for (long seed = 1; seed <= 5; seed++) {
+            InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
+            model.getCompany().setName("Al ".repeat(45).trim());
+            model.getCompany().setLogo(new Logo(model.getContext(), "Shankland Cox LLC"));
+            String xml = DocumentGenerationTest.layOutInvoice(new LDLCLayout(), model);
+            Matcher logo = LOGO_ZONE.matcher(xml);
+            assertTrue("seed " + seed + ": no flat logo",
+                    logo.find() && Integer.parseInt(logo.group(1)) < 20 * PX_PER_PT);
+            List<Zone> zones = zones(xml);
+            Zone title = zones.stream().filter(z -> z.tag().equals("TITLE")).findFirst().orElseThrow();
+            // the name in the vendor lines at the top; the signature at the bottom also has the name
+            List<Zone> name = zones.stream().filter(z -> z.tag().equals("SN") && z.row() < 800).toList();
+            int first = name.stream().mapToInt(Zone::row).min().orElseThrow();
+            assertTrue("seed " + seed + ": the first vendor line does not go under " + title,
+                    name.stream().anyMatch(z -> z.row() == first && z.right() > title.col()));
+            assertTrue("seed " + seed + ": the first vendor line at row " + first + " is not below " + title,
+                    first >= title.row() + title.height());
+        }
+    }
+
+    @Test
+    public void dartyInvoiceReferenceLineStaysInItsGrayBox() throws Exception {
+        requireBundle();
+        // A long label, reference and date label make the line of the invoice reference and date wider than the gray
+        // box: 270 pt from x = 18. Before the fix, the line was centred on the box at its full width, thus it went out
+        // of the box on both sides, and a very wide line started left of the page (VAL-28).
+        for (long seed = 1; seed <= 5; seed++) {
+            InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
+            model.getReference().setLabelInvoice("Tax Invoice Reference Number");
+            model.getReference().setValueInvoice("AH-BC-123456-12-CD-654321-21");
+            model.getDate().setLabelInvoice("Date of the Tax Invoice");
+            List<Zone> zones = zones(DocumentGenerationTest.layOutInvoice(new DartyLayout(), model));
+            int row = zones.stream().filter(z -> z.tag().equals("IN")).findFirst().orElseThrow().row();
+            // the words of the line; the billing box on the right (x = 350) can have words on the same row
+            List<Zone> line = zones.stream().filter(z -> z.row() == row && z.col() < 300 * PX_PER_PT).toList();
+            for (Zone z : line) {
+                assertTrue("seed " + seed + ": " + z + " is not in the gray box",
+                        z.col() >= 18 * PX_PER_PT && z.right() <= 288 * PX_PER_PT);
+            }
+        }
     }
 
     @Test

@@ -19,6 +19,7 @@ import org.apache.pdfbox.pdmodel.font.PDFont;
 
 import javax.xml.stream.XMLStreamWriter;
 import java.awt.Color;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -32,6 +33,11 @@ public class SalaryBox extends ElementBox {
     // The space above each line of the table, and the smallest font size of the lines, in points (PAY-5)
     private static final float LINE_GAP = 5;
     private static final float MIN_FONT_SIZE = 5;
+    /**
+     * The padding in points on the left and on the right of the text of a cell, as in the product table of the
+     * invoices. The texts of two cells on one line are 6 pt or more apart (PAY-14).
+     */
+    private static final float CELL_PADDING = 3;
     private final PDFont fontB;
     private final float fontSize;
     private final float posX;
@@ -169,26 +175,39 @@ public class SalaryBox extends ElementBox {
                 Math.max(0, Math.min(LINE_GAP, space / salaryContainer.getSalaryTableLines().size())));
     }
 
-    // Makes the rows of the table with the font size and the gap above each line
+    // Makes the rows of the table with the font size and the gap above each line. The cells come before the column
+    // widths, because a column is as wide as the widest word of its cells.
     private void layOut(String[] chosenFormat, float[] configRow, float size, float gap) throws Exception {
-        float[] columns = columnWidths(chosenFormat, configRow, size + 1);
+        // The cells get the classes of their column (ANN-4)
+        List<SimpleTextBox[]> rows = new ArrayList<>();
+        SimpleTextBox[] headCells = new SimpleTextBox[chosenFormat.length];
+        for (int i = 0; i < chosenFormat.length; i++) {
+            headCells[i] = padded(new SimpleTextBox(fontB, size + 1, 0, 0, headLabels.get(chosenFormat[i]),
+                    Color.black, null, HAlign.CENTER, EntityTag.header(chosenFormat[i])));
+        }
+        rows.add(headCells);
+        for (SalaryLine salaryLine : salaryContainer.getSalaryTableLines()) {
+            SimpleTextBox[] cells = new SimpleTextBox[chosenFormat.length];
+            for (int i = 0; i < chosenFormat.length; i++) {
+                cells[i] = padded(new SimpleTextBox(fontB, size, 0, 0, getProductElement(salaryLine, chosenFormat[i]),
+                        Color.BLACK, null, HAlign.LEFT, EntityTag.item(chosenFormat[i])));
+            }
+            rows.add(cells);
+        }
+        float[] columns = columnWidths(configRow, rows);
+
         container = new VerticalContainer(posX, posY, 0);
         TableRowBox head = new TableRowBox(columns, 0, 0, VAlign.BOTTOM);
         head.setBackgroundColor(Color.LIGHT_GRAY);
-
-        // The cells get the classes of their column (ANN-4)
-        for (String colname : chosenFormat) {
-            head.addElement(new SimpleTextBox(fontB, size + 1, 0, 0, headLabels.get(colname), Color.black, null,
-                    HAlign.CENTER, EntityTag.header(colname)), false);
-
+        for (SimpleTextBox cell : headCells) {
+            head.addElement(cell, false);
         }
         container.addElement(head);
 
-        for (SalaryLine salaryLine : salaryContainer.getSalaryTableLines()) {
+        for (SimpleTextBox[] cells : rows.subList(1, rows.size())) {
             TableRowBox productLine = new TableRowBox(columns, 0, 0);
-            for (String colname : chosenFormat) {
-                productLine.addElement(new SimpleTextBox(fontB, size, 0, 0, getProductElement(salaryLine, colname),
-                        Color.BLACK, null, HAlign.LEFT, EntityTag.item(colname)), false);
+            for (SimpleTextBox cell : cells) {
+                productLine.addElement(cell, false);
             }
             container.addElement(new BorderBox(Color.WHITE, Color.WHITE, 0, 0, 0, 0, gap));
             container.addElement(productLine);
@@ -198,17 +217,24 @@ public class SalaryBox extends ElementBox {
         container.addElement(new BorderBox(Color.WHITE, Color.WHITE, 0, 0, 0, 0, 5));
     }
 
+    // Gives a cell the padding that keeps its text apart from the text of the next cell (PAY-14)
+    private static SimpleTextBox padded(SimpleTextBox cell) {
+        cell.setPadding(CELL_PADDING, 0, CELL_PADDING, 0);
+        return cell;
+    }
+
     /**
-     * The widths of the columns. A column is at least as wide as the widest word of its head, thus no head word breaks
-     * (VAL-11). The other columns share the width that is left in the proportions of configRow, thus the table keeps
-     * its width.
+     * The widths of the columns. A column is at least as wide as the widest word of each of its cells, padding
+     * included. Thus no word breaks (VAL-11), and the texts of two cells on one line are apart (PAY-14). The other
+     * columns share the width that is left in the proportions of configRow, thus the table keeps its width.
      */
-    private float[] columnWidths(String[] chosenFormat, float[] configRow, float headSize) throws Exception {
-        float[] minWidths = new float[chosenFormat.length];
+    private static float[] columnWidths(float[] configRow, List<SimpleTextBox[]> rows) throws IOException {
+        float[] minWidths = new float[configRow.length];
         float width = 0;
-        for (int i = 0; i < chosenFormat.length; i++) {
-            minWidths[i] = new SimpleTextBox(fontB, headSize, 0, 0, headLabels.get(chosenFormat[i]))
-                    .getWidestWordWidth();
+        for (int i = 0; i < configRow.length; i++) {
+            for (SimpleTextBox[] row : rows) {
+                minWidths[i] = Math.max(minWidths[i], row[i].getWidestWordWidth());
+            }
             width += configRow[i];
         }
         return TableRowBox.columnWidths(configRow, minWidths, width);

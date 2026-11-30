@@ -14,8 +14,12 @@ import com.google.zxing.common.HybridBinarizer;
 import com.ibm.icu.text.RuleBasedNumberFormat;
 import com.ssdgen.generator.documents.element.EntityTag;
 import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.contentstream.PDFGraphicsStreamEngine;
+import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.graphics.image.PDImage;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.pdfbox.text.TextPosition;
 import org.w3c.dom.Element;
@@ -56,7 +60,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Checks generated documents with the rules of TODO.md items TEST-1 and TEST-4.
+ * Checks generated documents with the rules of TODO.md items TEST-1, TEST-4 and TEST-6.
  *
  * <p>The validator reads one directory and groups the files by name stem: invoice_Amazon_3.pdf, .jpg, .xml and .json
  * are one document. The first part of the stem gives the document type: invoice, payslip or receipt. The validator
@@ -79,7 +83,8 @@ final class OutputValidator {
         IN_PAGE("3a", "each XML zone is in the page", ENFORCED, ENFORCED, ENFORCED),
         WORD_BOXES("3b", "each word box is at the position of its PDF text", ENFORCED, ENFORCED, ENFORCED),
         NO_OVERLAP("3c", "XML zones do not overlap", ENFORCED, ENFORCED, ENFORCED),
-        WORD_GAP("3d", "word zones on one line are at least 1 pt apart", ENFORCED, "PAY-14", ENFORCED),
+        WORD_GAP("3d", "word zones on one line are at least 1 pt apart", ENFORCED, ENFORCED, ENFORCED),
+        ON_LINE("3e", "no word zone touches a vertical line that the PDF strokes", ENFORCED, "PAY-15", ENFORCED),
         JSON_ON_PAGE("4", "each JSON string is on the page", ENFORCED, ENFORCED, ENFORCED),
         MONEY("5", "amounts agree to the cent, and the total in words is the total", ENFORCED, ENFORCED, ENFORCED),
         TAGS("6", "tags and image names are in the list, and each JSON value has its tag", ENFORCED, ENFORCED,
@@ -310,6 +315,7 @@ final class OutputValidator {
         // The page area that the image shows: the crop box, or the media box when the page has no crop box
         PDRectangle cropBox;
         final List<PdfWord> pdfWords = new ArrayList<>();
+        final List<VerticalLine> lines = new ArrayList<>();
         String pageText;
 
         Doc(String stem, String type) {
@@ -349,6 +355,109 @@ final class OutputValidator {
      */
     private record PdfWord(String text, float left, float right, float top, float bottom, boolean vertical,
             float baseline) {
+    }
+
+    /**
+     * A vertical line that the PDF strokes, in points from the top left corner of the crop box: x, the top and the
+     * bottom end, and the line width.
+     */
+    private record VerticalLine(float x, float top, float bottom, float width) {
+    }
+
+    /**
+     * Collects the vertical lines that page 1 strokes: a line segment (m and l operators) with one x, and the vertical
+     * sides of a rectangle. The points come after the transformation of the page. A path that the page fills and does
+     * not stroke, for example a background, gives no line.
+     */
+    private static final class LineCollector extends PDFGraphicsStreamEngine {
+        final List<VerticalLine> lines = new ArrayList<>();
+        // the vertical segments of the current path: x, y of one end, y of the other end
+        private final List<float[]> segments = new ArrayList<>();
+        private final PDRectangle crop;
+        private Point2D.Float current;
+
+        LineCollector(PDPage page) {
+            super(page);
+            crop = page.getCropBox();
+        }
+
+        private void segment(Point2D from, Point2D to) {
+            if (from.getX() == to.getX() && from.getY() != to.getY()) {
+                segments.add(new float[] {(float) from.getX(), (float) from.getY(), (float) to.getY()});
+            }
+        }
+
+        @Override
+        public void moveTo(float x, float y) {
+            current = new Point2D.Float(x, y);
+        }
+
+        @Override
+        public void lineTo(float x, float y) {
+            Point2D.Float to = new Point2D.Float(x, y);
+            if (current != null) {
+                segment(current, to);
+            }
+            current = to;
+        }
+
+        @Override
+        public void appendRectangle(Point2D p0, Point2D p1, Point2D p2, Point2D p3) {
+            segment(p1, p2);
+            segment(p3, p0);
+        }
+
+        @Override
+        public void strokePath() {
+            float width = transformWidth(getGraphicsState().getLineWidth());
+            for (float[] s : segments) {
+                lines.add(new VerticalLine(s[0] - crop.getLowerLeftX(), crop.getUpperRightY() - Math.max(s[1], s[2]),
+                        crop.getUpperRightY() - Math.min(s[1], s[2]), width));
+            }
+            segments.clear();
+        }
+
+        @Override
+        public void fillAndStrokePath(int windingRule) {
+            strokePath();
+        }
+
+        @Override
+        public void fillPath(int windingRule) {
+            segments.clear();
+        }
+
+        @Override
+        public void endPath() {
+            segments.clear();
+        }
+
+        @Override
+        public void curveTo(float x1, float y1, float x2, float y2, float x3, float y3) {
+            current = new Point2D.Float(x3, y3);
+        }
+
+        @Override
+        public Point2D getCurrentPoint() {
+            return current;
+        }
+
+        @Override
+        public void closePath() {
+            // The layouts close only subpaths of one segment. The line back to the start is that segment again.
+        }
+
+        @Override
+        public void clip(int windingRule) {
+        }
+
+        @Override
+        public void drawImage(PDImage pdImage) {
+        }
+
+        @Override
+        public void shadingFill(COSName shadingName) {
+        }
     }
 
     /** Collects the glyphs of page 1 in the order of the content stream. Each text operation starts a new run. */
@@ -400,6 +509,7 @@ final class OutputValidator {
             checkDates(c);
             if (pdf) {
                 checkWordBoxes(c);
+                checkLines(c);
             }
         }
         if (json && pdf) {
@@ -512,6 +622,9 @@ final class OutputValidator {
                 }
             }
             d.pageText = text.toString();
+            LineCollector lines = new LineCollector(document.getPage(0));
+            lines.processPage(document.getPage(0));
+            d.lines.addAll(lines.lines);
         }
     }
 
@@ -645,6 +758,33 @@ final class OutputValidator {
         }
     }
 
+    /**
+     * Rule 3e. A word touches a vertical line when its zone and the stroke of the line share a column of pixels, and
+     * the line passes more than OVERLAP_PART of the word height. OCR then reads the line as a part of the word, for
+     * example as the letter l (VAL-16, VAL-17, VAL-19). The scale is the scale of rule 3b.
+     */
+    private static void checkLines(Checker c) {
+        Doc d = c.d();
+        float sx = d.pageWidth / d.cropBox.getWidth();
+        float sy = d.pageHeight / d.cropBox.getHeight();
+        for (Zone z : d.zones) {
+            if (!z.isWord() || z.width() <= 0 || z.height() <= 0) {
+                continue;
+            }
+            for (VerticalLine line : d.lines) {
+                float x = line.x() * sx;
+                float half = line.width() / 2 * sx;
+                float shared = Math.min(line.bottom() * sy, z.bottom()) - Math.max(line.top() * sy, z.row());
+                if (shared > OVERLAP_PART * z.height() && z.right() >= x - half && z.col() <= x + half) {
+                    c.add(Rule.ON_LINE, String.format(Locale.ROOT, "%s (col %d to %d, row %d) touches the line at"
+                            + " x = %.1f px, rows %.0f to %.0f", z.name(), z.col(), z.right(), z.row(), x,
+                            line.top() * sy, line.bottom() * sy));
+                    break;
+                }
+            }
+        }
+    }
+
     // Rule 4. The check ignores white space, because text can wrap.
     private static void checkJsonOnPage(Checker c) {
         String page = compact(c.d().pageText);
@@ -729,8 +869,9 @@ final class OutputValidator {
      * with one rounding to the cent (HALF_UP):
      * <ul>
      * <li>pay lines: the first line has the hours = the monthly pay / the hourly rate; a bonus = base x rate / 100;
-     * overtime = hours x rate; a line without a rate has its base as the amount; a subtotal (no base and no rate) is
-     * the sum of the pay lines above it; the gross salary (the last pay line) is the sum of the other pay lines,</li>
+     * overtime = hours x rate, and the rate of an "Overtime" line is 1.25 x the hourly rate (PAY-10); a line without a
+     * rate has its base as the amount; a subtotal (no base and no rate) is the sum of the pay lines above it; the
+     * gross salary (the last pay line) is the sum of the other pay lines,</li>
      * <li>contributions: amount = base x rate / 100 for the employee and for the employer; a line with a rate has a
      * base and an amount,</li>
      * <li>totals: the sums of the contribution amounts; net taxable = gross - the employee total; net pay before tax
@@ -756,17 +897,25 @@ final class OutputValidator {
             return;
         }
         BigDecimal sum = BigDecimal.ZERO;
+        // 1.25 x the hourly rate of the first line, rounded to the cent
+        BigDecimal overtimeRate = null;
         for (int i = 0; i < pay - 1; i++) {
             JsonObject line = lines.get(i);
             BigDecimal base = amount(c, line, "base");
             BigDecimal rate = amount(c, line, "salary_rate");
             BigDecimal value = amount(c, line, "employee_amount");
+            if (heading(line).startsWith("Overtime")
+                    && (rate == null || overtimeRate == null || rate.compareTo(overtimeRate) != 0)) {
+                c.add(Rule.MONEY, "salary line " + i + " '" + heading(line) + "': the rate " + rate
+                        + " is not 1.25 x the hourly rate = " + overtimeRate);
+            }
             if (base == null && rate == null) {
                 expect(c, i, line, "the sum of the pay lines above it", sum, value);
                 continue;
             }
             if (i == 0 && base != null && rate != null) {
                 expect(c, i, line, "the hours: amount / rate", value.divide(rate, 2, RoundingMode.HALF_UP), base);
+                overtimeRate = rate.multiply(new BigDecimal("1.25")).setScale(2, RoundingMode.HALF_UP);
             } else if (rate == null) {
                 expect(c, i, line, "the base", base, value);
             } else if (base == null || (value.compareTo(percent(base, rate)) != 0
