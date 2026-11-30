@@ -46,8 +46,6 @@ import java.util.Random;
 import java.util.Map;
 import java.util.List;
 import java.util.ArrayList;
-import java.util.stream.Collectors;
-
 
 @ApplicationScoped
 public class MaterielnetLayout implements InvoiceLayout {
@@ -59,9 +57,17 @@ public class MaterielnetLayout implements InvoiceLayout {
 
     @Override
     public void buildInvoice(InvoiceModel model, PDDocument document, XMLStreamWriter writer, InvoiceAnnotModel annot) throws Exception {
-
         PDPage page = new PDPage(PDRectangle.A4);
         document.addPage(page);
+        // The stream closes also when the layout fails (STAB-6)
+        try (PDPageContentStream stream = new PDPageContentStream(document, page)) {
+            buildPage(model, document, page, stream, writer, annot);
+        }
+    }
+
+    // Builds the page of the document with its content stream
+    private void buildPage(InvoiceModel model, PDDocument document, PDPage page, PDPageContentStream stream,
+            XMLStreamWriter writer, InvoiceAnnotModel annot) throws Exception {
         writer.writeStartElement("DL_PAGE");
         writer.writeAttribute("gedi_type", "DL_PAGE");
         writer.writeAttribute("pageID", "1");
@@ -110,7 +116,6 @@ public class MaterielnetLayout implements InvoiceLayout {
         Color grayish = HelperCommon.getRandomGrayishColor(rnd);
         List<Integer> themeRGB = company.getLogo().getThemeRGB();
         Color themeColor = new Color(themeRGB.get(0), themeRGB.get(1), themeRGB.get(2));
-        themeRGB = themeRGB.stream().map(v -> Math.max((int)(v*0.7f), 0)).collect(Collectors.toList()); // darken colors
         Color lineStrokeColor = proba.get("line_stroke_black") ? black: themeColor;
 
         // load logo img
@@ -121,8 +126,6 @@ public class MaterielnetLayout implements InvoiceLayout {
         float logoScale;
 
         /*//////////////////   Build Page components now   //////////////////*/
-
-        PDPageContentStream stream = new PDPageContentStream(document, page);
 
         // logo top
         maxLogoWidth = 130;
@@ -174,7 +177,8 @@ public class MaterielnetLayout implements InvoiceLayout {
         annot.getInvoice().setInvoiceOrderId(model.getReference().getValueOrder());
 
         orderNumCont.addElement(orderHCont);
-        orderNumCont.addElement(new SimpleTextBox(fontI,8,0,0,"Delivery by"+company.getName()));
+        orderNumCont.addElement(new SimpleTextBox(fontI,8,0,0,List.of(new Part("Delivery by "),
+                new Part(company.getName(),EntityTag.SN))));
 
         orderNumCont.build(stream,writer);
 
@@ -314,7 +318,7 @@ public class MaterielnetLayout implements InvoiceLayout {
             stampBox.translate(xPosStamp, yPosStamp + stampBox.getBBox().getHeight());
             stampBox.build(stream,writer);
         }
-        // if no signature anåd no stamp, then add a footer note
+        // if no signature and no stamp, then add a footer note
         else if (!proba.get("signature_bottom")) {
             String noStampMsg = "*This document is computer generated and does not require a signature or \nthe Company's stamp in order to be considered valid";
             new SimpleTextBox(fontN, 7, 20, 130, noStampMsg).build(stream,writer);
@@ -340,7 +344,6 @@ public class MaterielnetLayout implements InvoiceLayout {
             footCompanyBox.build(stream,writer);
         }
 
-        stream.close();
         writer.writeEndElement();
     }
 }

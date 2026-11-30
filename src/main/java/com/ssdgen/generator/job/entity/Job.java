@@ -1,6 +1,7 @@
 package com.ssdgen.generator.job.entity;
 
 import io.quarkus.hibernate.orm.panache.PanacheEntity;
+import io.quarkus.panache.common.Sort;
 
 import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
@@ -61,8 +62,9 @@ public class Job extends PanacheEntity implements Delayed {
         return (int) (other.dueDate - this.dueDate);
     }
 
+    /** The jobs of the owner, the newest job first. The workspace page shows them in this order. */
     public static List<Job> findForOwner(String owner) {
-        return find("owner", owner).list();
+        return find("owner", Sort.descending("id"), owner).list();
     }
 
     /*

@@ -15,7 +15,7 @@ import com.ssdgen.generator.documents.element.container.HorizontalContainer;
 import com.ssdgen.generator.documents.element.container.VerticalContainer;
 import com.ssdgen.generator.documents.element.head.CompanyInfoBoxPayslip;
 import com.ssdgen.generator.documents.element.image.ImageBox;
-import com.ssdgen.generator.documents.element.product.ReceiptGSTSammury;
+import com.ssdgen.generator.documents.element.product.ReceiptGSTSummary;
 import com.ssdgen.generator.documents.element.product.ReceiptProductBox;
 import com.ssdgen.generator.documents.element.table.TableRowBox;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBox;
@@ -73,9 +73,42 @@ public class GenericReceiptLayout implements ReceiptLayout {
         FONTS.add(new PDFont[] {StandardFonts.TIMES_ROMAN, StandardFonts.TIMES_BOLD, StandardFonts.TIMES_ITALIC} );
     }
 
+    /**
+     * The rows of receipt information in two columns of 145 pt, with a gap of 10 pt. The left column gets the first half
+     * of the rows, and the middle row when the number is odd. The gap keeps the right column apart from the text of the
+     * left column, also on the line of a right-column value that wraps (RCPT-6).
+     */
+    public static HorizontalContainer infoColumns(List<HorizontalContainer> rows) throws Exception {
+        VerticalContainer left = new VerticalContainer(0,0,145f);
+        VerticalContainer right = new VerticalContainer(0,0,145f);
+        int half = (rows.size() + 1) / 2;
+        for (int i=0;i<half;i++){
+            left.addElement(rows.get(i));
+        }
+        for (int i=half;i<rows.size();i++){
+            right.addElement(rows.get(i));
+        }
+        HorizontalContainer columns = new HorizontalContainer(0,0);
+        columns.addElement(left);
+        columns.addElement(new BorderBox(Color.WHITE,Color.WHITE, 0,0, 0, 10, 0));
+        columns.addElement(right);
+        return columns;
+    }
+
     @Override
     public void builtReceipt(ReceiptModel model, PDDocument document, XMLStreamWriter writer, XMLStreamWriter writerEval,
             ReceiptAnnotModel annot) throws Exception {
+        PDPage page = new PDPage(PDRectangle.A4);
+        document.addPage(page);
+        // The stream closes also when the layout fails (STAB-6)
+        try (PDPageContentStream stream = new PDPageContentStream(document, page)) {
+            buildPage(model, document, page, stream, writer, writerEval, annot);
+        }
+    }
+
+    // Builds the page of the document with its content stream
+    private void buildPage(ReceiptModel model, PDDocument document, PDPage page, PDPageContentStream stream,
+            XMLStreamWriter writer, XMLStreamWriter writerEval, ReceiptAnnotModel annot) throws Exception {
         this.model = model;
         this.timeAvailable = model.getRandom().nextBoolean();
         this.receiptNumberPos = model.getRandom().nextInt(4);
@@ -103,15 +136,12 @@ public class GenericReceiptLayout implements ReceiptLayout {
 
         // sets of table row possible sizes
         float[] configRow1v1 = {300f};//500f};
-        PDPage page = new PDPage(PDRectangle.A4);
-        document.addPage(page);
         if(modeEval) {
             writerEval.writeStartElement("DL_PAGE");
             writerEval.writeAttribute("gedi_type", "DL_PAGE");
             writerEval.writeAttribute("pageID", "1");
             writerEval.writeCharacters(System.getProperty("line.separator"));
         }
-        PDPageContentStream stream = new PDPageContentStream(document, page);
         PDFont font = StandardFonts.HELVETICA_BOLD;
         this.fonts = FONTS.get(model.getRandom().nextInt(FONTS.size()));
         VerticalContainer receiptPage = new VerticalContainer(0,0,0);
@@ -253,7 +283,6 @@ public class GenericReceiptLayout implements ReceiptLayout {
         VerticalContainer titleVC= new VerticalContainer(0,0,0);
         title.setHalign(HAlign.CENTER);
         titleVC.addElement(title);
-        titleVC.setHeight(150);
         fourthPart.addElement(titleVC,true);
         if (titlePos==0) {
             receiptPage.addElement(fourthPart);
@@ -351,20 +380,7 @@ public class GenericReceiptLayout implements ReceiptLayout {
                 infoBlock.alignElements(HAlign.LEFT,300f);
                 infoBlockHF.addElement(infoBlock);
             }else {
-                VerticalContainer infoBlockR = new VerticalContainer(0,0,150f);
-                VerticalContainer infoBlockL = new VerticalContainer(0,0,150f);
-                HorizontalContainer infoBlockH = new HorizontalContainer(0,0);
-                // The left column gets the first half of the items, and the middle item when the number is odd
-                int half = (infolist.size() + 1) / 2;
-                for (int i=0;i<half;i++){
-                    infoBlockL.addElement(infolist.get(i));
-                }
-                for (int i=half;i<infolist.size();i++){
-                    infoBlockR.addElement(infolist.get(i));
-                }
-                infoBlockH.addElement(infoBlockL);
-                infoBlockH.addElement(infoBlockR);
-                infoBlock.addElement(infoBlockH);
+                infoBlock.addElement(infoColumns(infolist));
                 infoBlock.alignElements(HAlign.CENTER,300f);
                 infoBlockHF.addElement(infoBlock);
             }
@@ -515,13 +531,13 @@ public class GenericReceiptLayout implements ReceiptLayout {
         receiptPage.addElement(sumup);
         if(sumUpAvailable) {
             VerticalContainer GST = new VerticalContainer(0, 0, 0);
-            ReceiptGSTSammury GSTTable = new ReceiptGSTSammury(0, 0, this.model.getProductReceiptContainer(), fonts[2], fonts[1], fontSize, model.getRandom());
+            ReceiptGSTSummary GSTTable = new ReceiptGSTSummary(0, 0, this.model.getProductReceiptContainer(), fonts[2], fonts[1], fontSize, model.getRandom());
             GST.addElement(GSTTable);
             receiptPage.addElement(GSTTable);
             if(modeEval) {
-                for (int i = 0; i < GSTTable.getChosenFormatHeaderss().length; i++) {
+                for (int i = 0; i < GSTTable.getChosenFormatHeaders().length; i++) {
                     pos_element++;
-                    new SimpleTextBoxForEvaluation(GSTTable.getChosenFormatHeaderss()[i], pos_element).build(writerEval);
+                    new SimpleTextBoxForEvaluation(GSTTable.getChosenFormatHeaders()[i], pos_element).build(writerEval);
                 }
             }
         }
@@ -608,7 +624,6 @@ public class GenericReceiptLayout implements ReceiptLayout {
         writer.writeAttribute("height", "" + ElementBox.pixels(crop.getHeight()));
         writer.writeCharacters(System.getProperty("line.separator"));
         receiptPage.build(stream,writer);
-        stream.close();
         writer.writeEndElement();
         if(modeEval) {
             writerEval.writeEndElement();

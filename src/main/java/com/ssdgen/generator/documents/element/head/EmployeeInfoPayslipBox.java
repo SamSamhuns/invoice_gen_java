@@ -707,8 +707,8 @@ public class EmployeeInfoPayslipBox extends ElementBox {
                 new HorizontalLineBox(0, 0, 550f, 0))), false);
         listOptClasses.add("Assignement");
         listOptClasses.add("Job");
+        listOptClasses.add("Coeff");
         listOptClasses.add("Classification");
-        listOptClasses.add("Assignement");
         firstPart2.addElement(new EmployeeInfoPayslipBox(column(configRow[1],
                 getCoefMinBlock(), getMonthlyPayBlock(), emptyBox, emptyBox)), false);
         listOptClasses.add("CoeffMin");
@@ -716,7 +716,7 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         firstPart2.addElement(new EmployeeInfoPayslipBox(column(configRow[2],
                 getTimeTableBlock(), getHourlyRateBlock(), getMonthlyPayRefBlock())), false);
         listOptClasses.add("TimeTable");
-        listOptClasses.add("Hourlyrate");
+        listOptClasses.add("HourlyRate");
         listOptClasses.add("MonthlyPayRef");
         return firstPart2;
     }
@@ -780,7 +780,7 @@ public class EmployeeInfoPayslipBox extends ElementBox {
 
         SimpleTextBox Value5 = new SimpleTextBox(font, fontSize, 0, 0, "part-time");
         Value5.setPadding(0, 0, 3, 0);
-        Value4.setWidth(configRow[6]);
+        Value5.setWidth(configRow[6]);
         ligne1.addElement(Value5);
         listOptClasses.add("HalfTime");
 

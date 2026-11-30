@@ -58,8 +58,16 @@ public class AmazonLayout implements InvoiceLayout {
     @Override
     public void buildInvoice(InvoiceModel model, PDDocument document, XMLStreamWriter writer, InvoiceAnnotModel annot) throws Exception {
         PDPage page = new PDPage(PDRectangle.A4);
-
         document.addPage(page);
+        // The stream closes also when the layout fails (STAB-6)
+        try (PDPageContentStream stream = new PDPageContentStream(document, page)) {
+            buildPage(model, document, page, stream, writer, annot);
+        }
+    }
+
+    // Builds the page of the document with its content stream
+    private void buildPage(InvoiceModel model, PDDocument document, PDPage page, PDPageContentStream stream,
+            XMLStreamWriter writer, InvoiceAnnotModel annot) throws Exception {
         writer.writeStartElement("DL_PAGE");
         writer.writeAttribute("gedi_type", "DL_PAGE");
         writer.writeAttribute("pageID", "1");
@@ -125,7 +133,6 @@ public class AmazonLayout implements InvoiceLayout {
 
         ///////////////////////////////////      Build Page components now      ////////////////////////////////////
 
-        PDPageContentStream stream = new PDPageContentStream(document, page);
         new BorderBox(HelperCommon.getRandomColor(6, rnd), white, 4, 0, 0, pageWidth, pageHeight).build(stream,writer);
 
         // Barcode top, at the right margin: the vendor box on the left can be 300 pt wide (VAL-7)
@@ -269,7 +276,9 @@ public class AmazonLayout implements InvoiceLayout {
             }
         }
 
-        // Add Signature at bottom
+        // Add Signature at bottom, below the body. The body can be long, thus a signature that the body reaches is not
+        // drawn (VAL-7).
+        float bodyBottom = productTableBox.getBBox().getPosY() - productTableBox.getBBox().getHeight();
         if (proba.get("signature_bottom")) {
             String sigName = company.getName().length() < 25 ? company.getName() : "";
             SimpleTextBox sigTextBox = new SimpleTextBox(fontN,8,0,0,List.of(new Part(company.getSignature().getLabel()+" "),
@@ -283,12 +292,6 @@ public class AmazonLayout implements InvoiceLayout {
                 sigTX = pageWidth - sigTextBox.getBBox().getWidth() - 50;
             }
             sigTextBox.translate(sigTX, sigTY);
-            sigTextBox.build(stream,writer);
-
-            new HorizontalLineBox(
-                    sigTX - 10, sigTY + 5,
-                    sigTX + sigTextBox.getBBox().getWidth() + 5, sigTY + 5,
-                    lineStrokeColor).build(stream,writer);
 
             PDImageXObject sigImg = HelperCommon.loadImage(document, "common/signature/" + company.getSignature().getFullPath());
 
@@ -300,7 +303,14 @@ public class AmazonLayout implements InvoiceLayout {
             float sigIX = sigTextBox.getBBox().getPosX() + sigTextBox.getBBox().getWidth()/2 - sigW/2;
             float sigIY = sigTY + sigH + 10;
 
-            new ImageBox(sigImg, sigIX, sigIY, sigW, sigH, "signature").build(stream,writer);
+            if (sigIY <= bodyBottom - 3) {
+                sigTextBox.build(stream,writer);
+                new HorizontalLineBox(
+                        sigTX - 10, sigTY + 5,
+                        sigTX + sigTextBox.getBBox().getWidth() + 5, sigTY + 5,
+                        lineStrokeColor).build(stream,writer);
+                new ImageBox(sigImg, sigIX, sigIY, sigW, sigH, "signature").build(stream,writer);
+            }
         }
 
         float footerHLineY = 110;
@@ -327,7 +337,7 @@ public class AmazonLayout implements InvoiceLayout {
             footerBottom = verticalFooterCont.getBBox().getPosY() - verticalFooterCont.getBBox().getHeight();
         }
 
-        // Logo Bottom if logo is not at top or barcode at top
+        // Logo Bottom if logo is not at top or barcode at top, below the body
         if (!proba.get("logo_top") | proba.get("barcode_top")) {
             maxLogoWidth = 120;
             maxLogoHeight = 80;
@@ -336,7 +346,9 @@ public class AmazonLayout implements InvoiceLayout {
             logoHeight = logoImg.getHeight() * logoScale;
             posLogoX = pageWidth-logoWidth-rightPageMargin;
             posLogoY = bottomPageMargin+logoHeight+footerHLineY/2-logoHeight/2;
-            new ImageBox(logoImg, posLogoX, posLogoY, logoWidth, logoHeight, "logo").build(stream,writer);
+            if (posLogoY <= bodyBottom - 3) {
+                new ImageBox(logoImg, posLogoX, posLogoY, logoWidth, logoHeight, "logo").build(stream,writer);
+            }
         }
 
         // Barcode bottom, below the footer text: a font with a tall font box makes the text end lower (VAL-7)
@@ -365,8 +377,8 @@ public class AmazonLayout implements InvoiceLayout {
             stampBox.translate(xPosStamp, yPosStamp + stampBox.getBBox().getHeight());
             stampBox.build(stream,writer);
         }
-        // if no signature anåd no stamp, then add a footer note
-        else if (!proba.get("signature_bottom")) {
+        // if no signature and no stamp, then add a footer note, below the body
+        else if (!proba.get("signature_bottom") && 130 <= bodyBottom - 3) {
             String noStampMsg = "*This document is computer generated and does not require a signature or \nthe Company's stamp in order to be considered valid";
             new SimpleTextBox(fontN, 7, 20, 130, noStampMsg).build(stream,writer);
         }
@@ -381,7 +393,6 @@ public class AmazonLayout implements InvoiceLayout {
             HelperImage.addWatermarkImagePDF(document, page, logoImg, rnd);
         }
 
-        stream.close();
         writer.writeEndElement();
     }
 }

@@ -115,6 +115,21 @@ public class PayslipElementsTest {
     }
 
     @Test
+    public void table7NamesEachOfItsBlocks() throws Exception {
+        requireBundle();
+        PayslipModel model = new PayslipModel.Generator().generate(GenerationContext.generate(1, NOW));
+        try (PDDocument document = new PDDocument()) {
+            EmployeeInfoPayslipBox box = new EmployeeInfoPayslipBox(StandardFonts.HELVETICA,
+                    StandardFonts.HELVETICA_BOLD, 9, model, document, new PayslipAnnotModel());
+            box.getEmployeeInformationTable7();
+            // The evaluation file names the blocks of the table in their order. Before the fix, the list had
+            // "Assignement" two times and no "Coeff", and it had "Hourlyrate".
+            assertEquals(List.of("Assignement", "Job", "Coeff", "Classification", "CoeffMin", "MonthlyPay", "TimeTable",
+                    "HourlyRate", "MonthlyPayRef"), box.getListOptClasses());
+        }
+    }
+
+    @Test
     public void leaveDateHasAPayslipDateFormat() throws Exception {
         requireBundle();
         GenerationContext ctx = GenerationContext.generate(3, NOW);

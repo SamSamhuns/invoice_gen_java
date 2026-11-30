@@ -64,7 +64,17 @@ public class InvoiceSSDLayout implements SSDLayout {
 
     @Override
     public void builtSSD(Model model, PDDocument document, XMLStreamWriter writer, XMLStreamWriter writerEval) throws Exception {
+        PDPage page = new PDPage(PDRectangle.A4);
+        document.addPage(page);
+        // The stream closes also when the layout fails (STAB-6)
+        try (PDPageContentStream stream = new PDPageContentStream(document, page)) {
+            buildPage(model, document, page, stream, writer, writerEval);
+        }
+    }
 
+    // Builds the page of the document with its content stream
+    private void buildPage(Model model, PDDocument document, PDPage page, PDPageContentStream stream,
+            XMLStreamWriter writer, XMLStreamWriter writerEval) throws Exception {
         this.model = (InvoiceModel)model;
         this.invoiceNumAvailable = model.getRandom().nextInt(2);
         this.iDateAvailable = model.getRandom().nextInt(2);
@@ -85,8 +95,6 @@ public class InvoiceSSDLayout implements SSDLayout {
         Boolean logoIndependent = model.getRandom().nextBoolean();
         Boolean headElementsInBlock = model.getRandom().nextBoolean();
 
-        PDPage page = new PDPage(PDRectangle.A4);
-        document.addPage(page);
         writer.writeStartElement("DL_PAGE");
         writer.writeAttribute("gedi_type", "DL_PAGE");
         writer.writeAttribute("pageID", "1");
@@ -98,7 +106,6 @@ public class InvoiceSSDLayout implements SSDLayout {
         writerEval.writeAttribute("pageID", "1");
         writerEval.writeCharacters(System.getProperty("line.separator"));
 
-        PDPageContentStream stream = new PDPageContentStream(document, page);
         VerticalContainer invoicePage = new VerticalContainer(0,0,0);
         CompanyInfoBox companyInfoBox = new CompanyInfoBox(fonts[2], fonts[1], fontSize, model, document);
         ImageBox companyLogo =  companyInfoBox.getLogoBox(42, Color.WHITE);
@@ -372,7 +379,7 @@ public class InvoiceSSDLayout implements SSDLayout {
             HorizontalContainer totalTaxRate = new HorizontalContainer(0, 0);
             totalTaxRate.addElement(new SimpleTextBox(font, fontSize + 1, 0, 0, model.getProductContainer().getTaxRateHead(), Color.BLACK, null, HAlign.LEFT));
             totalTaxRate.addElement(new BorderBox(Color.WHITE, Color.WHITE, 0, 0, 0, 10, 0));
-            totalTaxRate.addElement(new SimpleTextBox(font, fontSize, 0, 0, model.getProductContainer().getProducts().get(0).getFmtTaxRate(), Color.BLACK, null, HAlign.CENTER, EntityTag.TXR));
+            totalTaxRate.addElement(new SimpleTextBox(font, fontSize, 0, 0, model.getProductContainer().getFmtTotalTaxRate(), Color.BLACK, null, HAlign.CENTER, EntityTag.TXR));
             totalsContainer.addElement(totalTaxRate);
             pos_element++;
             new SimpleTextBoxForEvaluation("TXR",pos_element).build(writerEval);
@@ -486,7 +493,6 @@ public class InvoiceSSDLayout implements SSDLayout {
         }
         invoicePage.translate(30,785);
         invoicePage.build(stream,writer);
-        stream.close();
         writer.writeEndElement();
     }
     private int[] getRandomList(int n){

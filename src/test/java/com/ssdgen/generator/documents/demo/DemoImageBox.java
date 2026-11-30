@@ -2,6 +2,7 @@ package com.ssdgen.generator.documents.demo;
 
 import com.ssdgen.generator.documents.InvoiceGenerator;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
+import com.ssdgen.generator.documents.data.helper.HelperImage;
 import com.ssdgen.generator.documents.data.model.InvoiceModel;
 import com.ssdgen.generator.documents.element.image.ImageBox;
 import com.ssdgen.generator.documents.layout.InvoiceLayout;
@@ -11,6 +12,7 @@ import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -42,8 +44,9 @@ public class DemoImageBox implements InvoiceLayout {
 
         PDPageContentStream stream = new PDPageContentStream(document, page);
 
-        String barcode = this.getClass().getClassLoader().getResource("invoices/parts/amazon/barcode1.jpg").getFile();
-        PDImageXObject pdBarcode = PDImageXObject.createFromFile(barcode, document);
+        // The demo draws a barcode that the generator makes. The resource bundle has no barcode image.
+        PDImageXObject pdBarcode = LosslessFactory.createFromImage(document,
+                HelperImage.generateEAN13BarcodeImage("4006381333931"));
         new ImageBox(pdBarcode, 25, 750, pdBarcode.getWidth() / 2, pdBarcode.getHeight() / 2, "DMmZXznqN /-1 of 1 -// std-in-remote").build(stream,writer);
 
         stream.close();

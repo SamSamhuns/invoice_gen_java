@@ -61,8 +61,16 @@ public class LDLCLayout implements InvoiceLayout {
     @Override
     public void buildInvoice(InvoiceModel model, PDDocument document, XMLStreamWriter writer, InvoiceAnnotModel annot) throws Exception {
         PDPage page = new PDPage(PDRectangle.A4);
-
         document.addPage(page);
+        // The stream closes also when the layout fails (STAB-6)
+        try (PDPageContentStream stream = new PDPageContentStream(document, page)) {
+            buildPage(model, document, page, stream, writer, annot);
+        }
+    }
+
+    // Builds the page of the document with its content stream
+    private void buildPage(InvoiceModel model, PDDocument document, PDPage page, PDPageContentStream stream,
+            XMLStreamWriter writer, InvoiceAnnotModel annot) throws Exception {
         writer.writeStartElement("DL_PAGE");
         writer.writeAttribute("gedi_type", "DL_PAGE");
         writer.writeAttribute("pageID", "1");
@@ -130,8 +138,6 @@ public class LDLCLayout implements InvoiceLayout {
         PDImageXObject barcodeImg = LosslessFactory.createFromImage(document, barcodeBufImg);
 
         ///////////////////////////////////      Build Page components now      ////////////////////////////////////
-
-        PDPageContentStream stream = new PDPageContentStream(document, page);
 
         // Logo top
         maxLogoWidth = 150;
@@ -441,7 +447,6 @@ public class LDLCLayout implements InvoiceLayout {
             HelperImage.addWatermarkImagePDF(document, page, logoImg, rnd);
         }
 
-        stream.close();
         writer.writeEndElement();
     }
 }

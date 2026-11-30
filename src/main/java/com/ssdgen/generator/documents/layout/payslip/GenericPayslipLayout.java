@@ -64,6 +64,17 @@ public class GenericPayslipLayout implements PayslipLayout {
     @Override
     public void builtPayslip(PayslipModel model, PDDocument document, XMLStreamWriter writer, XMLStreamWriter writerEval,
             PayslipAnnotModel annot) throws Exception {
+        PDPage page = new PDPage(PDRectangle.A4);
+        document.addPage(page);
+        // The stream closes also when the layout fails (STAB-6)
+        try (PDPageContentStream stream = new PDPageContentStream(document, page)) {
+            buildPage(model, document, page, stream, writer, writerEval, annot);
+        }
+    }
+
+    // Builds the page of the document with its content stream
+    private void buildPage(PayslipModel model, PDDocument document, PDPage page, PDPageContentStream stream,
+            XMLStreamWriter writer, XMLStreamWriter writerEval, PayslipAnnotModel annot) throws Exception {
         this.model = model;
         this.LeaveInfosAvailable = model.getRandom().nextInt(2);
         // sets of table row possible sizes
@@ -76,8 +87,6 @@ public class GenericPayslipLayout implements PayslipLayout {
         if(writerEval== null) {
             modeEval = false;
         }
-        PDPage page = new PDPage(PDRectangle.A4);
-        document.addPage(page);
         writer.writeStartElement("DL_PAGE");
         writer.writeAttribute("gedi_type", "DL_PAGE");
         writer.writeAttribute("pageID", "1");
@@ -91,7 +100,6 @@ public class GenericPayslipLayout implements PayslipLayout {
             writerEval.writeAttribute("pageID", "1");
             writerEval.writeCharacters(System.getProperty("line.separator"));
         }
-        PDPageContentStream stream = new PDPageContentStream(document, page);
         this.fonts = FONTS.get(model.getRandom().nextInt(FONTS.size()));
         VerticalContainer payslipPage = new VerticalContainer(0,0,0);
         //payslip parts
@@ -115,24 +123,23 @@ public class GenericPayslipLayout implements PayslipLayout {
         // Title and date
         SimpleTextBox title = new SimpleTextBox(fonts[1], fontSize, 0, 0, this.model .getHeadTitle(), EntityTag.TITLE);
         annot.setTitle(VerifCharEncoding.shownText(this.model.getHeadTitle(), fonts[1]));
-        SimpleTextBox emptyBox= new SimpleTextBox(fonts[0], fontSize, 0, 0, "", Color.BLACK, null, HAlign.CENTER);
         SimpleTextBox period = new SimpleTextBox(fonts[0], fontSize, 0, 0, this.model .getDate().getLabel() + ": " + this.model .getDate().getValue());
         VerticalContainer title_period = new VerticalContainer(0,0,0);
         Map<Integer, ElementBox> titleElements = new HashMap<>();
         {
             titleElements.put(1, title);
             titleElements.put(2, period);
-            titleElements.put(3, emptyBox);
+            titleElements.put(3, emptyBox());
         }
         firstPart = new TableRowBox(configRow3, 0, 0);
         if(titleSeparate){
-            firstPart.addElement(emptyBox,true);
+            firstPart.addElement(emptyBox(),true);
             firstPart.addElement(title,true);
             if(modeEval) {
                 pos_element++;
                 new SimpleTextBoxForEvaluation("title", pos_element).build(writerEval);
             }
-            firstPart.addElement(emptyBox,true);
+            firstPart.addElement(emptyBox(),true);
             payslipPage.addElement(firstPart);
         }else {
             title_period.addElement(title);
@@ -198,7 +205,7 @@ public class GenericPayslipLayout implements PayslipLayout {
                 }
             }
             companyInfoEmplFinal = new CompanyInfoBoxPayslip(companyInfoBox.concatContainersVertically
-                    (new ElementBox[]{companyInfoFinal,emptyBox, employeeInfo }));//emptyBox
+                    (new ElementBox[]{companyInfoFinal,emptyBox(), employeeInfo }));//emptyBox
                     employeeInfoAvailable=1;
         }else {
             companyInfoEmplFinal = new CompanyInfoBoxPayslip(companyInfoBox.concatContainersVertically
@@ -226,13 +233,13 @@ public class GenericPayslipLayout implements PayslipLayout {
             pos_element++;
             new SimpleTextBoxForEvaluation("PaymentPeriod", pos_element).build(writerEval);
         }
-        title_period.addElement(emptyBox);
+        title_period.addElement(emptyBox());
         title_period.addElement(employeeAddress);
         if(modeEval) {
             pos_element++;
             new SimpleTextBoxForEvaluation("EmpAddress", pos_element).build(writerEval);
         }
-        title_period.addElement(emptyBox);
+        title_period.addElement(emptyBox());
         if (leaveInformationInTop) {
             int rand= model.getRandom().nextInt(2);
             switch (rand){
@@ -339,16 +346,16 @@ public class GenericPayslipLayout implements PayslipLayout {
         if(!conventionWithComp){
             fifthPart =  new TableRowBox(configRow1v1,0,0);
             fifthPart.addElement(new EmployeeInfoPayslipBox(employeeInfoPayslipBox.concatContainersVertically
-                    (new ElementBox[]{emptyBox,employeeInfoPayslipBox.getConvCollectBlock()})),false);
+                    (new ElementBox[]{emptyBox(),employeeInfoPayslipBox.getConvCollectBlock()})),false);
             evalBelowTable.add("CCN");
         }
         // table Third part: the two empty lines above the table, and the table in the height that is left
-        float tableHeight = CONTENT_HEIGHT - payslipPage.getBBox().getHeight() - 2 * emptyBox.getBBox().getHeight()
+        float tableHeight = CONTENT_HEIGHT - payslipPage.getBBox().getHeight() - 2 * emptyBox().getBBox().getHeight()
                 - fourthPart.getBBox().getHeight() - (fifthPart == null ? 0 : fifthPart.getBBox().getHeight());
         thirdPart =  new TableRowBox(configRow1v1,0,0);
         SalaryBox salaryTable = new SalaryBox(0, 0, this.model .getSalaryTable(),fonts[2], fonts[1], fontSize, model.getRandom(), annot, tableHeight);
         CompanyInfoBoxPayslip employeeInfotry = new CompanyInfoBoxPayslip(companyInfoBox.concatContainersVertically
-                (new ElementBox[]{emptyBox, emptyBox, salaryTable }));
+                (new ElementBox[]{emptyBox(), emptyBox(), salaryTable }));
 
         thirdPart.addElement(employeeInfotry,false);
         payslipPage.addElement(thirdPart);
@@ -366,7 +373,6 @@ public class GenericPayslipLayout implements PayslipLayout {
         }
         payslipPage.translate(30, PAGE_TOP);
         payslipPage.build(stream,writer);
-        stream.close();
         writer.writeEndElement();
         if(modeEval) {
             writerEval.writeEndElement();
@@ -383,6 +389,12 @@ public class GenericPayslipLayout implements PayslipLayout {
         List<String> localizedHeaderLabel = headerLabels.entrySet().stream().filter(entry -> entry.getValue().equals(lang)).map(Map.Entry::getKey).collect(Collectors.toList());
         int idxvL = model.getRandom().nextInt(localizedHeaderLabel.size());
         return HelperRegex.generate(localizedHeaderLabel.get(idxvL), model.getRandom());
+    }
+
+    // A text box with no text: a space of one line. Each place gets a box of its own, because a container moves the
+    // boxes that it holds.
+    private SimpleTextBox emptyBox() throws Exception {
+        return new SimpleTextBox(fonts[0], fontSize, 0, 0, "", Color.BLACK, null, HAlign.CENTER);
     }
 
     private int[] getRandomList(int n){

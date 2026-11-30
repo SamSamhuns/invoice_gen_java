@@ -17,10 +17,10 @@ import org.apache.pdfbox.rendering.PDFRenderer;
 import org.apache.pdfbox.tools.imageio.ImageIOUtil;
 
 import javax.xml.stream.XMLOutputFactory;
+import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamWriter;
 import java.awt.image.BufferedImage;
-import java.io.OutputStream;
-import java.io.OutputStreamWriter;
+import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -49,8 +49,28 @@ public class InvoiceSSDGenerator {
     public void generateInvoice(InvoiceSSDLayout layout, InvoiceModel model, Path pdf, Path xml, Path img, Path json, Path xmlForEvaluation) throws Exception {
 
         GenerationContext ctx = model.getContext();
-        OutputStream xmlos = Files.newOutputStream(xml);
-        XMLStreamWriter xmlout = XMLOutputFactory.newInstance().createXMLStreamWriter(new OutputStreamWriter(xmlos, StandardCharsets.UTF_8));
+        // The files and the document close also when a step fails (STAB-6)
+        try (Writer xmlFile = Files.newBufferedWriter(xml, StandardCharsets.UTF_8);
+                Writer evalFile = Files.newBufferedWriter(xmlForEvaluation, StandardCharsets.UTF_8);
+                PDDocument document = new PDDocument()) {
+            XMLStreamWriter xmlout = startXml(xmlFile, ctx, img);
+            XMLStreamWriter xmloutEval = startXml(evalFile, ctx, img);
+            ctx.runLayout(() -> layout.builtSSD(model, document, xmlout, xmloutEval));
+            document.save(pdf.toFile());
+
+            //Export as img
+            PDFRenderer pdfRenderer = new PDFRenderer(document);
+            BufferedImage bim = pdfRenderer.renderImageWithDPI(0, 300, ImageType.RGB);
+            ImageIOUtil.writeImage(bim, img.toString(), 300);
+
+            endXml(xmlout);
+            endXml(xmloutEval);
+        }
+    }
+
+    // Writes the start of a GEDI XML file. XMLStreamWriter.close() does not close the file, thus the caller closes it.
+    private static XMLStreamWriter startXml(Writer file, GenerationContext ctx, Path img) throws XMLStreamException {
+        XMLStreamWriter xmlout = XMLOutputFactory.newInstance().createXMLStreamWriter(file);
         xmlout.writeStartDocument();
         xmlout.writeStartElement("", "GEDI", "http://lamp.cfar.umd.edu/media/projects/GEDI/");
         xmlout.writeAttribute("GEDI_version", "2.4");
@@ -64,45 +84,15 @@ public class InvoiceSSDGenerator {
         xmlout.writeAttribute("src", img.getFileName().toString());
         xmlout.writeAttribute("NrOfPages", "1");
         xmlout.writeAttribute("docTag", "xml");
+        return xmlout;
+    }
 
-        ////
-        OutputStream xmlosEval = Files.newOutputStream(xmlForEvaluation);
-        XMLStreamWriter xmloutEval = XMLOutputFactory.newInstance().createXMLStreamWriter(new OutputStreamWriter(xmlosEval, StandardCharsets.UTF_8));
-        xmloutEval.writeStartDocument();
-        xmloutEval.writeStartElement("", "GEDI", "http://lamp.cfar.umd.edu/media/projects/GEDI/");
-        xmloutEval.writeAttribute("GEDI_version", "2.4");
-        xmloutEval.writeAttribute("GEDI_date", "07/29/2013");
-        xmloutEval.writeStartElement("USER");
-        xmloutEval.writeAttribute("name", "ssdgenGenerator");
-        xmloutEval.writeAttribute("date", HEADER_DATE.format(ctx.getNow()));
-        xmloutEval.writeAttribute("dateFormat", DATE_FORMAT);
-        xmloutEval.writeEndElement();
-        xmloutEval.writeStartElement("DL_DOCUMENT");
-        xmloutEval.writeAttribute("src", img.getFileName().toString());
-        xmloutEval.writeAttribute("NrOfPages", "1");
-        xmloutEval.writeAttribute("docTag", "xml");
-
-        PDDocument document = new PDDocument();
-        ctx.runLayout(() -> layout.builtSSD(model, document, xmlout, xmloutEval));
-        document.save(pdf.toFile());
-
-        //Export as img
-        PDFRenderer pdfRenderer = new PDFRenderer(document);
-        BufferedImage bim = pdfRenderer.renderImageWithDPI(0, 300, ImageType.RGB);
-        ImageIOUtil.writeImage(bim, img.toString(), 300);
-
-        document.close();
-
+    // Writes the end of a GEDI XML file
+    private static void endXml(XMLStreamWriter xmlout) throws XMLStreamException {
         xmlout.writeEndElement();
         xmlout.writeEndElement();
         xmlout.writeEndDocument();
         xmlout.close();
-        //////
-        xmloutEval.writeEndElement();
-        xmloutEval.writeEndElement();
-        xmloutEval.writeEndDocument();
-        xmloutEval.close();
-
     }
 
     public static void main(String[] args) throws Exception {

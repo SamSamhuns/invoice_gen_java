@@ -100,7 +100,7 @@ public class LeaveInformation {
             LocalDate date1 = ctx.getNow().toLocalDate();
             double mnt = rand.nextDouble();
             int[] maxes = { 34, 30, 20 };
-            int max = maxes[rand.nextInt(maxes.length - 1)];
+            int max = maxes[rand.nextInt(maxes.length)];
             int[] acq = { rand.nextInt(max), rand.nextInt(max) };
             int[] pris = { 0, 0 };
 

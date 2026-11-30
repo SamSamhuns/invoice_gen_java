@@ -47,7 +47,6 @@ import java.util.Random;
 import java.util.Map;
 import java.util.List;
 import java.util.ArrayList;
-import java.util.stream.Collectors;
 
 @ApplicationScoped
 public class DartyLayout implements InvoiceLayout {
@@ -59,9 +58,17 @@ public class DartyLayout implements InvoiceLayout {
 
     @Override
     public void buildInvoice(InvoiceModel model, PDDocument document, XMLStreamWriter writer, InvoiceAnnotModel annot) throws Exception {
-
         PDPage page = new PDPage(PDRectangle.A4);
         document.addPage(page);
+        // The stream closes also when the layout fails (STAB-6)
+        try (PDPageContentStream stream = new PDPageContentStream(document, page)) {
+            buildPage(model, document, page, stream, writer, annot);
+        }
+    }
+
+    // Builds the page of the document with its content stream
+    private void buildPage(InvoiceModel model, PDDocument document, PDPage page, PDPageContentStream stream,
+            XMLStreamWriter writer, InvoiceAnnotModel annot) throws Exception {
         writer.writeStartElement("DL_PAGE");
         writer.writeAttribute("gedi_type", "DL_PAGE");
         writer.writeAttribute("pageID", "1");
@@ -111,7 +118,6 @@ public class DartyLayout implements InvoiceLayout {
         Color grayish = HelperCommon.getRandomGrayishColor(rnd);
         List<Integer> themeRGB = company.getLogo().getThemeRGB();
         Color themeColor = new Color(themeRGB.get(0), themeRGB.get(1), themeRGB.get(2));
-        themeRGB = themeRGB.stream().map(v -> Math.max((int)(v*0.7f), 0)).collect(Collectors.toList()); // darken colors
         Color lineStrokeColor = proba.get("line_stroke_black") ? black: themeColor;
 
         // load logo img
@@ -122,8 +128,6 @@ public class DartyLayout implements InvoiceLayout {
         float logoScale;
 
         /*//////////////////   Build Page components now   //////////////////*/
-
-        PDPageContentStream stream = new PDPageContentStream(document, page);
 
         // logo top
         maxLogoWidth = 130;
@@ -359,7 +363,6 @@ public class DartyLayout implements InvoiceLayout {
             HelperImage.addWatermarkImagePDF(document, page, logoImg, rnd);
         }
 
-        stream.close();
         writer.writeEndElement();
     }
 }

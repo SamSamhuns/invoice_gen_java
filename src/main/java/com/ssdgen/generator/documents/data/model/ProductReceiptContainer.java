@@ -342,7 +342,7 @@ public class ProductReceiptContainer {
                 "en", List.of("U.P.", "Unit Price", "Price per unit"));
         static final Map<String, List<String>> taxRateHeads = Map.of(
                 "fr", List.of("Taux", "%", "Taux de TVA"),
-                "en", List.of("VAT", "%", "vAT Rate"));
+                "en", List.of("VAT", "%", "VAT Rate"));
         static final Map<String, List<String>> taxHeads = Map.of(
                 "fr", List.of("TVA", "Montant TVA"),
                 "en", List.of("VAT", "VAT Amount"));

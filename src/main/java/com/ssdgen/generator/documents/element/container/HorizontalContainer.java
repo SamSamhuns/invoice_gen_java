@@ -12,7 +12,7 @@ import java.util.logging.Logger;
 
 public class HorizontalContainer extends ElementBox {
 
-    private static final Logger LOGGER = Logger.getLogger(VerticalContainer.class.getName());
+    private static final Logger LOGGER = Logger.getLogger(HorizontalContainer.class.getName());
 
     private final List<ElementBox> elements;
     private final BoundingBox box;

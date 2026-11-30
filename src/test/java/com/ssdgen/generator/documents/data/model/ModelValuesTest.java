@@ -427,4 +427,16 @@ public class ModelValuesTest {
     private static void requireBundle() {
         assumeNotNull(ModelValuesTest.class.getClassLoader().getResource("common"));
     }
+
+    @Test
+    public void leaveCountsUseEachMaximum() {
+        // The acquired leave days are below a maximum of 34, 30 or 20. Before the fix, the generator never took 20.
+        // With 20, both counts are below 20 in about 60 % of the documents, before in about 40 %.
+        int below = 0;
+        for (int seed = 0; seed < 1000; seed++) {
+            LeaveInformation leave = new LeaveInformation.Generator().generate(GenerationContext.generate(seed, NOW));
+            below += leave.getCpNMinus1()[0] < 20 && leave.getCpN()[0] < 20 ? 1 : 0;
+        }
+        assertTrue("documents with both counts below 20: " + below, below > 500);
+    }
 }

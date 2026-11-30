@@ -142,6 +142,13 @@ public class ProductTableBox extends ElementBox {
     private static final Collection<String> numericalHdrs = Arrays.asList("ItemRate", "Disc", "Tax", "SubTotal",
             "Total");
     /**
+     * The padding in points on the left and on the right of the text of a header cell. The column lines of this table
+     * and of the Nature&Decouvertes layout are 1 pt wide, at the left edge of the table and 2 pt left of each other
+     * column. A header text with this padding ends 0.5 pt or more before a line, also when it fills its column
+     * (VAL-13).
+     */
+    private static final float HEADER_PADDING = 3;
+    /**
      * The column of this table that has the field of each column of the receipt and SSD product tables. The cells of
      * those tables get the classes of this column (ANN-4).
      */
@@ -319,8 +326,9 @@ public class ProductTableBox extends ElementBox {
             }
             hdrLabels.add(tableHdrLabel);
             weights[i] = itemMap.get(tableHeader).getWidthWeight();
-            // A header word does not break between two characters (VAL-11)
-            minWidths[i] = new SimpleTextBox(fontNB, fontSizeBig, 0, 0, tableHdrLabel).getWidestWordWidth();
+            // A header word does not break between two characters (VAL-11). The width includes the padding.
+            minWidths[i] = headerCell(fontNB, tableHdrLabel, Color.BLACK, null, HAlign.LEFT, EntityTag.undefined)
+                    .getWidestWordWidth();
         }
         float[] configRow = TableRowBox.columnWidths(weights, minWidths, tableWidth);
 
@@ -355,8 +363,8 @@ public class ProductTableBox extends ElementBox {
         TableRowBox row1 = new TableRowBox(configRow, 0, 0);
         for (int i = 0; i < tableHeaders.size(); i++) {
             // All the words of a header cell get the class of the column, not of the label (ANN-4)
-            row1.addElement(new SimpleTextBox(fontNB, fontSizeBig, 0, 0, hdrLabels.get(i), hdrTextColor, hdrBgColor,
-                    tableHdrAlign, EntityTag.header(tableHeaders.get(i))), false);
+            row1.addElement(headerCell(fontNB, hdrLabels.get(i), hdrTextColor, hdrBgColor, tableHdrAlign,
+                    EntityTag.header(tableHeaders.get(i))), false);
         }
         row1.setBackgroundColor(hdrBgColor);
 
@@ -570,10 +578,11 @@ public class ProductTableBox extends ElementBox {
             vContainer.addElement(new HorizontalLineBox(0, 0, tableWidth, 0, lineStrokeColor));
             vContainer.addElement(new BorderBox(white, white, 0, 0, 0, 0, 5));
 
-            // the words spell the total that the table and the JSON show (VAL-2)
+            // the words spell the total that the table and the JSON show (VAL-2), in the language of the locale tag,
+            // for example en-GB
             String totalInWordsText = HelperCommon.spellout_number(
                     pc.getTotalWithTaxAndDiscount(),
-                    new Locale(model.getLocale()));
+                    Locale.forLanguageTag(model.getLocale()));
             totalInWordsText = "Total in Words: " + totalInWordsText;
             totalInWordsText = (rnd.nextInt(100) < 50) ? totalInWordsText.toUpperCase() : totalInWordsText;
 
@@ -602,11 +611,18 @@ public class ProductTableBox extends ElementBox {
                     lineStrokeColor));
         }
 
-        this.configRow = configRow;
-        this.tableTopInfo = tableTopInfo;
+        this.tableTopInfo = tableTopText;
         this.tableHeaders = tableHeaders;
         this.configRow = configRow;
         this.itemMap = itemMap;
+    }
+
+    // A cell of the header row, with the padding that keeps its text apart from the column lines (VAL-13)
+    private SimpleTextBox headerCell(PDFont font, String label, Color textColor, Color backgroundColor, HAlign align,
+            EntityTag tag) throws Exception {
+        SimpleTextBox cell = new SimpleTextBox(font, fontSizeBig, 0, 0, label, textColor, backgroundColor, align, tag);
+        cell.setPadding(HEADER_PADDING, 0, HEADER_PADDING, 0);
+        return cell;
     }
 
     @Override

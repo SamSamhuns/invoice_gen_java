@@ -80,7 +80,7 @@ public class ReceiptDate {
                 "fr", List.of(DateTimeFormatter.ofPattern("HH:mm:ss", Locale.FRENCH),
                         DateTimeFormatter.ofPattern("HH:mm", Locale.FRENCH)),
                 "en", List.of(DateTimeFormatter.ofPattern("hh:mm:ss a", Locale.ENGLISH),
-                        DateTimeFormatter.ofPattern("HH:mm:ss ", Locale.ENGLISH)));
+                        DateTimeFormatter.ofPattern("HH:mm:ss", Locale.ENGLISH)));
         private static final Map<String, List<String>> labels = Map.of(
                 "fr", List.of("Date de la facture", "Du"),
                 "en", List.of("Receipt Date", "Date", "Dated"));

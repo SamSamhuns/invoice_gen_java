@@ -56,9 +56,17 @@ public class CdiscountLayout implements InvoiceLayout {
 
     @Override
     public void buildInvoice(InvoiceModel model, PDDocument document, XMLStreamWriter writer, InvoiceAnnotModel annot) throws Exception {
-
         PDPage page = new PDPage(PDRectangle.A4);
         document.addPage(page);
+        // The stream closes also when the layout fails (STAB-6)
+        try (PDPageContentStream stream = new PDPageContentStream(document, page)) {
+            buildPage(model, document, page, stream, writer, annot);
+        }
+    }
+
+    // Builds the page of the document with its content stream
+    private void buildPage(InvoiceModel model, PDDocument document, PDPage page, PDPageContentStream stream,
+            XMLStreamWriter writer, InvoiceAnnotModel annot) throws Exception {
         writer.writeStartElement("DL_PAGE");
         writer.writeAttribute("gedi_type", "DL_PAGE");
         writer.writeAttribute("pageID", "1");
@@ -115,8 +123,6 @@ public class CdiscountLayout implements InvoiceLayout {
 
         ///////////////////////////////////      Build Page components now      ////////////////////////////////////
 
-        PDPageContentStream stream = new PDPageContentStream(document, page);
-
         // draw top logo
         float maxLogoWidth = 200;
         float maxLogoHeight = 60;
@@ -168,6 +174,8 @@ public class CdiscountLayout implements InvoiceLayout {
 
         // Payment Info and Address top right. The layout draws a payment box at the bottom after the body.
         proba.put("vendor_tax_number_top", proba.get("vendor_address_tax_number"));
+        // The top of the address boxes. They start below the payment box at the top right (VAL-15).
+        float addrTop = pageHeight-158;
         if (proba.get("payment_address_top")) {
             float pAX = posHdrX;
             float pAY = containerDate.getBBox().getPosY() - containerDate.getBBox().getHeight() - 5;
@@ -176,6 +184,8 @@ public class CdiscountLayout implements InvoiceLayout {
             PaymentInfoBox paymentBox = new PaymentInfoBox(fontN,fontB,fontI,7,9,pAW,lineStrokeColor,model,annot,proba);
             paymentBox.translate(pAX, pAY);
             paymentBox.build(stream,writer);
+            // 8 pt: the address borders start 2 pt above the boxes, thus they are 6 pt below the payment box
+            addrTop = Math.min(addrTop, pAY - paymentBox.getBBox().getHeight() - 8);
         }
 
         // check if billing and shipping addresses should be switched
@@ -185,7 +195,7 @@ public class CdiscountLayout implements InvoiceLayout {
         if (proba.get("switch_bill_ship_addresses")) {
             float tmp = leftAddrX; leftAddrX=rightAddrX; rightAddrX=tmp;
         }
-        float billX = leftAddrX+addrShift; float billY = pageHeight-158;
+        float billX = leftAddrX+addrShift; float billY = addrTop;
         float shipX = rightAddrX+addrShift; float shipY = billY;
 
         // save orig bordered mode and reset later
@@ -199,14 +209,22 @@ public class CdiscountLayout implements InvoiceLayout {
         ShippingInfoBox shippingInfoBox = new ShippingInfoBox(fontN,fontNB,fontI,7,8,250,themeColor,model,annot,proba);
         shippingInfoBox.translate(shipX, shipY);
 
-        // draw borders around bill+ship addresses & thrn build addresses. The borders have the height of the taller
-        // address box (VAL-7).
+        // draw borders around bill+ship addresses & then build addresses. The borders have the height of the taller
+        // address box (VAL-7). A client without a shipping name has no shipping address, thus the layout draws no
+        // shipping box (VAL-14).
+        boolean shipping = !client.getShippingName().isEmpty();
         float bAY = billY;
-        float bAH = Math.max(billingInfoBox.getBBox().getHeight(), shippingInfoBox.getBBox().getHeight());
-        new BorderBox(themeColor,white,1, leftPageMargin+27,    bAY-bAH, 227,bAH+2).build(stream,writer);
-        new BorderBox(themeColor,white,1, leftPageMargin+27+245,bAY-bAH, 227,bAH+2).build(stream,writer);
+        float bAH = Math.max(billingInfoBox.getBBox().getHeight(), shipping ? shippingInfoBox.getBBox().getHeight() : 0);
+        float leftBorderX = leftPageMargin+27;
+        float rightBorderX = leftPageMargin+27+245;
+        new BorderBox(themeColor,white,1, billX < shipX ? leftBorderX : rightBorderX, bAY-bAH, 227,bAH+2).build(stream,writer);
+        if (shipping) {
+            new BorderBox(themeColor,white,1, billX < shipX ? rightBorderX : leftBorderX, bAY-bAH, 227,bAH+2).build(stream,writer);
+        }
         billingInfoBox.build(stream,writer);
-        shippingInfoBox.build(stream,writer);
+        if (shipping) {
+            shippingInfoBox.build(stream,writer);
+        }
         proba.put("addresses_bordered", origBorderMode);  // reset to origBorderMode
 
         // client mail & payment info under billing addr, below the taller address box (VAL-7)
@@ -536,7 +554,6 @@ public class CdiscountLayout implements InvoiceLayout {
                 footerEmail.getBBox().getPosY() - footerEmail.getBBox().getHeight());
         footercontainer.build(stream,writer);
 
-        stream.close();
         writer.writeEndElement();
     }
 }

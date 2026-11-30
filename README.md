@@ -55,7 +55,7 @@ Setup docker in the local system. Download the resources above before building, 
 
 ```shell
 bash scripts/build_docker.sh
-bash scripts/run_docker.sh -p EXPOSED_HTTP_PORT  # optionally set the container name with -n CONTAINER_NAME (default: sdd_gen_cont)
+bash scripts/run_docker.sh -p EXPOSED_HTTP_PORT  # optionally set the container name with -n CONTAINER_NAME (default: ssd_gen_cont)
 ```
 
 The build uses Maven to make the jar. Docker keeps the dependencies in a layer, and uses it again while `pom.xml` does not change. The image has only a Java runtime (`eclipse-temurin:25-jre-alpine`), the jar with the resources in it, the Liberation fonts and libjpeg-turbo (see "Speed and memory"). It does not have Maven or the sources. Build the image again after each change of the sources or the resources.
@@ -316,6 +316,8 @@ The payslip amounts are numbers without a currency, because a payslip shows no c
 
 `scripts/utility/convert_2_donut_fmt.py` makes Donut training data (`metadata.jsonl`) from the JSON and JPG files of a directory. To use only one document type, give `--doc_type invoice`, `--doc_type payslip` or `--doc_type receipt`.
 
+The Python utilities in `scripts/utility` need the packages of `scripts/utility/requirements.txt` (`pip install -r scripts/utility/requirements.txt`). `ruff.toml` has the settings of `ruff` for them.
+
 #### Development Support
 
 Generating your own invoices and other SSDs with custom data.
@@ -361,7 +363,6 @@ Generating your own invoices and other SSDs with custom data.
 Under `src/main/java/com/ssdgen/generator`
 
 ```yaml
-      ├── Main.java
       ├── api
       │   └── WorkspaceResource.java     # Set Web API endpoints i.e. generate, delete or download SSDs
       ├── documents

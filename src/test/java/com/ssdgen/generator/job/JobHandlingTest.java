@@ -27,7 +27,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * STAB-3 (failed documents, the end state of a job, the startup sweep), STAB-6 (the files of failed documents),
- * PERF-2 (documents in parallel, the size of the pool) and WEB-1 and WEB-5 (file names).
+ * PERF-2 (documents in parallel, the size of the pool), WEB-1 and WEB-5 (file names), and the order of the jobs on the
+ * workspace page.
  */
 @QuarkusTest
 class JobHandlingTest {
@@ -40,6 +41,9 @@ class JobHandlingTest {
 
     @Inject
     DocumentPool pool;
+
+    @Inject
+    JobManager jobs;
 
     @Test
     void failedDocumentsAreCountedAndTenFailuresInSequenceStopTheJob() throws Exception {
@@ -114,6 +118,16 @@ class JobHandlingTest {
         assertEquals((int) ((2 * gb - DocumentPool.BASE_HEAP) / DocumentPool.HEAP_PER_DOCUMENT),
                 DocumentPool.defaultSize(2 * gb, 64)); // the heap limits the size
         assertEquals(1, DocumentPool.defaultSize(DocumentPool.BASE_HEAP, 8)); // always one thread or more
+    }
+
+    @Test
+    void theJobsOfAnOwnerAreNewestFirst() {
+        List<Long> ids = List.of(fixtures.insertJob("order-user", Job.Status.DONE, "first"),
+                fixtures.insertJob("order-user", Job.Status.DONE, "second"),
+                fixtures.insertJob("order-user", Job.Status.FAILED, "third"));
+        // The workspace page shows the jobs in this order. Before the fix, the order was not set.
+        assertEquals(List.of(ids.get(2), ids.get(1), ids.get(0)),
+                jobs.findForOwner("order-user").stream().map(job -> job.id).toList());
     }
 
     @Test

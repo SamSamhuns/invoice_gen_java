@@ -4,12 +4,12 @@ helpFunction()
    echo ""
    echo "Usage: $0 -p port [-n container_name]"
    echo -e "\t-p host port to expose the SSD gen api on (on 127.0.0.1 only)"
-   echo -e "\t-n container_name (default: sdd_gen_cont)"
+   echo -e "\t-n container_name (default: ssd_gen_cont)"
    exit 1 # Exit script after printing help
 }
 
 image_name="ssd_gen:latest"  # image name, check build_docker.sh for details
-container_name="sdd_gen_cont"  # default container name
+container_name="ssd_gen_cont"  # default container name
 
 while getopts "p:n:" opt
 do

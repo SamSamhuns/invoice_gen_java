@@ -1,5 +1,7 @@
 package com.ssdgen.generator.documents.data.helper;
 
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -17,12 +19,15 @@ import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 
 import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assume.assumeNotNull;
 
 /**
- * Tests the index of the files in common/ (STAB-4) and the reads from a packaged jar (PKG-1). Each test makes a small
- * classpath of its own, thus the tests do not need the resource bundle.
+ * Tests the index of the files in common/ (STAB-4), the reads from a packaged jar (PKG-1) and the size of the loaded
+ * images (PERF-3). The first tests make a small classpath of their own, thus they do not need the resource bundle. The
+ * image test needs the bundle. Without the bundle, JUnit skips it.
  */
 public class HelperCommonResourcesTest {
 
@@ -33,6 +38,23 @@ public class HelperCommonResourcesTest {
 
     @Rule
     public TemporaryFolder tmp = new TemporaryFolder();
+
+    @Test
+    public void wideImageLoadsWithTheLargestWidthThatALayoutDraws() throws IOException {
+        assumeNotNull(HelperCommonResourcesTest.class.getClassLoader().getResource("common"));
+        try (PDDocument document = new PDDocument()) {
+            // The largest logo of the bundle has 8001 x 4501 pixels. Before the fix, each document with this logo
+            // decoded 36 megapixels for a box of at most 238 pt, 992 pixels at 300 DPI (PERF-3).
+            PDImageXObject logo = HelperCommon.loadImage(document, "common/logo/ae_en/Carma.png");
+            assertEquals(HelperCommon.MAX_IMAGE_WIDTH, logo.getWidth());
+            assertEquals(Math.round(4501f * HelperCommon.MAX_IMAGE_WIDTH / 8001), logo.getHeight());
+            // The next document gets the small copy too, and a narrow image keeps its size
+            assertEquals(HelperCommon.MAX_IMAGE_WIDTH, HelperCommon.loadImage(document,
+                    "common/logo/ae_en/Carma.png").getWidth());
+            assertEquals(312, HelperCommon.loadImage(document,
+                    "common/stamp/ae_en/Mubadala_Development_Company.jpg").getWidth());
+        }
+    }
 
     @Test
     public void fileWithNfdNameInDirectoryOpensWithNfcName() throws IOException {

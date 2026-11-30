@@ -132,20 +132,33 @@ public class SimpleTextBox extends ElementBox {
         StringBuilder shown = new StringBuilder();
         for (Part part : parts) {
             String partText = part.text() == null ? "" : part.text();
-            partText = useANSIEncoding ? VerifCharEncoding.shownText(partText, font) : partText;
+            partText = useANSIEncoding ? shownLines(partText, font) : partText;
             shownParts.add(new Part(partText, part.tag()));
             shown.append(partText);
         }
         this.parts = List.copyOf(shownParts);
         this.text = shown.toString();
-        this.lines = List.of(new Line(0, this.text.length()));
         this.underline = font.getFontDescriptor().getFontBoundingBox().getLowerLeftY() / 1000 * fontSize;
         this.overline = font.getFontDescriptor().getFontBoundingBox().getUpperRightY() / 1000 * fontSize;
         this.lineHeight = overline - underline;
-        this.box = new BoundingBox(posX, posY, width(this.text), lineHeight);
+        this.lines = text.indexOf('\n') < 0 ? List.of(new Line(0, text.length())) : wrap(Float.MAX_VALUE);
+        this.box = new BoundingBox(posX, posY, widestLine(), lines.size() * lineHeight);
         this.textColor = textColor;
         this.backgroundColor = backgroundColor;
         this.halign = halign;
+    }
+
+    /**
+     * Gives the text that the page can show with the font. The filter removes a line break ("\n"), thus the filter
+     * gets each line alone, and the line breaks stay. The box starts a new line at each line break (VAL-12).
+     */
+    private static String shownLines(String text, PDFont font) throws IOException {
+        String[] lines = text.split("\n", -1);
+        StringBuilder shown = new StringBuilder(VerifCharEncoding.shownText(lines[0], font));
+        for (int i = 1; i < lines.length; i++) {
+            shown.append('\n').append(VerifCharEncoding.shownText(lines[i], font));
+        }
+        return shown.toString();
     }
 
     @Override
@@ -180,13 +193,13 @@ public class SimpleTextBox extends ElementBox {
     }
 
     /**
-     * Breaks the text into lines that are not wider than maxWidth. A line breaks at white space. Only a word that is
-     * wider than maxWidth breaks between two characters. Each line is a part of the text, thus a line keeps the spaces
-     * between its words.
+     * Breaks the text into lines that are not wider than maxWidth. A line breaks at white space, and always at a line
+     * break (VAL-12). Only a word that is wider than maxWidth breaks between two characters. Each line is a part of the
+     * text, thus a line keeps the spaces between its words.
      */
     private List<Line> wrap(float maxWidth) throws IOException {
         List<Line> lines = new ArrayList<>();
-        if (fits(text, maxWidth)) {
+        if (text.indexOf('\n') < 0 && fits(text, maxWidth)) {
             lines.add(new Line(0, text.length()));
             return lines;
         }
@@ -194,7 +207,8 @@ public class SimpleTextBox extends ElementBox {
         int start = -1; // the start of the current line
         int end = -1; // the end of the last word of the current line
         while (word.find()) {
-            if (start >= 0 && fits(text.substring(start, word.end()), maxWidth)) {
+            if (start >= 0 && !lineBreakBetween(end, word.start())
+                    && fits(text.substring(start, word.end()), maxWidth)) {
                 end = word.end();
                 continue;
             }
@@ -213,6 +227,21 @@ public class SimpleTextBox extends ElementBox {
             lines.add(new Line(start, end));
         }
         return lines;
+    }
+
+    /** True if the text has a line break between the indexes from and to. */
+    private boolean lineBreakBetween(int from, int to) {
+        int lineBreak = text.indexOf('\n', from);
+        return lineBreak >= 0 && lineBreak < to;
+    }
+
+    /** The width of the widest line. */
+    private float widestLine() throws IOException {
+        float widest = 0;
+        for (Line line : lines) {
+            widest = Math.max(widest, width(text.substring(line.start(), line.end())));
+        }
+        return widest;
     }
 
     /** The end of the longest part of the text from start to at most end that fits: at least one character. */

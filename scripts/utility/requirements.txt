@@ -1,0 +1,10 @@
+# The packages that the Python utilities in this folder import.
+# Install them with: pip install -r scripts/utility/requirements.txt
+augraphy
+colorthief
+faker
+icrawler
+numpy
+opencv-python
+pillow
+tqdm

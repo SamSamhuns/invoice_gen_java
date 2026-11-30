@@ -3,7 +3,6 @@ package com.ssdgen.generator.documents.element.table;
 import com.ssdgen.generator.documents.element.BoundingBox;
 import com.ssdgen.generator.documents.element.ElementBox;
 import com.ssdgen.generator.documents.element.VAlign;
-import com.ssdgen.generator.documents.element.container.VerticalContainer;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 
 import javax.xml.stream.XMLStreamWriter;
@@ -14,7 +13,7 @@ import java.util.logging.Logger;
 
 public class TableRowBox extends ElementBox {
 
-    private static final Logger LOGGER = Logger.getLogger(VerticalContainer.class.getName());
+    private static final Logger LOGGER = Logger.getLogger(TableRowBox.class.getName());
 
     private final List<ElementBox> elements;
     private final float[] config;
@@ -141,9 +140,11 @@ public class TableRowBox extends ElementBox {
         if (borderColor != null) {
             stream.setLineWidth(borderThickness);
             stream.setStrokingColor(borderColor);
-            borderThickness += 1f; // add an expansion factor
-            stream.addRect(box.getPosX() - borderThickness, box.getPosY() - box.getHeight() - borderThickness,
-                    box.getWidth() + borderThickness * 2, box.getHeight() + borderThickness * 2);
+            // The border is 1 pt outside the border width. The build does not change the border width, thus each
+            // build draws the same border.
+            float outside = borderThickness + 1f;
+            stream.addRect(box.getPosX() - outside, box.getPosY() - box.getHeight() - outside,
+                    box.getWidth() + outside * 2, box.getHeight() + outside * 2);
             stream.stroke();
         }
         if (backgroundColor != null) {

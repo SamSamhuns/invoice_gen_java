@@ -16,18 +16,23 @@ import com.ssdgen.generator.documents.data.helper.HelperCommon;
 import com.ssdgen.generator.documents.data.model.IDNumbers;
 import com.ssdgen.generator.documents.data.model.InvoiceAnnotModel;
 import com.ssdgen.generator.documents.data.model.InvoiceModel;
+import com.ssdgen.generator.documents.data.model.Model;
 import com.ssdgen.generator.documents.data.model.PayslipAnnotModel;
 import com.ssdgen.generator.documents.data.model.PayslipModel;
+import com.ssdgen.generator.documents.data.model.Product;
+import com.ssdgen.generator.documents.data.model.ProductContainer;
 import com.ssdgen.generator.documents.data.model.ReceiptAnnotModel;
 import com.ssdgen.generator.documents.data.model.ReceiptModel;
 import com.ssdgen.generator.documents.data.model.SalaryCotisationTable;
 import com.ssdgen.generator.documents.layout.InvoiceLayout;
+import com.ssdgen.generator.documents.layout.InvoiceSSDGenerator;
 import com.ssdgen.generator.documents.layout.PayslipLayout;
 import com.ssdgen.generator.documents.layout.ReceiptLayout;
 import com.ssdgen.generator.documents.layout.amazon.AmazonLayout;
 import com.ssdgen.generator.documents.layout.bdmobilier.BDmobilierLayout;
 import com.ssdgen.generator.documents.layout.cdiscount.CdiscountLayout;
 import com.ssdgen.generator.documents.layout.darty.DartyLayout;
+import com.ssdgen.generator.documents.layout.invoiceSSD.InvoiceSSDLayout;
 import com.ssdgen.generator.documents.layout.ldlc.LDLCLayout;
 import com.ssdgen.generator.documents.layout.macomp.MACOMPLayout;
 import com.ssdgen.generator.documents.layout.materielnet.MaterielnetLayout;
@@ -36,6 +41,8 @@ import com.ssdgen.generator.documents.layout.payslip.GenericPayslipLayout;
 import com.ssdgen.generator.documents.layout.receipt.GenericReceiptLayout;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.font.PDFont;
+import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.Rule;
 import org.junit.Test;
@@ -44,9 +51,12 @@ import org.junit.rules.TemporaryFolder;
 
 import javax.imageio.ImageIO;
 import javax.xml.stream.XMLOutputFactory;
+import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamWriter;
 import java.awt.image.BufferedImage;
 import java.io.StringWriter;
+import java.lang.reflect.Field;
+import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
@@ -91,10 +101,16 @@ import static org.junit.Assume.assumeTrue;
  * <li>BDMobilier draws its title at the top right, and the JSON has each drawn title (VAL-5),</li>
  * <li>the text of the invoices is in the page, and text, logos, signatures and barcodes do not overlap (VAL-7,
  * VAL-10),</li>
+ * <li>the Amazon signature, note and bottom logo are not drawn over a long body (VAL-7),</li>
+ * <li>Cdiscount draws no shipping box without a shipping name (VAL-14),</li>
+ * <li>the Materielnet delivery line tags the company name,</li>
+ * <li>the totals of the SSD layout show the tax rate of the invoice,</li>
  * <li>the receipt image shows the receipt and has the XML page size (RCPT-2),</li>
  * <li>each receipt shows its date, its title and each info item (RCPT-3),</li>
  * <li>the receipt JSON has the values that the page shows (DATA-1),</li>
- * <li>a document that fails closes its files and its PDF document (STAB-6),</li>
+ * <li>a document that fails closes its files and its PDF document, and a layout that fails closes its content
+ * stream (STAB-6),</li>
+ * <li>the shared standard fonts keep their caches while documents are made (STAB-9),</li>
  * <li>the ID row of a receipt shows no label without a value (RCPT-5),</li>
  * <li>the payslip totals are the sums of their printed lines (PAY-9),</li>
  * <li>the payslip zones are in the page and do not overlap (PAY-5),</li>
@@ -126,6 +142,9 @@ public class DocumentGenerationTest {
     private static final Pattern TITLE_WORD = Pattern.compile("<DL_ZONE gedi_type=\"ocrx_word\" id=\"\\d+\" "
             + "col=\"(\\d+)\" row=\"\\d+\" width=\"\\d+\" height=\"\\d+\" contents=\"([^\"]*)\" "
             + "correctclass=\"TITLE\"");
+    // The text and the tag of a word
+    private static final Pattern WORD_TAG = Pattern.compile("gedi_type=\"ocrx_word\" [^>]*contents=\"([^\"]*)\" "
+            + "correctclass=\"([^\"]*)\"");
     // A word in a head cell of the salary table of a payslip
     private static final Pattern SALARY_HEAD_WORD = Pattern.compile(
             "contents=\"([^\"]*)\" correctclass=\"\\w+Header\"");
@@ -314,31 +333,215 @@ public class DocumentGenerationTest {
     }
 
     @Test
-    public void invoicesWithOverlapsBeforeTheFixHaveTheirTextInThePageAndApart() throws Exception {
+    public void invoicesOfEachLayoutHaveTheirTextInThePageAndApart() throws Exception {
         requireBundle();
-        // Before the fix (06651bd), these seeds gave text over text, a signature, a logo or a barcode over text, or
-        // text past the page edge (VAL-7, VAL-10). A change of the random values of the model can change the documents
-        // of these seeds: then select new seeds.
-        Map<InvoiceLayout, List<Long>> seeds = Map.of(
-                new AmazonLayout(), List.of(100010L, 100044L, 100236L, 100769L),
-                new CdiscountLayout(), List.of(100006L, 100106L, 100149L, 100286L),
-                new NatureDecouvertesLayout(), List.of(100011L, 100105L, 100233L, 100415L),
-                new DartyLayout(), List.of(100105L, 100312L, 100328L, 100364L),
-                new LDLCLayout(), List.of(100024L, 100392L, 100824L),
-                new MACOMPLayout(), List.of(100114L, 100187L, 100217L, 101000L),
-                new MaterielnetLayout(), List.of(100020L, 100328L, 100816L));
+        // Before the fix (06651bd), 147 of 400 random invoices had text over text, a signature, a logo or a barcode
+        // over text, and some invoices had text past the page edge (VAL-7, VAL-10). Fixed seeds lose their layout form
+        // when the random draws change (TEST-3). Thus the test lays out the seeds 1 to 30 of each layout.
         Path folder = folder("overlaps");
-        for (Map.Entry<InvoiceLayout, List<Long>> layout : seeds.entrySet()) {
-            for (long seed : layout.getValue()) {
-                String stem = "invoice_" + layout.getKey().name().replaceAll("[^A-Za-z0-9]", "") + "_" + seed;
+        for (InvoiceLayout layout : List.of(new AmazonLayout(), new BDmobilierLayout(), new CdiscountLayout(),
+                new NatureDecouvertesLayout(), new DartyLayout(), new LDLCLayout(), new MACOMPLayout(),
+                new MaterielnetLayout())) {
+            for (long seed = 1; seed <= 30; seed++) {
+                String stem = "invoice_" + layout.name().replaceAll("[^A-Za-z0-9]", "") + "_" + seed;
                 InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
-                InvoiceGenerator.getInstance().generateInvoice(layout.getKey(), model, folder.resolve(stem + ".pdf"),
-                        folder.resolve(stem + ".xml"), folder.resolve(stem + ".jpg"), folder.resolve(stem + ".json"));
+                Files.writeString(folder.resolve(stem + ".xml"), layOutInvoice(layout, model));
             }
         }
         OutputValidator.Report report = OutputValidator.validate(folder);
+        assertEquals(240, report.documents());
         assertEquals(List.of(), report.violations(OutputValidator.Rule.IN_PAGE, "invoice"));
         assertEquals(List.of(), report.violations(OutputValidator.Rule.NO_OVERLAP, "invoice"));
+    }
+
+    @Test
+    public void amazonBottomBlocksStayBelowALongBody() throws Exception {
+        requireBundle();
+        // Product names of 100 characters make long product tables. In the bundle, 0.3 % of the names are longer than
+        // 80 characters. Amazon draws the signature, the note and the bottom logo at fixed places. Before the fix, a
+        // long table went over them (VAL-7). The wider table columns of VAL-13 make some tables longer.
+        Path folder = folder("amazon_long");
+        String name = "Stainless steel kitchen storage containers with lids ".repeat(2).substring(0, 100);
+        for (long seed = 1; seed <= 100; seed++) {
+            InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
+            for (Product product : model.getProductContainer().getProducts()) {
+                product.setName(name);
+            }
+            Files.writeString(folder.resolve("invoice_Amazon_" + seed + ".xml"),
+                    layOutInvoice(new AmazonLayout(), model));
+        }
+        OutputValidator.Report report = OutputValidator.validate(folder);
+        assertEquals(List.of(), report.violations(OutputValidator.Rule.NO_OVERLAP, "invoice"));
+        assertEquals(List.of(), report.violations(OutputValidator.Rule.IN_PAGE, "invoice"));
+    }
+
+    @Test
+    public void cdiscountDrawsNoShippingBoxWithoutAShippingName() throws Exception {
+        requireBundle();
+        // Before the fix, Cdiscount drew an empty bordered box when the client had no shipping name (VAL-14). The
+        // border of each address box is a rectangle of 227 pt width.
+        int with = 0;
+        int without = 0;
+        for (long seed = 1; with < 3 || without < 3; seed++) {
+            assertTrue("fewer than 3 clients without a shipping name in " + seed + " seeds", seed <= 300);
+            InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
+            boolean shipping = !model.getClient().getShippingName().isEmpty();
+            try (PDDocument document = new PDDocument()) {
+                XMLStreamWriter writer = XMLOutputFactory.newInstance().createXMLStreamWriter(new StringWriter());
+                model.getContext().runLayout(() -> new CdiscountLayout().buildInvoice(model, document, writer,
+                        new InvoiceAnnotModel(true)));
+                long boxes = TextMeasurementTest.operands(document.getPage(0), "re").stream()
+                        .filter(rectangle -> rectangle[2] == 227).count();
+                assertEquals("seed " + seed, shipping ? 2 : 1, boxes);
+            }
+            with += shipping ? 1 : 0;
+            without += shipping ? 0 : 1;
+        }
+    }
+
+    @Test
+    public void layoutThatFailsClosesItsContentStream() throws Exception {
+        requireBundle();
+        // The XML writer fails at the fifth zone. The layouts write their zones while their content stream is open.
+        // Before the fix, the content stream stayed open when the layout failed (STAB-6).
+        List<InvoiceLayout> invoices = List.of(new AmazonLayout(), new BDmobilierLayout(), new CdiscountLayout(),
+                new NatureDecouvertesLayout(), new DartyLayout(), new LDLCLayout(), new MACOMPLayout(),
+                new MaterielnetLayout());
+        for (int i = 0; i <= invoices.size() + 1; i++) {
+            GenerationContext ctx = GenerationContext.generate(i, NOW);
+            PDDocument document = new PDDocument();
+            XMLStreamWriter writer = failingWriter(5);
+            String name;
+            GenerationContext.Step layout;
+            if (i < invoices.size()) {
+                InvoiceLayout invoice = invoices.get(i);
+                InvoiceModel model = new InvoiceModel.Generator().generate(ctx);
+                name = invoice.name();
+                layout = () -> invoice.buildInvoice(model, document, writer, new InvoiceAnnotModel(true));
+            } else if (i == invoices.size()) {
+                PayslipModel model = new PayslipModel.Generator().generate(ctx);
+                name = "payslip";
+                layout = () -> new GenericPayslipLayout().builtPayslip(model, document, writer, null,
+                        new PayslipAnnotModel());
+            } else {
+                ReceiptModel model = new ReceiptModel.Generator().generate(ctx);
+                name = "receipt";
+                layout = () -> new GenericReceiptLayout().builtReceipt(model, document, writer, null,
+                        new ReceiptAnnotModel());
+            }
+            try (document) {
+                Exception failure = assertThrows(name, Exception.class, () -> ctx.runLayout(layout));
+                assertEquals(name, "simulated failure", failure.getMessage());
+                // getContents fails while the content stream is open
+                assertTrue(name, document.getPage(0).getContents().readAllBytes().length > 0);
+            }
+        }
+    }
+
+    // An XML writer that throws at the zone with the number failAt
+    private static XMLStreamWriter failingWriter(int failAt) throws Exception {
+        XMLStreamWriter writer = XMLOutputFactory.newInstance().createXMLStreamWriter(new StringWriter());
+        int[] zones = {0};
+        return (XMLStreamWriter) Proxy.newProxyInstance(XMLStreamWriter.class.getClassLoader(),
+                new Class<?>[] {XMLStreamWriter.class}, (proxy, method, args) -> {
+                    if (method.getName().equals("writeStartElement") && "DL_ZONE".equals(args[args.length - 1])
+                            && ++zones[0] == failAt) {
+                        throw new XMLStreamException("simulated failure");
+                    }
+                    return method.invoke(writer, args);
+                });
+    }
+
+    @Test
+    public void sharedFontsKeepTheirCachesWhileDocumentsAreMade() throws Exception {
+        requireBundle();
+        // The documents that the threads make at the same time share the standard fonts. A PDType1Font keeps the
+        // encoded characters in a HashMap, which is not thread-safe. Before the fix, the maps of the shared fonts got
+        // new entries while the documents were made (STAB-9).
+        List<PDType1Font> fonts = List.of(StandardFonts.HELVETICA, StandardFonts.HELVETICA_BOLD,
+                StandardFonts.HELVETICA_OBLIQUE, StandardFonts.COURIER, StandardFonts.COURIER_BOLD,
+                StandardFonts.COURIER_OBLIQUE, StandardFonts.TIMES_ROMAN, StandardFonts.TIMES_BOLD,
+                StandardFonts.TIMES_ITALIC);
+        Field bytes = PDType1Font.class.getDeclaredField("codeToBytesMap");
+        Field widths = PDFont.class.getDeclaredField("codeToWidthMap");
+        bytes.setAccessible(true);
+        widths.setAccessible(true);
+        List<Integer> before = new ArrayList<>();
+        for (PDType1Font font : fonts) {
+            before.add(((Map<?, ?>) bytes.get(font)).size());
+            before.add(((Map<?, ?>) widths.get(font)).size());
+        }
+        // Receipts use the standard fonts. The text of all the characters of the Basic Multilingual Plane goes through
+        // the filter of the text boxes, and the shown characters are measured.
+        for (long seed = 1; seed <= 3; seed++) {
+            layOutReceipt(new ReceiptModel.Generator().generate(GenerationContext.generate(seed, NOW)));
+        }
+        StringBuilder all = new StringBuilder();
+        for (char c = 1; c < Character.MAX_VALUE; c++) {
+            if (!Character.isSurrogate(c)) {
+                all.append(c);
+            }
+        }
+        for (PDType1Font font : fonts) {
+            font.getStringWidth(VerifCharEncoding.shownText(all.toString(), font));
+        }
+        List<Integer> after = new ArrayList<>();
+        for (PDType1Font font : fonts) {
+            after.add(((Map<?, ?>) bytes.get(font)).size());
+            after.add(((Map<?, ?>) widths.get(font)).size());
+        }
+        // the number of entries of the two maps of each font
+        assertEquals(before, after);
+    }
+
+    @Test
+    public void ssdTotalsShowTheTaxRateOfTheInvoice() throws Exception {
+        requireBundle();
+        // The products have tax rates from 0 % to 20 %. Before the fix, the totals of the SSD layout (tests only) showed
+        // the tax rate of the first product as the tax rate of the invoice.
+        int checked = 0;
+        for (long seed = 1; checked < 3; seed++) {
+            assertTrue("fewer than 3 invoices with mixed tax rates in " + seed + " seeds", seed <= 100);
+            InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
+            ProductContainer products = model.getProductContainer();
+            if (products.getProducts().get(0).getFmtTaxRate().equals(products.getFmtTotalTaxRate())) {
+                continue;
+            }
+            StringWriter xml = new StringWriter();
+            XMLStreamWriter writer = XMLOutputFactory.newInstance().createXMLStreamWriter(xml);
+            XMLStreamWriter evaluation = XMLOutputFactory.newInstance().createXMLStreamWriter(new StringWriter());
+            try (PDDocument document = new PDDocument()) {
+                model.getContext().runLayout(() -> new InvoiceSSDLayout().builtSSD(model, document, writer, evaluation));
+            }
+            writer.close();
+            // The tax rate of the totals is the only word with the tag TXR
+            List<String> rates = new ArrayList<>();
+            Matcher word = WORD_TAG.matcher(xml.toString());
+            while (word.find()) {
+                if (word.group(2).equals("TXR")) {
+                    rates.add(word.group(1));
+                }
+            }
+            assertEquals("seed " + seed, List.of(products.getFmtTotalTaxRate()), rates);
+            checked++;
+        }
+    }
+
+    @Test
+    public void materielnetDeliveryLineTagsTheCompanyName() throws Exception {
+        requireBundle();
+        InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(1, NOW));
+        model.getCompany().setName("Gulf Trading LLC");
+        List<String> words = new ArrayList<>();
+        Matcher word = WORD_TAG.matcher(layOutInvoice(new MaterielnetLayout(), model));
+        while (word.find()) {
+            words.add(word.group(1) + "/" + word.group(2));
+        }
+        // Before the fix, the line was "Delivery byGulf Trading LLC": no space after "by", and no tag on the name
+        int at = IntStream.range(0, words.size() - 1).filter(i -> words.get(i).equals("Delivery/undefined")
+                && words.get(i + 1).startsWith("by")).findFirst().orElseThrow();
+        assertEquals(List.of("Delivery/undefined", "by/undefined", "Gulf/SN", "Trading/SN", "LLC/SN"),
+                words.subList(at, at + 5));
     }
 
     @Test
@@ -509,6 +712,15 @@ public class DocumentGenerationTest {
                 throw failure;
             }
         };
+        // The SSD generator (tests only) had the same open streams (STAB-6)
+        InvoiceSSDLayout ssd = new InvoiceSSDLayout() {
+            @Override
+            public void builtSSD(Model model, PDDocument document, XMLStreamWriter writer, XMLStreamWriter writerEval)
+                    throws Exception {
+                documents.add(document);
+                throw failure;
+            }
+        };
         GenerationContext ctx = GenerationContext.generate(1, NOW);
         List<ThrowingRunnable> generations = List.of(
                 () -> InvoiceGenerator.getInstance().generateInvoice(invoice, new InvoiceModel.Generator()
@@ -519,12 +731,15 @@ public class DocumentGenerationTest {
                         folder.resolve("p.json"), folder.resolve("p_eval.xml")),
                 () -> ReceiptGenerator.getInstance().generateReceipt(receipt, new ReceiptModel.Generator()
                         .generate(ctx), folder.resolve("r.pdf"), folder.resolve("r.xml"), folder.resolve("r.jpg"),
-                        folder.resolve("r.json"), folder.resolve("r_eval.xml")));
+                        folder.resolve("r.json"), folder.resolve("r_eval.xml")),
+                () -> InvoiceSSDGenerator.getInstance().generateInvoice(ssd, new InvoiceModel.Generator()
+                        .generate(ctx), folder.resolve("s.pdf"), folder.resolve("s.xml"), folder.resolve("s.jpg"),
+                        folder.resolve("s.json"), folder.resolve("s_eval.xml")));
         for (ThrowingRunnable generation : generations) {
             assertSame(failure, assertThrows(Exception.class, generation));
         }
         assertEquals("open files", List.of(), openFilesIn(folder));
-        assertEquals(3, documents.size());
+        assertEquals(4, documents.size());
         for (PDDocument document : documents) {
             assertTrue("PDF document closed", document.getDocument().isClosed());
         }
@@ -595,8 +810,7 @@ public class DocumentGenerationTest {
         // layout writes the page only.
         Path folder = folder("payslips");
         for (int seed = 0; seed < 200; seed++) {
-            Files.writeString(folder.resolve("payslip_" + seed + ".xml"), "<GEDI><USER date=\"12/30/2019 15:04\"/>"
-                    + "<DL_DOCUMENT>" + layOutPayslip(seed).xml() + "</DL_DOCUMENT></GEDI>");
+            Files.writeString(folder.resolve("payslip_" + seed + ".xml"), xmlFile(layOutPayslip(seed).xml()));
         }
         OutputValidator.Report report = OutputValidator.validate(folder);
         // Before the fix, a long salary table pushed the last lines past the page bottom, and a label and its value in
@@ -638,6 +852,35 @@ public class DocumentGenerationTest {
         }
         writer.close();
         return new LaidOutPayslip(model, xml.toString(), annot);
+    }
+
+    // Makes the layout of the invoice without the image. Gives the text of its XML file.
+    static String layOutInvoice(InvoiceLayout layout, InvoiceModel model) throws Exception {
+        StringWriter xml = new StringWriter();
+        XMLStreamWriter writer = XMLOutputFactory.newInstance().createXMLStreamWriter(xml);
+        try (PDDocument document = new PDDocument()) {
+            model.getContext().runLayout(() -> layout.buildInvoice(model, document, writer,
+                    new InvoiceAnnotModel(true)));
+        }
+        writer.close();
+        return xmlFile(xml.toString());
+    }
+
+    // Makes the layout of the receipt without the image. Gives the text of its XML file.
+    static String layOutReceipt(ReceiptModel model) throws Exception {
+        StringWriter xml = new StringWriter();
+        XMLStreamWriter writer = XMLOutputFactory.newInstance().createXMLStreamWriter(xml);
+        try (PDDocument document = new PDDocument()) {
+            model.getContext().runLayout(() -> new GenericReceiptLayout().builtReceipt(model, document, writer, null,
+                    new ReceiptAnnotModel()));
+        }
+        writer.close();
+        return xmlFile(xml.toString());
+    }
+
+    // The XML file of a page that a layout wrote. The validator reads the date of the XML header.
+    private static String xmlFile(String page) {
+        return "<GEDI><USER date=\"12/30/2019 15:04\"/><DL_DOCUMENT>" + page + "</DL_DOCUMENT></GEDI>";
     }
 
     // Makes receipts with the seeds 1 to count, with the file names of the web API. With an eval folder, it also

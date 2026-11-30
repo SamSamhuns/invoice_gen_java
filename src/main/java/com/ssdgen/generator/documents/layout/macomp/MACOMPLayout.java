@@ -59,8 +59,16 @@ public class MACOMPLayout implements InvoiceLayout {
     @Override
     public void buildInvoice(InvoiceModel model, PDDocument document, XMLStreamWriter writer, InvoiceAnnotModel annot) throws Exception {
         PDPage page = new PDPage(PDRectangle.A4);
-
         document.addPage(page);
+        // The stream closes also when the layout fails (STAB-6)
+        try (PDPageContentStream stream = new PDPageContentStream(document, page)) {
+            buildPage(model, document, page, stream, writer, annot);
+        }
+    }
+
+    // Builds the page of the document with its content stream
+    private void buildPage(InvoiceModel model, PDDocument document, PDPage page, PDPageContentStream stream,
+            XMLStreamWriter writer, InvoiceAnnotModel annot) throws Exception {
         writer.writeStartElement("DL_PAGE");
         writer.writeAttribute("gedi_type", "DL_PAGE");
         writer.writeAttribute("pageID", "1");
@@ -127,8 +135,6 @@ public class MACOMPLayout implements InvoiceLayout {
         PDImageXObject barcodeImg = LosslessFactory.createFromImage(document, barcodeBufImg);
 
         ///////////////////////////////////      Build Page components now      ////////////////////////////////////
-
-        PDPageContentStream stream = new PDPageContentStream(document, page);
 
         String docTitle = (rnd.nextBoolean() ? "Tax Invoice": "Invoice");
         float vendorWidth = 260; // the vendor box ends left of the title (VAL-7)
@@ -361,7 +367,6 @@ public class MACOMPLayout implements InvoiceLayout {
             footCompanyBox.build(stream,writer);
         }
 
-        stream.close();
         writer.writeEndElement();
     }
 }

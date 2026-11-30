@@ -19,9 +19,19 @@ import com.google.gson.Gson;
 import com.ibm.icu.text.RuleBasedNumberFormat;
 import com.ibm.icu.text.NumberFormat;
 
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReadParam;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
 import java.lang.reflect.Type;
 import java.math.BigDecimal;
 import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.color.ColorSpace;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
@@ -46,6 +56,7 @@ import java.util.stream.Stream;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.HashMap;
 import java.util.Arrays;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Locale;
@@ -262,9 +273,91 @@ public class HelperCommon {
         }
     }
 
-    /** Puts an image file, for example "common/logo/fr/LDLC.png", into the document. */
+    /**
+     * The largest width in pixels that an image needs. No layout draws an image wider than the logo watermark: 2/5 of
+     * the A4 page width, 238 pt, which is 992 pixels in the image of 300 DPI.
+     */
+    static final int MAX_IMAGE_WIDTH = 992;
+    // The images that are wider than MAX_IMAGE_WIDTH, scaled down to this width, as PNG bytes (PERF-3)
+    private static final Map<String, byte[]> SCALED_IMAGES = new ConcurrentHashMap<>();
+
+    /**
+     * Puts an image file, for example "common/logo/fr/LDLC.png", into the document. An image that is wider than
+     * MAX_IMAGE_WIDTH is scaled down to this width one time, when it loads the first time. The documents then use the
+     * small copy. Thus a document does not decode a logo of up to 36 megapixels for a small box (PERF-3). The copy keeps
+     * the aspect ratio, and the layouts get the drawn size from the aspect ratio. Thus they draw the copy at the same size.
+     */
     public static PDImageXObject loadImage(PDDocument doc, String name) throws IOException {
-        return PDImageXObject.createFromByteArray(doc, readResource(name), name);
+        byte[] bytes = SCALED_IMAGES.get(name);
+        if (bytes == null) {
+            byte[] file = readResource(name);
+            bytes = imageWidth(file, name) <= MAX_IMAGE_WIDTH ? file
+                    : SCALED_IMAGES.computeIfAbsent(name, n -> scaleDown(file));
+        }
+        return PDImageXObject.createFromByteArray(doc, bytes, name);
+    }
+
+    /** Reads the width of an image from its header, without the pixels. */
+    private static int imageWidth(byte[] bytes, String name) throws IOException {
+        try (ImageInputStream in = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
+            Iterator<ImageReader> readers = ImageIO.getImageReaders(in);
+            if (!readers.hasNext()) {
+                throw new IOException("No image reader for " + name);
+            }
+            ImageReader reader = readers.next();
+            try {
+                reader.setInput(in);
+                return reader.getWidth(0);
+            } finally {
+                reader.dispose();
+            }
+        }
+    }
+
+    /**
+     * Scales the image down to MAX_IMAGE_WIDTH and gives it as PNG bytes. The reader keeps only each n-th pixel of each
+     * n-th row, thus it does not hold all the pixels of a large image, and the image that it gives is 2 to 4 times as
+     * wide as MAX_IMAGE_WIDTH. Then each step halves the size with bilinear interpolation, and the last step goes to
+     * MAX_IMAGE_WIDTH. The heights come from the full size, thus the copy keeps the aspect ratio. The copy keeps the
+     * transparency and the gray scale of the image.
+     */
+    private static byte[] scaleDown(byte[] bytes) {
+        try (ImageInputStream in = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
+            ImageReader reader = ImageIO.getImageReaders(in).next();
+            BufferedImage image;
+            int fullWidth;
+            int fullHeight;
+            try {
+                reader.setInput(in);
+                fullWidth = reader.getWidth(0);
+                fullHeight = reader.getHeight(0);
+                ImageReadParam param = reader.getDefaultReadParam();
+                int n = Math.max(1, fullWidth / (2 * MAX_IMAGE_WIDTH));
+                param.setSourceSubsampling(n, n, 0, 0);
+                image = reader.read(0, param);
+            } finally {
+                reader.dispose();
+            }
+            int type = image.getColorModel().hasAlpha() ? BufferedImage.TYPE_INT_ARGB
+                    : image.getColorModel().getColorSpace().getType() == ColorSpace.TYPE_GRAY
+                            ? BufferedImage.TYPE_BYTE_GRAY : BufferedImage.TYPE_INT_RGB;
+            BufferedImage scaled = image;
+            while (scaled.getWidth() > MAX_IMAGE_WIDTH) {
+                int width = Math.max(MAX_IMAGE_WIDTH, scaled.getWidth() / 2);
+                int height = Math.max(1, Math.round((float) fullHeight * width / fullWidth));
+                BufferedImage step = new BufferedImage(width, height, type);
+                Graphics2D g = step.createGraphics();
+                g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                g.drawImage(scaled, 0, 0, width, height, null);
+                g.dispose();
+                scaled = step;
+            }
+            ByteArrayOutputStream png = new ByteArrayOutputStream();
+            ImageIO.write(scaled, "png", png);
+            return png.toByteArray();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     /** Gives a supplier of the rows of a JSON file. The supplier reads the file at the first call. */

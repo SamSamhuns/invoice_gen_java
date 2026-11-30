@@ -30,7 +30,7 @@ import java.util.logging.Logger;
 
 public class SalaryBox extends ElementBox {
 
-    private static final Logger LOGGER = Logger.getLogger(VerticalContainer.class.getName());
+    private static final Logger LOGGER = Logger.getLogger(SalaryBox.class.getName());
     // The space above each line of the table, and the smallest font size of the lines, in points (PAY-5)
     private static final float LINE_GAP = 5;
     private static final float MIN_FONT_SIZE = 5;

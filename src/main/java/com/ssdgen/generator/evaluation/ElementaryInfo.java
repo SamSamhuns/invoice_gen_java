@@ -49,10 +49,11 @@ public class ElementaryInfo implements Comparable<ElementaryInfo> {
 
     @Override
     public int compareTo(ElementaryInfo elementaryInfo) {
-        if (this.getY() == elementaryInfo.getY()) {
-            return this.getX().compareTo(elementaryInfo.getX());
+        // The values are int: == on the Integer objects of the getters compares two objects
+        if (this.y == elementaryInfo.y) {
+            return Integer.compare(this.x, elementaryInfo.x);
         } else {
-            return this.getY().compareTo(elementaryInfo.getY());
+            return Integer.compare(this.y, elementaryInfo.y);
         }
     }
 }

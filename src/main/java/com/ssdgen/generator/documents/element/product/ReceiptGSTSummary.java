@@ -22,7 +22,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.logging.Logger;
 
-public class ReceiptGSTSammury extends ElementBox {
+public class ReceiptGSTSummary extends ElementBox {
 
     private static final Logger LOGGER = Logger.getLogger(VerticalContainer.class.getName());
     private final PDFont font;
@@ -57,7 +57,7 @@ public class ReceiptGSTSammury extends ElementBox {
         return rnd;
     }
 
-    public ReceiptGSTSammury(float posX, float posY, ProductReceiptContainer productContainer, PDFont font,
+    public ReceiptGSTSummary(float posX, float posY, ProductReceiptContainer productContainer, PDFont font,
             PDFont fontB, float fontSize, Random rnd) throws Exception {
         container = new VerticalContainer(posX, posY, 0);
         this.productContainer = productContainer;
@@ -161,7 +161,7 @@ public class ReceiptGSTSammury extends ElementBox {
         this.container.build(stream, writer);
     }
 
-    public String[] getChosenFormatHeaderss() {
+    public String[] getChosenFormatHeaders() {
         return chosenFormatHeaders;
     }
 }

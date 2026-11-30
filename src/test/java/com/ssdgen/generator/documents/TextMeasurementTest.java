@@ -9,17 +9,25 @@ import com.ssdgen.generator.documents.data.model.ProductContainer;
 import com.ssdgen.generator.documents.data.model.ReceiptModel;
 import com.ssdgen.generator.documents.element.ElementBox;
 import com.ssdgen.generator.documents.element.EntityTag;
+import com.ssdgen.generator.documents.element.HAlign;
+import com.ssdgen.generator.documents.element.container.HorizontalContainer;
+import com.ssdgen.generator.documents.element.container.VerticalContainer;
 import com.ssdgen.generator.documents.element.payment.PaymentInfoBox;
 import com.ssdgen.generator.documents.element.product.ProductTableBox;
+import com.ssdgen.generator.documents.element.table.TableRowBox;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBox;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBox.Part;
 import com.ssdgen.generator.documents.layout.InvoiceLayout;
 import com.ssdgen.generator.documents.layout.amazon.AmazonLayout;
+import com.ssdgen.generator.documents.layout.cdiscount.CdiscountLayout;
 import com.ssdgen.generator.documents.layout.darty.DartyLayout;
 import com.ssdgen.generator.documents.layout.naturedecouvertes.NatureDecouvertesLayout;
 import com.ssdgen.generator.documents.layout.receipt.GenericReceiptLayout;
 import org.apache.commons.csv.CSVFormat;
+import org.apache.pdfbox.contentstream.operator.Operator;
+import org.apache.pdfbox.cos.COSNumber;
 import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.pdfparser.PDFStreamParser;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
@@ -46,25 +54,35 @@ import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeNotNull;
 
 /**
  * Regression tests of the text measurement (TODO.md IMP-5): the wrap and the padding (PAY-1), the word boxes (ANN-1,
  * ANN-9), the tags of a text with a label and a value (ANN-3), empty text (STAB-8), rows and boxes that are too wide
- * (STAB-5, VAL-10), receipt columns (RCPT-4) and product table header words (VAL-11). The tests that use the fonts or
- * the data of the resource bundle need the bundle. Without it, JUnit skips them.
+ * (STAB-5, VAL-10), receipt columns (RCPT-4, RCPT-6), product table header words (VAL-11, VAL-13), line breaks
+ * (VAL-12), the Cdiscount payment box at the top (VAL-15) and the borders of containers. The tests that need a layout form find their seeds (TEST-3). The tests that use the fonts or the data of
+ * the resource bundle need the bundle. Without it, JUnit skips them.
  */
 public class TextMeasurementTest {
 
     private static final ZonedDateTime NOW = ZonedDateTime.of(2019, 12, 30, 15, 4, 5, 0, ZoneOffset.UTC);
     private static final float PX_PER_PT = 300f / 72;
+    private static final String LONG_NAME = "Northern Gulf Investment And Development Authority (ngida)";
+    // The first words of the labels that the receipt tests give to the receipt number, the order number and the client
+    // reference. No other word of a receipt has this text.
+    private static final Set<String> LABEL_STARTS = Set.of("Receiptref", "Orderref", "Clientref");
     private static final Pattern WORD_ZONE = Pattern.compile("<DL_ZONE gedi_type=\"ocrx_word\" id=\"\\d+\" "
             + "col=\"(-?\\d+)\" row=\"(-?\\d+)\" width=\"(\\d+)\" height=\"(\\d+)\" contents=\"([^\"]*)\" "
             + "correctclass=\"([^\"]*)\"");
@@ -132,6 +150,22 @@ public class TextMeasurementTest {
         for (Zone z : zones) {
             assertTrue(z.toString(), z.right() <= (50 + 100) * PX_PER_PT + 1);
         }
+    }
+
+    @Test
+    public void noteWithALineBreakShowsTwoLines() throws Exception {
+        SimpleTextBox note = new SimpleTextBox(StandardFonts.HELVETICA, 7, 50, 700,
+                "*This document does not require a signature or \nthe Company's stamp");
+        List<Zone> zones = build(note).zones();
+        // Before the fix, the filter removed the line break, and the note was one long line (VAL-12)
+        Zone first = zones.get(0);
+        Zone endOfLine1 = zones.stream().filter(z -> z.contents().equals("or")).findFirst().orElseThrow();
+        Zone startOfLine2 = zones.stream().filter(z -> z.contents().equals("the")).findFirst().orElseThrow();
+        assertEquals(first.row(), endOfLine1.row());
+        assertTrue(startOfLine2.row() > endOfLine1.row());
+        assertEquals(first.col(), startOfLine2.col());
+        float lineHeight = new SimpleTextBox(StandardFonts.HELVETICA, 7, 0, 0, "x").getBBox().getHeight();
+        assertEquals(2 * lineHeight, note.getBBox().getHeight(), 0.001);
     }
 
     @Test
@@ -280,21 +314,11 @@ public class TextMeasurementTest {
                     Map.entry("DiscRateHeader", pc.getDiscountRateHead()),
                     Map.entry("TaxHeader", pc.getTaxHead()), Map.entry("TaxRateHeader", pc.getTaxRateHead()),
                     Map.entry("SubTotalHeader", pc.getTotalHead()), Map.entry("TotalHeader", pc.getWithTaxTotalHead()));
-            Map<String, Boolean> proba = new HashMap<>();
-            for (String key : List.of("currency_in_table_items", "table_center_align_items", "table_hdr_black_text",
-                    "alternate_table_items_bg_color", "table_footer_multi_row", "table_footer_single_row",
-                    "registered_address_info", "total_in_words", "draw_table_vertical_lines")) {
-                proba.put(key, false);
-            }
+            Map<String, Boolean> proba = tableFlags();
             proba.put("currency_in_table_headers", true);
-            InvoiceAnnotModel annot = new InvoiceAnnotModel(true);
-            annot.setTotal(new InvoiceAnnotModel.Total());
-            annot.setItems(new ArrayList<>());
             // A narrow table in a bold font. Before the fix, a column could be narrower than a word of its header, for
             // example QUANTITY, and the word broke between two characters (VAL-11).
-            PDFont bold = StandardFonts.HELVETICA_BOLD;
-            ProductTableBox table = new ProductTableBox(bold, bold, bold, 8, 8, 400, Color.BLACK, 50, 700, 400, model,
-                    annot, proba);
+            ProductTableBox table = narrowTable(model, proba);
             Map<String, List<String>> cells = new HashMap<>();
             for (Zone z : build(table).zones()) {
                 if (z.tag().endsWith("Header")) {
@@ -315,53 +339,255 @@ public class TextMeasurementTest {
     }
 
     @Test
+    public void productTableHeaderWordsDoNotTouchTheColumnLines() throws Exception {
+        requireBundle();
+        int words = 0;
+        for (long seed = 1; seed <= 30; seed++) {
+            InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
+            Map<String, Boolean> proba = tableFlags();
+            proba.put("table_center_align_items", true);
+            proba.put("draw_table_vertical_lines", true);
+            try (PDDocument document = new PDDocument()) {
+                List<Zone> zones = build(document, narrowTable(model, proba)).zones();
+                List<Float> lines = verticalLines(document.getPage(0));
+                assertFalse(lines.isEmpty());
+                for (Zone z : zones) {
+                    if (!z.tag().endsWith("Header")) {
+                        continue;
+                    }
+                    words++;
+                    // The column lines are 1 pt wide. Before the fix, a header word that set the width of its column
+                    // went over the line 2 pt left of the next column (VAL-13).
+                    for (float x : lines) {
+                        assertTrue("seed " + seed + ": " + z + " touches the line at x = " + x,
+                                z.right() < (x - 0.5f) * PX_PER_PT || z.col() > (x + 0.5f) * PX_PER_PT);
+                    }
+                }
+            }
+        }
+        assertTrue("no header words", words > 0);
+    }
+
+    @Test
+    public void borderOfAContainerIsTheSameAtEachBuild() throws Exception {
+        VerticalContainer container = new VerticalContainer(50, 700, 200);
+        container.addElement(new SimpleTextBox(StandardFonts.HELVETICA, 9, 0, 0, "Text in a border"));
+        container.setBorderColor(Color.BLACK);
+        container.setBorderThickness(0.5f);
+        TableRowBox row = new TableRowBox(new float[] {100, 100}, 50, 600);
+        row.addElement(new SimpleTextBox(StandardFonts.HELVETICA, 9, 0, 0, "Label"));
+        row.addElement(new SimpleTextBox(StandardFonts.HELVETICA, 9, 0, 0, "Value"));
+        row.setBorderColor(Color.BLACK);
+        row.setBorderThickness(0.5f);
+        for (ElementBox element : List.of(container, row)) {
+            // Before the fix, each build made the border 1 pt wider
+            assertArrayEquals(element.toString(), rectangle(element), rectangle(element), 0.001f);
+        }
+    }
+
+    // The first rectangle that the element draws on a page of its own: x, y, width and height
+    private static float[] rectangle(ElementBox element) throws Exception {
+        try (PDDocument document = new PDDocument()) {
+            build(document, element);
+            return operands(document.getPage(0), "re").get(0);
+        }
+    }
+
+    @Test
     public void paymentBoxOnTheRightEndsInThePage() throws Exception {
         requireBundle();
         Path folder = tmp.newFolder("payment").toPath();
-        // These seeds put the payment box on the right half of the page, first as a table, then as label and value
-        // lines. A change of the random values of the model can move the box: then select new seeds.
-        Map<String, InvoiceLayout> layouts = Map.of("Amazon", new AmazonLayout(), "NatureDecouvertes",
-                new NatureDecouvertesLayout());
-        Map<String, List<Long>> seeds = Map.of("Amazon", List.of(41L, 1L), "NatureDecouvertes", List.of(12L, 14L));
-        for (String name : layouts.keySet()) {
-            for (long seed : seeds.get(name)) {
-                String stem = "invoice_" + name + "_" + seed;
+        // The test finds the invoices with the payment box on the right half of the page, first as a table, then as
+        // label and value lines (TEST-3). The long account name makes the rows wider than the box.
+        for (InvoiceLayout layout : List.of(new AmazonLayout(), new NatureDecouvertesLayout())) {
+            Set<String> forms = new HashSet<>();
+            for (long seed = 1; forms.size() < 2; seed++) {
+                assertTrue(layout.name() + ": only the forms " + forms + " in " + seed + " seeds", seed <= 300);
                 InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
-                model.getPaymentInfo().setValueAccountName("Northern Gulf Investment And Development Authority (ngida)");
-                InvoiceGenerator.getInstance().generateInvoice(layouts.get(name), model,
-                        folder.resolve(stem + ".pdf"), folder.resolve(stem + ".xml"), folder.resolve(stem + ".jpg"),
-                        folder.resolve(stem + ".json"));
-                assertTrue(stem + " has no account name on the right half of the page",
-                        zones(Files.readString(folder.resolve(stem + ".xml"))).stream()
-                                .anyMatch(z -> z.tag().equals("PAName") && z.col() > 1200));
+                model.getPaymentInfo().setValueAccountName(LONG_NAME);
+                String xml = DocumentGenerationTest.layOutInvoice(layout, model);
+                String form = paymentBoxForm(zones(xml));
+                if (form != null && forms.add(form)) {
+                    Files.writeString(folder.resolve("invoice_" + layout.name().replaceAll("[^A-Za-z0-9]", "") + "_"
+                            + seed + ".xml"), xml);
+                }
             }
         }
         // Before the fix, the payment box was wider than the space to the right page edge, and the name went past it
         assertEquals(List.of(), OutputValidator.validate(folder).violations(OutputValidator.Rule.IN_PAGE, "invoice"));
     }
 
+    /**
+     * The form of a payment box on the right half of the page: "table" or "lines". Null if the account name is not on
+     * the right half. In a table, the values start in the second column, more than 6 pt after the label. In lines, a
+     * value follows its label, or it goes to the next line when the row is too wide.
+     */
+    private static String paymentBoxForm(List<Zone> zones) {
+        for (int i = 1; i < zones.size(); i++) {
+            Zone label = zones.get(i - 1);
+            Zone name = zones.get(i);
+            if (name.tag().equals("PAName") && !label.tag().equals("PAName")) {
+                if (label.col() < 1200) {
+                    return null;
+                }
+                return name.row() == label.row() && name.col() - label.right() > 6 * PX_PER_PT ? "table" : "lines";
+            }
+        }
+        return null;
+    }
+
+    @Test
+    public void cdiscountAddressesStartBelowThePaymentBoxAtTheTop() throws Exception {
+        requireBundle();
+        Path folder = tmp.newFolder("cdiscount").toPath();
+        // The test finds the invoices with the payment box at the top right: the account name is on the right half of
+        // the page and above the old top of the address boxes (158 pt, row 658). The long names make the box tall.
+        int found = 0;
+        for (long seed = 1; found < 5; seed++) {
+            assertTrue("fewer than 5 payment boxes at the top in " + seed + " seeds", seed <= 200);
+            InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
+            model.getPaymentInfo().setValueBankName(LONG_NAME);
+            model.getPaymentInfo().setValueAccountName(LONG_NAME);
+            String xml = DocumentGenerationTest.layOutInvoice(new CdiscountLayout(), model);
+            if (zones(xml).stream().anyMatch(z -> z.tag().equals("PAName") && z.col() > 1240 && z.row() < 658)) {
+                Files.writeString(folder.resolve("invoice_Cdiscount_" + seed + ".xml"), xml);
+                found++;
+            }
+        }
+        // Before the fix, the payment box went over the heading of the address box on the right (VAL-15)
+        OutputValidator.Report report = OutputValidator.validate(folder);
+        assertEquals(List.of(), report.violations(OutputValidator.Rule.NO_OVERLAP, "invoice"));
+        assertEquals(List.of(), report.violations(OutputValidator.Rule.IN_PAGE, "invoice"));
+    }
+
     @Test
     public void receiptTextStaysInItsColumn() throws Exception {
         requireBundle();
         Path folder = tmp.newFolder("receipt").toPath();
-        // These seeds give two columns of receipt information, with the receipt number, the order number and the
-        // client reference. A change of the random values of the model can change the columns: then select new seeds.
-        for (long seed : List.of(4L, 9L, 33L, 35L)) {
-            ReceiptModel model = new ReceiptModel.Generator().generate(GenerationContext.generate(seed, NOW));
-            model.setFootnotes(List.of("ANY GOODS RETURN PLEASE DO WITHIN 7 DAYS WITH ORIGINAL RECEIPT TQ^^",
-                    "GOODS SOLD ARE NOT RETURNABLE ARE NOT RETURNABLE OR EXCHANGEABLE"));
-            model.getReference().setValueInvoice("AH-BC-123456-12");
-            model.getReference().setValueOrder("CD20170012345");
-            model.getReference().setValueClient("AH-BC-123-12");
-            String stem = "receipt_" + seed;
-            ReceiptGenerator.getInstance().generateReceipt(new GenericReceiptLayout(), model,
-                    folder.resolve(stem + ".pdf"), folder.resolve(stem + ".xml"), folder.resolve(stem + ".jpg"),
-                    folder.resolve(stem + ".json"), null);
+        // The test finds receipts with two columns of receipt information, with the receipt number, the order number
+        // and the client reference in the two columns (TEST-3)
+        List<String> receipts = twoColumnReceipts(4, List.of("Receiptref Number", "Orderref Number", "Clientref Number"),
+                model -> {
+                    model.setFootnotes(List.of("ANY GOODS RETURN PLEASE DO WITHIN 7 DAYS WITH ORIGINAL RECEIPT TQ^^",
+                            "GOODS SOLD ARE NOT RETURNABLE ARE NOT RETURNABLE OR EXCHANGEABLE"));
+                    model.getReference().setValueInvoice("AH-BC-123456-12");
+                    model.getReference().setValueOrder("CD20170012345");
+                    model.getReference().setValueClient("AH-BC-123-12");
+                });
+        for (int i = 0; i < receipts.size(); i++) {
+            Files.writeString(folder.resolve("receipt_" + i + ".xml"), receipts.get(i));
         }
         OutputValidator.Report report = OutputValidator.validate(folder);
         // Before the fix, the footnotes started left of the page, and a long reference went into the next column
         assertEquals(List.of(), report.violations(OutputValidator.Rule.IN_PAGE, "receipt"));
         assertEquals(List.of(), report.violations(OutputValidator.Rule.NO_OVERLAP, "receipt"));
+    }
+
+    @Test
+    public void receiptValueThatWrapsStaysInItsColumn() throws Exception {
+        // The rows of the report of RCPT-6, in Courier 9 pt. The left column gets the first two rows. The right row is
+        // wider than its column, thus its value goes to the next line: the line of "PRN ON : Mar 29, 2009", the widest
+        // row of the left column.
+        List<HorizontalContainer> rows = new ArrayList<>();
+        for (String[] row : List.of(new String[] {"Cashier : ", "3"}, new String[] {"PRN ON : ", "Mar 29, 2009"},
+                new String[] {"Tax Inv. Reference : ", "1075786"})) {
+            HorizontalContainer h = new HorizontalContainer(0, 0);
+            h.addElement(new SimpleTextBox(StandardFonts.COURIER, 9, 0, 0, row[0], Color.BLACK, null, HAlign.CENTER));
+            h.addElement(new SimpleTextBox(StandardFonts.COURIER, 9, 0, 0, row[1], Color.BLACK, null, HAlign.CENTER));
+            rows.add(h);
+        }
+        HorizontalContainer columns = GenericReceiptLayout.infoColumns(rows);
+        columns.translate(50, 700);
+        List<Zone> zones = build(columns).zones();
+        Zone label = zones.stream().filter(z -> z.contents().equals("Tax")).findFirst().orElseThrow();
+        Zone value = zones.stream().filter(z -> z.contents().equals("1075786")).findFirst().orElseThrow();
+        Zone leftText = zones.stream().filter(z -> z.contents().equals("2009")).findFirst().orElseThrow();
+        // The value is on the next line, at the start of its column
+        assertTrue(value.row() > label.row());
+        assertEquals(label.col(), value.col(), 1);
+        // Before the fix, the columns had no space between them, and the page showed "PRN ON : Mar 29, 20091075786"
+        assertEquals(leftText.row(), value.row());
+        assertTrue(leftText + ", " + value, value.col() - leftText.right() >= PX_PER_PT);
+    }
+
+    /**
+     * Lays out receipts until count receipts have the information in two columns, with the labels of the receipt
+     * number, the order number and the client reference in the two columns. The labels start with the words of
+     * LABEL_STARTS, thus the test finds them. In two columns, the labels have two col values. The change sets the
+     * other values of the model.
+     */
+    private static List<String> twoColumnReceipts(int count, List<String> labels, Consumer<ReceiptModel> change)
+            throws Exception {
+        List<String> found = new ArrayList<>();
+        for (long seed = 1; found.size() < count; seed++) {
+            assertTrue("fewer than " + count + " receipts with two columns in " + seed + " seeds", seed <= 1000);
+            ReceiptModel model = new ReceiptModel.Generator().generate(GenerationContext.generate(seed, NOW));
+            model.getReference().setLabelInvoice(labels.get(0));
+            model.getReference().setLabelOrder(labels.get(1));
+            model.getReference().setLabelClient(labels.get(2));
+            change.accept(model);
+            String xml = DocumentGenerationTest.layOutReceipt(model);
+            List<Zone> starts = zones(xml).stream().filter(z -> LABEL_STARTS.contains(z.contents())).toList();
+            if (starts.size() == 3 && starts.stream().map(Zone::col).distinct().count() > 1) {
+                found.add(xml);
+            }
+        }
+        return found;
+    }
+
+    // The flags of the product table, all off
+    private static Map<String, Boolean> tableFlags() {
+        Map<String, Boolean> proba = new HashMap<>();
+        for (String key : List.of("currency_in_table_items", "currency_in_table_headers", "table_center_align_items",
+                "table_hdr_black_text", "alternate_table_items_bg_color", "table_footer_multi_row",
+                "table_footer_single_row", "registered_address_info", "total_in_words", "draw_table_vertical_lines")) {
+            proba.put(key, false);
+        }
+        return proba;
+    }
+
+    // A product table of 400 pt in a bold font: its columns are often at their minimum width
+    private static ProductTableBox narrowTable(InvoiceModel model, Map<String, Boolean> proba) throws Exception {
+        InvoiceAnnotModel annot = new InvoiceAnnotModel(true);
+        annot.setTotal(new InvoiceAnnotModel.Total());
+        annot.setItems(new ArrayList<>());
+        PDFont bold = StandardFonts.HELVETICA_BOLD;
+        return new ProductTableBox(bold, bold, bold, 8, 8, 400, Color.BLACK, 50, 700, 400, model, annot, proba);
+    }
+
+    // The x of each vertical line of the page, in points. Each line is a move (m) and one line segment (l).
+    private static List<Float> verticalLines(PDPage page) throws IOException {
+        List<float[]> starts = operands(page, "m");
+        List<float[]> ends = operands(page, "l");
+        assertEquals(starts.size(), ends.size());
+        List<Float> lines = new ArrayList<>();
+        for (int i = 0; i < starts.size(); i++) {
+            if (starts.get(i)[0] == ends.get(i)[0]) {
+                lines.add(starts.get(i)[0]);
+            }
+        }
+        return lines;
+    }
+
+    /** The numbers before each use of the operator in the content stream of the page, in the order of the stream. */
+    static List<float[]> operands(PDPage page, String operator) throws IOException {
+        List<float[]> found = new ArrayList<>();
+        List<Float> numbers = new ArrayList<>();
+        for (Object token : new PDFStreamParser(page).parse()) {
+            if (token instanceof COSNumber number) {
+                numbers.add(number.floatValue());
+                continue;
+            }
+            if (token instanceof Operator op && op.getName().equals(operator)) {
+                float[] values = new float[numbers.size()];
+                for (int i = 0; i < values.length; i++) {
+                    values[i] = numbers.get(i);
+                }
+                found.add(values);
+            }
+            numbers.clear();
+        }
+        return found;
     }
 
     private static Page build(ElementBox element) throws Exception {
