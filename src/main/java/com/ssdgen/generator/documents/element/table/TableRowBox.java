@@ -161,6 +161,37 @@ public class TableRowBox extends ElementBox {
         }
     }
 
+    /**
+     * The widths of the columns. The widths are proportional to the weights, and each column is at least as wide as
+     * its minimum width. A column that is narrower than its minimum gets its minimum, and the other columns share the
+     * width that is left, in proportion to their weights. The sum of the widths is the width of the table.
+     */
+    public static float[] columnWidths(float[] weights, float[] minWidths, float width) {
+        float[] widths = new float[weights.length];
+        boolean[] atMinimum = new boolean[weights.length];
+        boolean changed = true;
+        while (changed) {
+            float freeWidth = width;
+            float freeWeight = 0;
+            for (int i = 0; i < weights.length; i++) {
+                if (atMinimum[i]) {
+                    freeWidth -= minWidths[i];
+                } else {
+                    freeWeight += weights[i];
+                }
+            }
+            changed = false;
+            for (int i = 0; i < weights.length; i++) {
+                widths[i] = atMinimum[i] ? minWidths[i] : weights[i] * freeWidth / freeWeight;
+                if (!atMinimum[i] && widths[i] < minWidths[i]) {
+                    atMinimum[i] = true;
+                    changed = true;
+                }
+            }
+        }
+        return widths;
+    }
+
     private float getColumnOffsetX(int numCol) {
         // TODO maybe the offset X could be store in a float[] like config...
         float posX = 0;

@@ -27,6 +27,7 @@ import java.awt.geom.Point2D;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -75,9 +76,9 @@ final class OutputValidator {
         // id, title, status for invoices, status for payslips, status for receipts
         FILES("1", "pdf, jpg, xml and json exist and can be read", ENFORCED, ENFORCED, ENFORCED),
         IMAGE_SIZE("2", "the JPG size is the XML page size", ENFORCED, ENFORCED, ENFORCED),
-        IN_PAGE("3a", "each XML zone is in the page", ENFORCED, "PAY-5", ENFORCED),
+        IN_PAGE("3a", "each XML zone is in the page", ENFORCED, ENFORCED, ENFORCED),
         WORD_BOXES("3b", "each word box is at the position of its PDF text", ENFORCED, ENFORCED, ENFORCED),
-        NO_OVERLAP("3c", "XML zones do not overlap", ENFORCED, "PAY-5", ENFORCED),
+        NO_OVERLAP("3c", "XML zones do not overlap", ENFORCED, ENFORCED, ENFORCED),
         JSON_ON_PAGE("4", "each JSON string is on the page", ENFORCED, ENFORCED, ENFORCED),
         MONEY("5", "amounts agree to the cent, and the total in words is the total", ENFORCED, ENFORCED, ENFORCED),
         TAGS("6", "tags and image names are in the list, and each JSON value has its tag", ENFORCED, ENFORCED,
@@ -247,6 +248,11 @@ final class OutputValidator {
     private static final DateTimeFormatter HEADER_DATE_FORMAT = formatter("MM/dd/uuuu HH:mm");
 
     private static final Pattern AMOUNT = Pattern.compile("-?\\d+(\\.\\d+)?");
+    // The headings of the lines that SalaryCotisationTable.Generator adds below the contributions
+    private static final List<String> TOTAL_HEADINGS = List.of("Total deductions", "TOTAL EMPLOYEE CONTRIBUTIONS",
+            "TOTAL EMPLOYER CONTRIBUTIONS");
+    private static final String NET_TAXABLE = "Net taxable";
+    private static final String NET_BEFORE_TAX = "NET PAY BEFORE INCOME TAX";
     private static final Pattern BARCODE_CONTENTS = Pattern.compile("barcode:(\\d+)");
 
     private OutputValidator() {
@@ -677,6 +683,164 @@ final class OutputValidator {
             c.add(Rule.MONEY, "the total is " + sum);
         }
         checkTotalInWords(c, total, sum);
+        if (c.d().type.equals("payslip")) {
+            checkSalaryTable(c, total);
+        }
+    }
+
+    /**
+     * Rule 5 for the salary table of a payslip (PAY-2, PAY-9). The lines are in the order of the page: the pay lines
+     * down to the gross salary, the contributions, their totals, the net taxable salary, the contributions that are
+     * not deductible, and the net pay before income tax. Each amount must be the value that the shown values give,
+     * with one rounding to the cent (HALF_UP):
+     * <ul>
+     * <li>pay lines: the first line has the hours = the monthly pay / the hourly rate; a bonus = base x rate / 100;
+     * overtime = hours x rate; a line without a rate has its base as the amount; a subtotal (no base and no rate) is
+     * the sum of the pay lines above it; the gross salary (the last pay line) is the sum of the other pay lines,</li>
+     * <li>contributions: amount = base x rate / 100 for the employee and for the employer; a line with a rate has a
+     * base and an amount,</li>
+     * <li>totals: the sums of the contribution amounts; net taxable = gross - the employee total; net pay before tax
+     * = net taxable - the contributions that are not deductible,</li>
+     * <li>the summary below the table: the same net taxable salary and net pay before tax, and the income tax = net
+     * taxable x rate / 100.</li>
+     * </ul>
+     */
+    private static void checkSalaryTable(Checker c, JsonObject total) {
+        JsonArray array = c.d().json.getAsJsonArray("salary_lines");
+        List<JsonObject> lines = array == null ? List.of()
+                : array.asList().stream().map(JsonElement::getAsJsonObject).toList();
+        // The pay lines are the lines above the first line without an employee amount, a heading of contributions
+        int pay = 0;
+        while (pay < lines.size() && lines.get(pay).has("employee_amount")) {
+            pay++;
+        }
+        int net = headingIndex(lines, NET_TAXABLE);
+        int beforeTax = headingIndex(lines, NET_BEFORE_TAX);
+        if (pay == 0 || net < pay || beforeTax < net) {
+            c.add(Rule.MONEY, "the salary table does not have the pay lines, the net taxable salary and the net pay"
+                    + " before tax in this order");
+            return;
+        }
+        BigDecimal sum = BigDecimal.ZERO;
+        for (int i = 0; i < pay - 1; i++) {
+            JsonObject line = lines.get(i);
+            BigDecimal base = amount(c, line, "base");
+            BigDecimal rate = amount(c, line, "salary_rate");
+            BigDecimal value = amount(c, line, "employee_amount");
+            if (base == null && rate == null) {
+                expect(c, i, line, "the sum of the pay lines above it", sum, value);
+                continue;
+            }
+            if (i == 0 && base != null && rate != null) {
+                expect(c, i, line, "the hours: amount / rate", value.divide(rate, 2, RoundingMode.HALF_UP), base);
+            } else if (rate == null) {
+                expect(c, i, line, "the base", base, value);
+            } else if (base == null || (value.compareTo(percent(base, rate)) != 0
+                    && value.compareTo(base.multiply(rate).setScale(2, RoundingMode.HALF_UP)) != 0)) {
+                c.add(Rule.MONEY, "salary line " + i + " '" + heading(line) + "': the amount " + value
+                        + " is not base " + base + " x rate " + rate + " (/ 100)");
+            }
+            sum = sum.add(value);
+        }
+        BigDecimal gross = amount(c, lines.get(pay - 1), "employee_amount");
+        if (pay > 1) {
+            expect(c, pay - 1, lines.get(pay - 1), "the sum of the pay lines", sum, gross);
+        }
+        BigDecimal employee = BigDecimal.ZERO;
+        BigDecimal employer = BigDecimal.ZERO;
+        int i = pay;
+        for (; i < net && !TOTAL_HEADINGS.contains(heading(lines.get(i))); i++) {
+            employee = employee.add(checkContribution(c, i, lines.get(i), "salary_rate", "employee_amount"));
+            employer = employer.add(checkContribution(c, i, lines.get(i), "employer_rate", "employer_amount"));
+        }
+        for (; i < net; i++) {
+            JsonObject line = lines.get(i);
+            if (line.has("employee_amount")) {
+                expect(c, i, line, "the sum of the employee contributions", employee,
+                        amount(c, line, "employee_amount"));
+            }
+            if (line.has("employer_amount")) {
+                expect(c, i, line, "the sum of the employer contributions", employer,
+                        amount(c, line, "employer_amount"));
+            }
+        }
+        BigDecimal netTaxable = amount(c, lines.get(net), "employee_amount");
+        expect(c, net, lines.get(net), "the gross salary - the employee contributions", gross.subtract(employee),
+                netTaxable);
+        BigDecimal notDeductible = BigDecimal.ZERO;
+        for (i = net + 1; i < beforeTax; i++) {
+            notDeductible = notDeductible.add(checkContribution(c, i, lines.get(i), "salary_rate", "employee_amount"));
+        }
+        BigDecimal netBeforeTax = amount(c, lines.get(beforeTax), "employee_amount");
+        expect(c, beforeTax, lines.get(beforeTax), "net taxable - the contributions that are not deductible",
+                netTaxable.subtract(notDeductible), netBeforeTax);
+        // The summary below the table
+        JsonObject payslip = c.d().json.getAsJsonObject("payslip");
+        BigDecimal summaryTaxable = payslip == null ? null : amount(c, payslip, "net_taxable");
+        if (summaryTaxable != null && summaryTaxable.compareTo(netTaxable) != 0) {
+            c.add(Rule.MONEY, "payslip.net_taxable " + summaryTaxable + " is not the net taxable " + netTaxable);
+        }
+        BigDecimal subtotal = amount(c, total, "subtotal_price");
+        if (subtotal != null && subtotal.compareTo(netBeforeTax) != 0) {
+            c.add(Rule.MONEY, "total.subtotal_price " + subtotal + " is not the net pay before tax " + netBeforeTax);
+        }
+        BigDecimal taxRate = amount(c, total, "tax_rate");
+        BigDecimal tax = amount(c, total, "tax_price");
+        if (summaryTaxable != null && taxRate != null && tax != null
+                && tax.compareTo(percent(summaryTaxable, taxRate)) != 0) {
+            c.add(Rule.MONEY, "the income tax " + tax + " is not " + summaryTaxable + " x " + taxRate + " / 100 = "
+                    + percent(summaryTaxable, taxRate));
+        }
+    }
+
+    /** The amount of one side of a contribution: base x rate / 100. A line with a rate must have a base. */
+    private static BigDecimal checkContribution(Checker c, int i, JsonObject line, String rateKey, String amountKey) {
+        BigDecimal base = amount(c, line, "base");
+        BigDecimal rate = amount(c, line, rateKey);
+        BigDecimal value = amount(c, line, amountKey);
+        if (rate != null) {
+            if (base == null || value == null) {
+                c.add(Rule.MONEY, "salary line " + i + " '" + heading(line) + "' has the rate " + rate + " but base "
+                        + base + " and amount " + value);
+            } else {
+                expect(c, i, line, "base x " + rateKey + " / 100", percent(base, rate), value);
+            }
+        }
+        return value == null ? BigDecimal.ZERO : value;
+    }
+
+    private static void expect(Checker c, int i, JsonObject line, String what, BigDecimal expected, BigDecimal value) {
+        if (value == null || expected.compareTo(value) != 0) {
+            c.add(Rule.MONEY, "salary line " + i + " '" + heading(line) + "' shows " + value + ", but " + what
+                    + " is " + expected);
+        }
+    }
+
+    private static BigDecimal percent(BigDecimal base, BigDecimal rate) {
+        return base.multiply(rate).movePointLeft(2).setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private static String heading(JsonObject line) {
+        return line.has("heading") ? line.get("heading").getAsString() : "";
+    }
+
+    private static int headingIndex(List<JsonObject> lines, String heading) {
+        for (int i = 0; i < lines.size(); i++) {
+            if (heading(lines.get(i)).equals(heading)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /** The violations of rule 5 in the JSON of a payslip. For a test that has the annotation and no files. */
+    static List<String> payslipMoneyViolations(JsonObject json) {
+        Doc d = new Doc("payslip", "payslip");
+        d.json = json;
+        d.pageText = "";
+        List<Violation> out = new ArrayList<>();
+        checkMoney(new Checker(d, out));
+        return out.stream().map(Violation::detail).toList();
     }
 
     private static void checkSum(Checker c, JsonArray items, String itemKey, JsonObject total, String totalKey) {

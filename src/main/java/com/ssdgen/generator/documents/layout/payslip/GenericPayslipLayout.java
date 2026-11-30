@@ -36,6 +36,9 @@ import java.util.stream.Collectors;
 
 @ApplicationScoped
 public class GenericPayslipLayout implements PayslipLayout {
+    // The top of the page content, and the height of the content: 12 points of margin at the top and at the bottom
+    private static final float PAGE_TOP = 830;
+    private static final float CONTENT_HEIGHT = PAGE_TOP - 12;
     private final float fontSize = 9.5f;
     private PDFont[] fonts;
     PayslipModel model;
@@ -292,59 +295,33 @@ public class GenericPayslipLayout implements PayslipLayout {
         }
         this.compContactAvailable = -1;
         this.ciDAvailable = -1;
-        // table Third part
-        thirdPart =  new TableRowBox(configRow1v1,0,0);
-        SalaryBox salaryTable = new SalaryBox(0, 0, this.model .getSalaryTable(),fonts[2], fonts[1], fontSize, model.getRandom(), annot);
-        CompanyInfoBoxPayslip employeeInfotry = new CompanyInfoBoxPayslip(companyInfoBox.concatContainersVertically
-                (new ElementBox[]{emptyBox, emptyBox, salaryTable }));
-
-        thirdPart.addElement(employeeInfotry,false);
-        payslipPage.addElement(thirdPart);
-        if(modeEval) {
-            for (int i = 0; i < salaryTable.getChosenFormatForEval().length; i++) {
-                pos_element++;
-                new SimpleTextBoxForEvaluation(salaryTable.getChosenFormatForEval()[i], pos_element).build(writerEval);
-            }
-        }
+        // The parts below the salary table come first, because the table gets the height that the other parts leave
+        // on the page (PAY-5). The evaluation file keeps the order of the page.
+        List<String> evalBelowTable = new ArrayList<>();
         if (LeaveInfosAvailable != -1){
         fourthPart =  new TableRowBox(configRow2v1,0,0);
             Map<Integer, ElementBox> sumUpElements = new HashMap<>();
             {
                 sumUpElements.put(1, new SumUpSalaryPayslipBox(sumUpSalaryPayslipBox.getSumUpSalaryTable1())); //companyAddIDCont); iSumUpr
             }
-            if(modeEval) {
-                pos_element++;
-                new SimpleTextBoxForEvaluation("SumUpTable1", pos_element).build(writerEval);
-            }
+            evalBelowTable.add("SumUpTable1");
             int rnd = model.getRandom().nextInt(4);
             switch (rnd){
                 case 0 :
                     sumUpElements.put(2,new LeaveInfoPayslipBox (leaveInfoPayslipBox.getLeaveInformationTable1()));
-                    if(modeEval) {
-                        pos_element++;
-                        new SimpleTextBoxForEvaluation("LeaveInfoTable1", pos_element).build(writerEval);
-                    }
+                    evalBelowTable.add("LeaveInfoTable1");
                     break;
                 case 1 :
                     sumUpElements.put(2,new LeaveInfoPayslipBox (leaveInfoPayslipBox.getLeaveInformationTable2()));
-                    if(modeEval) {
-                        pos_element++;
-                        new SimpleTextBoxForEvaluation("LeaveInfoTable2", pos_element).build(writerEval);
-                    }
+                    evalBelowTable.add("LeaveInfoTable2");
                     break;
                 case 2 :
                     sumUpElements.put(2,new LeaveInfoPayslipBox (leaveInfoPayslipBox.getLeaveInformationTable3()));
-                    if(modeEval) {
-                        pos_element++;
-                        new SimpleTextBoxForEvaluation("LeaveInfoTable3", pos_element).build(writerEval);
-                    }
+                    evalBelowTable.add("LeaveInfoTable3");
                     break;
                 case 3 :
                     sumUpElements.put(2,new LeaveInfoPayslipBox (leaveInfoPayslipBox.getLeaveInformationTable4()));
-                    if(modeEval) {
-                        pos_element++;
-                        new SimpleTextBoxForEvaluation("LeaveInfoTable4", pos_element).build(writerEval);
-                    }
+                    evalBelowTable.add("LeaveInfoTable4");
                     break;
             }
             for(int i =0; i < sumUpElements.size(); i++)
@@ -355,27 +332,39 @@ public class GenericPayslipLayout implements PayslipLayout {
             {
                 sumUpElements.put(1, new SumUpSalaryPayslipBox(sumUpSalaryPayslipBox.getSumUpSalaryTable2())); //companyAddIDCont); iSumUpr
             }
-            if(modeEval) {
-                pos_element++;
-                new SimpleTextBoxForEvaluation("SumUpTable2", pos_element).build(writerEval);
-            }
+            evalBelowTable.add("SumUpTable2");
             for(int i =0; i < sumUpElements.size(); i++)
                 fourthPart.addElement(sumUpElements.get(i+1), false);
         }
-
-        payslipPage.addElement(fourthPart);
-
         if(!conventionWithComp){
             fifthPart =  new TableRowBox(configRow1v1,0,0);
             fifthPart.addElement(new EmployeeInfoPayslipBox(employeeInfoPayslipBox.concatContainersVertically
                     (new ElementBox[]{emptyBox,employeeInfoPayslipBox.getConvCollectBlock()})),false);
+            evalBelowTable.add("CCN");
+        }
+        // table Third part: the two empty lines above the table, and the table in the height that is left
+        float tableHeight = CONTENT_HEIGHT - payslipPage.getBBox().getHeight() - 2 * emptyBox.getBBox().getHeight()
+                - fourthPart.getBBox().getHeight() - (fifthPart == null ? 0 : fifthPart.getBBox().getHeight());
+        thirdPart =  new TableRowBox(configRow1v1,0,0);
+        SalaryBox salaryTable = new SalaryBox(0, 0, this.model .getSalaryTable(),fonts[2], fonts[1], fontSize, model.getRandom(), annot, tableHeight);
+        CompanyInfoBoxPayslip employeeInfotry = new CompanyInfoBoxPayslip(companyInfoBox.concatContainersVertically
+                (new ElementBox[]{emptyBox, emptyBox, salaryTable }));
+
+        thirdPart.addElement(employeeInfotry,false);
+        payslipPage.addElement(thirdPart);
+        payslipPage.addElement(fourthPart);
+        if (fifthPart != null) {
             payslipPage.addElement(fifthPart);
-            if(modeEval) {
+        }
+        if(modeEval) {
+            List<String> evalNames = new ArrayList<>(List.of(salaryTable.getChosenFormatForEval()));
+            evalNames.addAll(evalBelowTable);
+            for (String evalName : evalNames) {
                 pos_element++;
-                new SimpleTextBoxForEvaluation("CCN", pos_element).build(writerEval);
+                new SimpleTextBoxForEvaluation(evalName, pos_element).build(writerEval);
             }
         }
-        payslipPage.translate(30,830);
+        payslipPage.translate(30, PAGE_TOP);
         payslipPage.build(stream,writer);
         stream.close();
         writer.writeEndElement();

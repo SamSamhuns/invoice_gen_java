@@ -19,6 +19,7 @@ import org.apache.pdfbox.pdmodel.font.PDFont;
 
 import javax.xml.stream.XMLStreamWriter;
 import java.awt.Color;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -30,16 +31,22 @@ import java.util.logging.Logger;
 public class SalaryBox extends ElementBox {
 
     private static final Logger LOGGER = Logger.getLogger(VerticalContainer.class.getName());
+    // The space above each line of the table, and the smallest font size of the lines, in points (PAY-5)
+    private static final float LINE_GAP = 5;
+    private static final float MIN_FONT_SIZE = 5;
     private final PDFont font;
     private final PDFont fontB;
     private final float fontSize;
     private Color headBackgroundColor;
     private Color bodyBackgroundColor;
-    private final VerticalContainer container;
+    private final float posX;
+    private final float posY;
+    private VerticalContainer container;
     private final SalaryCotisationTable salaryContainer;
     private String[] chosenFormatForEval;
     private final Random rnd;
     private final PayslipAnnotModel annot;
+    private final Map<String, String> headLabels = new HashMap<>();
 
     private static final List<String[]> tableFormat = new ArrayList<>();
     static {
@@ -60,17 +67,22 @@ public class SalaryBox extends ElementBox {
         return rnd;
     }
 
-    /** The annotation gets a line for each line of the table, with the text of each cell that is not empty. */
+    /**
+     * The annotation gets a line for each line of the table, with the text of each cell that is not empty. The table
+     * is not higher than maxHeight when the lines fit with a font size of at least 5 points: if the lines do not fit
+     * with a gap of 5 points between them, the gap gets smaller, and then the font size (PAY-5).
+     */
     public SalaryBox(float posX, float posY, SalaryCotisationTable salaryContainer, PDFont font, PDFont fontB,
-            float fontSize, Random rnd, PayslipAnnotModel annot) throws Exception {
-        container = new VerticalContainer(posX, posY, 0);
+            float fontSize, Random rnd, PayslipAnnotModel annot, float maxHeight) throws Exception {
+        this.posX = posX;
+        this.posY = posY;
         this.salaryContainer = salaryContainer;
         this.font = font;
         this.fontB = fontB;
         this.fontSize = fontSize;
         this.rnd = rnd;
         this.annot = annot;
-        this.init();
+        this.init(maxHeight);
     }
 
     private String getProductElement(SalaryLine salaryLine, String colName) {
@@ -87,45 +99,30 @@ public class SalaryBox extends ElementBox {
                 salaryElement = salaryLine.getHeading();
                 break;
             case "Base":
-                if (salaryLine.getBase() == 0)
-                    salaryElement = "";
-                else {
-                    salaryElement = String.format(Locale.ROOT, "%.2f", salaryLine.getBase());
-                }
+                salaryElement = amount(salaryLine.getBase());
                 break;
             case "TxSalarial":
-                if (salaryLine.getSalaryRate() == 0)
-                    salaryElement = "";
-                else {
-                    salaryElement = String.format(Locale.ROOT, "%.2f", salaryLine.getSalaryRate());
-                }
+                salaryElement = amount(salaryLine.getSalaryRate());
                 break;
             case "CtSalarial":
-                if (salaryLine.getEmployeeContributions() == 0)
-                    salaryElement = "";
-                else {
-                    salaryElement = String.format(Locale.ROOT, "%.2f", salaryLine.getEmployeeContributions());
-                }
+                salaryElement = amount(salaryLine.getEmployeeContributions());
                 break;
             case "TxPatrnl":
-                if (salaryLine.getEmployerRate() == 0)
-                    salaryElement = "";
-                else {
-                    salaryElement = String.format(Locale.ROOT, "%.2f", salaryLine.getEmployerRate());
-                }
+                salaryElement = amount(salaryLine.getEmployerRate());
                 break;
             case "CotPatrnl":
-                if (salaryLine.getEmployerContributions() == 0)
-                    salaryElement = "";
-                else {
-                    salaryElement = String.format(Locale.ROOT, "%.2f", salaryLine.getEmployerContributions());
-                }
+                salaryElement = amount(salaryLine.getEmployerContributions());
                 break;
 
             default:
                 return "Invalid Product Name";
         }
         return salaryElement;
+    }
+
+    // A value with two decimals. The page shows no value for null or zero.
+    private static String amount(BigDecimal value) {
+        return value == null || value.signum() == 0 ? "" : String.format(Locale.ROOT, "%.2f", value);
     }
 
     // Puts the text of a cell into the field of its column
@@ -141,60 +138,86 @@ public class SalaryBox extends ElementBox {
         }
     }
 
-    private void init() throws Exception {
-        final Map<String, String> headLabels = new HashMap<>();
-        {
-            headLabels.put("Rubrique", salaryContainer.getHeadingHead());
-            headLabels.put("Element", salaryContainer.getCodeElementHead());
-            headLabels.put("Base", salaryContainer.getBaseHead());
-            headLabels.put("TxSalarial", salaryContainer.getSalaryRateHead());
-            headLabels.put("CtSalarial", salaryContainer.getEmployeeContrHead());
-            headLabels.put("TxPatrnl", salaryContainer.getEmployerRateHead());
-            headLabels.put("CotPatrnl", salaryContainer.getEmployerContrHead());
-        }
+    private void init(float maxHeight) throws Exception {
+        headLabels.put("Rubrique", salaryContainer.getHeadingHead());
+        headLabels.put("Element", salaryContainer.getCodeElementHead());
+        headLabels.put("Base", salaryContainer.getBaseHead());
+        headLabels.put("TxSalarial", salaryContainer.getSalaryRateHead());
+        headLabels.put("CtSalarial", salaryContainer.getEmployeeContrHead());
+        headLabels.put("TxPatrnl", salaryContainer.getEmployerRateHead());
+        headLabels.put("CotPatrnl", salaryContainer.getEmployerContrHead());
 
         int chosenFormatIndex = getRandom().nextInt(tableFormat.size());
         float[] configRow = tableConfig.get(chosenFormatIndex);
         String[] chosenFormat = tableFormat.get(chosenFormatIndex);
         chosenFormatForEval = chosenFormat;
-        TableRowBox head = new TableRowBox(configRow, 0, 0, VAlign.BOTTOM);
-        head.setBackgroundColor(Color.LIGHT_GRAY);
 
-        // The cells get the classes of their column (ANN-4)
-        for (String colname : chosenFormat) {
-            head.addElement(new SimpleTextBox(fontB, fontSize + 1, 0, 0, headLabels.get(colname), Color.black, null,
-                    HAlign.CENTER, EntityTag.header(colname)), false);
-
-        }
-        container.addElement(head);
-
-        int salarylineNum = 0;
         for (SalaryLine salaryLine : salaryContainer.getSalaryTableLines()) {
-            TableRowBox productLine = new TableRowBox(configRow, 0, 0);
-            HAlign halign;
-            salarylineNum++;
-            String salaryElement;
             PayslipAnnotModel.Line annotLine = new PayslipAnnotModel.Line();
             for (String colname : chosenFormat) {
-                salaryElement = getProductElement(salaryLine, colname);
-                halign = HAlign.LEFT;
-                productLine.addElement(new SimpleTextBox(fontB, fontSize, 0, 0, salaryElement, Color.BLACK, null,
-                        halign, EntityTag.item(colname)), false);
+                String salaryElement = getProductElement(salaryLine, colname);
                 if (!salaryElement.isEmpty()) {
                     annotate(annotLine, colname, VerifCharEncoding.shownText(salaryElement, fontB));
                 }
             }
             annot.getSalaryLines().add(annotLine);
-            // container.addElement(new HorizontalLineBox(0,0, head.getBBox().getWidth()+30,
-            // 0));
-            container.addElement(new BorderBox(Color.WHITE, Color.WHITE, 0, 0, 0, 0, 5));
+        }
+
+        // The largest font size with which the lines fit without a gap, then the largest gap that fits
+        float size = fontSize;
+        layOut(chosenFormat, configRow, size, 0);
+        while (container.getBBox().getHeight() > maxHeight && size > MIN_FONT_SIZE) {
+            size -= 0.5f;
+            layOut(chosenFormat, configRow, size, 0);
+        }
+        float space = maxHeight - container.getBBox().getHeight();
+        layOut(chosenFormat, configRow, size,
+                Math.max(0, Math.min(LINE_GAP, space / salaryContainer.getSalaryTableLines().size())));
+    }
+
+    // Makes the rows of the table with the font size and the gap above each line
+    private void layOut(String[] chosenFormat, float[] configRow, float size, float gap) throws Exception {
+        float[] columns = columnWidths(chosenFormat, configRow, size + 1);
+        container = new VerticalContainer(posX, posY, 0);
+        TableRowBox head = new TableRowBox(columns, 0, 0, VAlign.BOTTOM);
+        head.setBackgroundColor(Color.LIGHT_GRAY);
+
+        // The cells get the classes of their column (ANN-4)
+        for (String colname : chosenFormat) {
+            head.addElement(new SimpleTextBox(fontB, size + 1, 0, 0, headLabels.get(colname), Color.black, null,
+                    HAlign.CENTER, EntityTag.header(colname)), false);
+
+        }
+        container.addElement(head);
+
+        for (SalaryLine salaryLine : salaryContainer.getSalaryTableLines()) {
+            TableRowBox productLine = new TableRowBox(columns, 0, 0);
+            for (String colname : chosenFormat) {
+                productLine.addElement(new SimpleTextBox(fontB, size, 0, 0, getProductElement(salaryLine, colname),
+                        Color.BLACK, null, HAlign.LEFT, EntityTag.item(colname)), false);
+            }
+            container.addElement(new BorderBox(Color.WHITE, Color.WHITE, 0, 0, 0, 0, gap));
             container.addElement(productLine);
-            // container.addElement(new BorderBox(Color.BLACK,Color.BLACK, 0,0, 0, 0, 5));
         }
 
         container.addElement(new HorizontalLineBox(0, 0, head.getBBox().getWidth(), 0));
         container.addElement(new BorderBox(Color.WHITE, Color.WHITE, 0, 0, 0, 0, 5));
+    }
 
+    /**
+     * The widths of the columns. A column is at least as wide as the widest word of its head, thus no head word breaks
+     * (VAL-11). The other columns share the width that is left in the proportions of configRow, thus the table keeps
+     * its width.
+     */
+    private float[] columnWidths(String[] chosenFormat, float[] configRow, float headSize) throws Exception {
+        float[] minWidths = new float[chosenFormat.length];
+        float width = 0;
+        for (int i = 0; i < chosenFormat.length; i++) {
+            minWidths[i] = new SimpleTextBox(fontB, headSize, 0, 0, headLabels.get(chosenFormat[i]))
+                    .getWidestWordWidth();
+            width += configRow[i];
+        }
+        return TableRowBox.columnWidths(configRow, minWidths, width);
     }
 
     @Override

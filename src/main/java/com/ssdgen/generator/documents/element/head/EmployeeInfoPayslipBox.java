@@ -195,25 +195,8 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getQualifLabel());
         Label.setPadding(0, 0, 2, 0);
         companyIDContainer.addElement(Label);
-        SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getAssignment(),
-                EntityTag.QE);
-        Value.setPadding(0, 0, 3, 0);
-        companyIDContainer.addElement(Value);
-
-        idContainer.addElement(companyIDContainer);
-
-        return idContainer;
-    }
-
-    public VerticalContainer getReleaseDateBlock() throws Exception {
-        VerticalContainer idContainer = new VerticalContainer(0, 0, 0);
-        HorizontalContainer companyIDContainer = new HorizontalContainer(0, 0);
-
-        SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0,
-                model.getEmployeeInformation().getReleaseDateLabel());
-        Label.setPadding(0, 0, 2, 0);
-        companyIDContainer.addElement(Label);
-        SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getReleaseDate());
+        SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0,
+                model.getEmployeeInformation().getQualification(), EntityTag.QE);
         Value.setPadding(0, 0, 3, 0);
         companyIDContainer.addElement(Value);
 
@@ -624,16 +607,16 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         TableRowBox firstPart2 = new TableRowBox(configRow, 0, 0);
         SimpleTextBox emptyBox = new SimpleTextBox(font, fontSize, 0, 0, "", Color.BLACK, null, HAlign.CENTER);
 
-        firstPart2.addElement(new EmployeeInfoPayslipBox(concatContainersVertically(new ElementBox[] {
-                getEmployeeRegNumberBlock(), getEmployeeDateStartBlock(), getJobBlock(), getQualifBlock() })), false);
+        firstPart2.addElement(new EmployeeInfoPayslipBox(column(configRow[0],
+                getEmployeeRegNumberBlock(), getEmployeeDateStartBlock(), getJobBlock(), getQualifBlock())), false);
         listOptClasses.add("DateStart");
         listOptClasses.add("Job");
         listOptClasses.add("Qualif");
-        firstPart2.addElement(new EmployeeInfoPayslipBox(concatContainersVertically(new ElementBox[] {
-                emptyBox, emptyBox, emptyBox, getClassificationBlock() })), false);
+        firstPart2.addElement(new EmployeeInfoPayslipBox(column(configRow[1],
+                emptyBox, emptyBox, emptyBox, getClassificationBlock())), false);
         listOptClasses.add("Classification");
-        firstPart2.addElement(new EmployeeInfoPayslipBox(concatContainersVertically(new ElementBox[] {
-                getSocialSecurityCeilingBlock(), emptyBox, getDateSeniorityBlock(), getCoeffBlock() })), false);
+        firstPart2.addElement(new EmployeeInfoPayslipBox(column(configRow[2],
+                getSocialSecurityCeilingBlock(), emptyBox, getDateSeniorityBlock(), getCoeffBlock())), false);
         listOptClasses.add("SSCN");
         listOptClasses.add("DateSeniority");
         listOptClasses.add("Coeff");
@@ -646,21 +629,21 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         TableRowBox firstPart2 = new TableRowBox(configRow, 0, 0);
         SimpleTextBox emptyBox = new SimpleTextBox(font, fontSize, 0, 0, "", Color.BLACK, null, HAlign.CENTER);
 
-        firstPart2.addElement(new EmployeeInfoPayslipBox(concatContainersVertically(new ElementBox[] {
-                getEmployeeDateStartBlock(), getJobBlock(), getQualifBlock() })), false);
+        firstPart2.addElement(new EmployeeInfoPayslipBox(column(configRow[0],
+                getEmployeeDateStartBlock(), getJobBlock(), getQualifBlock())), false);
         listOptClasses.add("DateStart");
         listOptClasses.add("Job");
         listOptClasses.add("Qualif");
-        firstPart2.addElement(new EmployeeInfoPayslipBox(concatContainersVertically(new ElementBox[] {
-                getReleaseDateBlock(), getHourlyRateBlock(), getClassificationBlock() })), false);
-        listOptClasses.add("ReleaseDate");
+        firstPart2.addElement(new EmployeeInfoPayslipBox(column(configRow[1],
+                getTimeTableBlock(), getHourlyRateBlock(), getClassificationBlock())), false);
+        listOptClasses.add("TimeTable");
         listOptClasses.add("HourlyRate");
         listOptClasses.add("Classification");
-        firstPart2.addElement(new EmployeeInfoPayslipBox(concatContainersVertically(new ElementBox[] {
-                emptyBox, emptyBox, getCoeffBlock() })), false);
+        firstPart2.addElement(new EmployeeInfoPayslipBox(column(configRow[2],
+                emptyBox, emptyBox, getCoeffBlock())), false);
         listOptClasses.add("Coeff");
-        firstPart2.addElement(new EmployeeInfoPayslipBox(concatContainersVertically(new ElementBox[] {
-                emptyBox, emptyBox, getSocialSecurityCeilingBlock() })), false);
+        firstPart2.addElement(new EmployeeInfoPayslipBox(column(configRow[3],
+                emptyBox, emptyBox, getSocialSecurityCeilingBlock())), false);
         listOptClasses.add("SSCN");
         return firstPart2;
     }
@@ -671,20 +654,20 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         TableRowBox firstPart2 = new TableRowBox(configRow, 0, 0);
         SimpleTextBox emptyBox = new SimpleTextBox(font, fontSize, 0, 0, "", Color.BLACK, null, HAlign.CENTER);
 
-        firstPart2.addElement(new EmployeeInfoPayslipBox(concatContainersVertically(new ElementBox[] {
-                getEmployeeRegNumberBlock(), getEmployeeDateStartBlock(), getJobBlock(), getQualifBlock() })), false);
+        firstPart2.addElement(new EmployeeInfoPayslipBox(column(configRow[0],
+                getEmployeeRegNumberBlock(), getEmployeeDateStartBlock(), getJobBlock(), getQualifBlock())), false);
         listOptClasses.add("RegNumber");
         listOptClasses.add("DateStart");
         listOptClasses.add("Job");
         listOptClasses.add("Qualif");
-        firstPart2.addElement(new EmployeeInfoPayslipBox(concatContainersVertically(new ElementBox[] {
-                getEmployeeSucurityNumberBlock(), emptyBox, getDateSeniorityBlock(), getClassificationBlock() })),
+        firstPart2.addElement(new EmployeeInfoPayslipBox(column(configRow[1],
+                getEmployeeSucurityNumberBlock(), emptyBox, getDateSeniorityBlock(), getClassificationBlock())),
                 false);
         listOptClasses.add("ESSN");
         listOptClasses.add("DateSeniority");
         listOptClasses.add("Classification");
-        firstPart2.addElement(new EmployeeInfoPayslipBox(concatContainersVertically(new ElementBox[] {
-                emptyBox, emptyBox, getCoeffBlock() })), false);
+        firstPart2.addElement(new EmployeeInfoPayslipBox(column(configRow[2],
+                emptyBox, emptyBox, getCoeffBlock())), false);
         listOptClasses.add("Coeff");
         return firstPart2;
     }
@@ -695,18 +678,18 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         TableRowBox firstPart2 = new TableRowBox(configRow, 0, 0);
         SimpleTextBox emptyBox = new SimpleTextBox(font, fontSize, 0, 0, "", Color.BLACK, null, HAlign.CENTER);
 
-        firstPart2.addElement(new EmployeeInfoPayslipBox(concatContainersVertically(new ElementBox[] {
-                getAssignementBlock(), getJobBlock(), getCoeffBlock(), getClassificationBlock() })), false);
+        firstPart2.addElement(new EmployeeInfoPayslipBox(column(configRow[0],
+                getAssignementBlock(), getJobBlock(), getCoeffBlock(), getClassificationBlock())), false);
         listOptClasses.add("Assignement");
         listOptClasses.add("Job");
         listOptClasses.add("Coeff");
         listOptClasses.add("Classification");
-        firstPart2.addElement(new EmployeeInfoPayslipBox(concatContainersVertically(new ElementBox[] {
-                getCoefMinBlock(), getMonthlyPayBlock(), emptyBox, emptyBox })), false);
+        firstPart2.addElement(new EmployeeInfoPayslipBox(column(configRow[1],
+                getCoefMinBlock(), getMonthlyPayBlock(), emptyBox, emptyBox)), false);
         listOptClasses.add("CoeffMin");
         listOptClasses.add("MonthlyPay");
-        firstPart2.addElement(new EmployeeInfoPayslipBox(concatContainersVertically(new ElementBox[] {
-                getTimeTableBlock(), getHourlyRateBlock(), getMonthlyPayRefBlock() })), false);
+        firstPart2.addElement(new EmployeeInfoPayslipBox(column(configRow[2],
+                getTimeTableBlock(), getHourlyRateBlock(), getMonthlyPayRefBlock())), false);
         listOptClasses.add("TimeTable");
         listOptClasses.add("HourlyRate");
         listOptClasses.add("MonthlyPayRef");
@@ -719,21 +702,19 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         TableRowBox firstPart2 = new TableRowBox(configRow, 0, 0);
         SimpleTextBox emptyBox = new SimpleTextBox(font, fontSize, 0, 0, "", Color.BLACK, null, HAlign.CENTER);
 
-        firstPart2.addElement(new EmployeeInfoPayslipBox(
-                concatContainersVertically(new ElementBox[] { new HorizontalLineBox(0, 0, 550f, 0),
-                        getAssignementBlock(), getJobBlock(), getCoeffBlock(), getClassificationBlock(),
-                        new HorizontalLineBox(0, 0, 550f, 0), })),
-                false);
+        firstPart2.addElement(new EmployeeInfoPayslipBox(column(configRow[0], new HorizontalLineBox(0, 0, 550f, 0),
+                getAssignementBlock(), getJobBlock(), getCoeffBlock(), getClassificationBlock(),
+                new HorizontalLineBox(0, 0, 550f, 0))), false);
         listOptClasses.add("Assignement");
         listOptClasses.add("Job");
         listOptClasses.add("Classification");
         listOptClasses.add("Assignement");
-        firstPart2.addElement(new EmployeeInfoPayslipBox(concatContainersVertically(new ElementBox[] {
-                getCoefMinBlock(), getMonthlyPayBlock(), emptyBox, emptyBox })), false);
+        firstPart2.addElement(new EmployeeInfoPayslipBox(column(configRow[1],
+                getCoefMinBlock(), getMonthlyPayBlock(), emptyBox, emptyBox)), false);
         listOptClasses.add("CoeffMin");
         listOptClasses.add("MonthlyPay");
-        firstPart2.addElement(new EmployeeInfoPayslipBox(concatContainersVertically(new ElementBox[] {
-                getTimeTableBlock(), getHourlyRateBlock(), getMonthlyPayRefBlock() })), false);
+        firstPart2.addElement(new EmployeeInfoPayslipBox(column(configRow[2],
+                getTimeTableBlock(), getHourlyRateBlock(), getMonthlyPayRefBlock())), false);
         listOptClasses.add("TimeTable");
         listOptClasses.add("Hourlyrate");
         listOptClasses.add("MonthlyPayRef");
@@ -875,6 +856,19 @@ public class EmployeeInfoPayslipBox extends ElementBox {
                 idContainer })), false);
 
         return firstPart2;
+    }
+
+    /**
+     * Stacks the blocks of one column of a table. Each block gets the width of the column, thus a label and its value
+     * wrap in the column and do not go into the next column (PAY-5). A line keeps its length.
+     */
+    private static VerticalContainer column(float width, ElementBox... blocks) throws Exception {
+        VerticalContainer column = new VerticalContainer(0, 0, 0);
+        for (ElementBox block : blocks) {
+            block.setWidth(width);
+            column.addElement(block);
+        }
+        return column;
     }
 
     public VerticalContainer concatContainersVertically(ElementBox[] parts) throws Exception {

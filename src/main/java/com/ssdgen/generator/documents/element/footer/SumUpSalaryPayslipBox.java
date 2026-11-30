@@ -20,8 +20,6 @@ import org.apache.pdfbox.pdmodel.font.PDFont;
 
 import javax.xml.stream.XMLStreamWriter;
 import java.awt.Color;
-import java.math.BigDecimal;
-import java.util.Locale;
 
 public class SumUpSalaryPayslipBox extends ElementBox {
 
@@ -60,7 +58,7 @@ public class SumUpSalaryPayslipBox extends ElementBox {
 
     // The net pay before income tax, as the page shows it
     private String netBeforeTax() {
-        return String.format(Locale.ROOT, "%.2f", model.getSalaryTable().getNetSalary());
+        return model.getSalaryTable().getNetBeforeTax().toPlainString();
     }
 
     public VerticalContainer getNetAvantImpotBlock() throws Exception {
@@ -92,8 +90,8 @@ public class SumUpSalaryPayslipBox extends ElementBox {
         return idContainer;
     }
 
-    /** tax: the income tax as the page shows it. The net pay is the shown net pay before tax minus the shown tax. */
-    public VerticalContainer getNetAPayerBlock(String tax) throws Exception {
+    /** The net pay: the net pay before tax minus the income tax, as the page shows them. */
+    public VerticalContainer getNetAPayerBlock() throws Exception {
         float[] configRow = { 240f, 90f };
         VerticalContainer idContainer = new VerticalContainer(0, 0, 0);
         HorizontalContainer container = new HorizontalContainer(0, 0);
@@ -106,7 +104,7 @@ public class SumUpSalaryPayslipBox extends ElementBox {
         Label.setPadding(0, 0, 2, 0);
         Label.setWidth(configRow[0]);
         container.addElement(Label);
-        String netPay = new BigDecimal(netBeforeTax()).subtract(new BigDecimal(tax)).toPlainString();
+        String netPay = model.getSalaryTable().getNetPay().toPlainString();
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, netPay, EntityTag.NS);
         annot.getTotal().setTotalPrice(VerifCharEncoding.shownText(netPay, font));
         Value.setPadding(0, 0, 3, 0);
@@ -165,23 +163,21 @@ public class SumUpSalaryPayslipBox extends ElementBox {
         Label4.setWidth(configRow[0]);
         acquis.addElement(Label4);
 
-        String netTaxable = String.format(Locale.ROOT, "%.2f", model.getSalaryTable().getNetImposabel());
+        String netTaxable = model.getSalaryTable().getNetTaxable().toPlainString();
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, netTaxable, EntityTag.NSI);
         annot.getPayslip().setNetTaxable(VerifCharEncoding.shownText(netTaxable, font));
         Value.setPadding(0, 0, 3, 0);
         Value.setWidth(configRow[1]);
         acquis.addElement(Value);
 
-        float taux = 10 + model.getRandom().nextFloat() * 10;
-        String rate = String.format(Locale.ROOT, "%.2f", taux);
+        String rate = model.getSalaryTable().getIncomeTaxRate().toPlainString();
         SimpleTextBox Value1 = new SimpleTextBox(font, fontSize, 0, 0, rate, EntityTag.TXR);
         annot.getTotal().setTaxRate(VerifCharEncoding.shownText(rate, font));
         Value1.setPadding(0, 0, 3, 0);
         Value1.setWidth(configRow[2]);
         acquis.addElement(Value1);
 
-        float impot = model.getSalaryTable().getNetImposabel() * taux / 100;
-        String tax = String.format(Locale.ROOT, "%.2f", impot);
+        String tax = model.getSalaryTable().getIncomeTax().toPlainString();
         SimpleTextBox Value2 = new SimpleTextBox(font, fontSize, 0, 0, tax, EntityTag.TTX);
         annot.getTotal().setTaxPrice(VerifCharEncoding.shownText(tax, font));
         Value2.setPadding(0, 0, 3, 0);
@@ -192,7 +188,7 @@ public class SumUpSalaryPayslipBox extends ElementBox {
 
         idContainer.addElement(new HorizontalLineBox(0, 0, getNetAvantImpotBlock().getBBox().getWidth() + 10, 0));
 
-        idContainer.addElement(getNetAPayerBlock(tax));
+        idContainer.addElement(getNetAPayerBlock());
 
         idContainer.addElement(new HorizontalLineBox(0, 0, getNetAvantImpotBlock().getBBox().getWidth() + 10, 0));
         idContainer.addElement(new VerticalLineBox(0, 0, 0, idContainer.getBBox().getHeight())); // sumUp.getBBox().getPosY()
@@ -246,23 +242,21 @@ public class SumUpSalaryPayslipBox extends ElementBox {
         Label4.setWidth(configRow[0]);
         acquis.addElement(Label4);
 
-        String netTaxable = String.format(Locale.ROOT, "%.2f", model.getSalaryTable().getNetImposabel());
+        String netTaxable = model.getSalaryTable().getNetTaxable().toPlainString();
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, netTaxable, EntityTag.NSI);
         annot.getPayslip().setNetTaxable(VerifCharEncoding.shownText(netTaxable, font));
         Value.setPadding(0, 0, 3, 0);
         Value.setWidth(configRow[1]);
         acquis.addElement(Value);
 
-        float taux = 10 + model.getRandom().nextFloat() * 10;
-        String rate = String.format(Locale.ROOT, "%.2f", taux);
+        String rate = model.getSalaryTable().getIncomeTaxRate().toPlainString();
         SimpleTextBox Value1 = new SimpleTextBox(font, fontSize, 0, 0, rate, EntityTag.TXR);
         annot.getTotal().setTaxRate(VerifCharEncoding.shownText(rate, font));
         Value1.setPadding(0, 0, 3, 0);
         Value1.setWidth(configRow[2]);
         acquis.addElement(Value1);
 
-        float impot = model.getSalaryTable().getNetImposabel() * taux / 100;
-        String tax = String.format(Locale.ROOT, "%.2f", impot);
+        String tax = model.getSalaryTable().getIncomeTax().toPlainString();
         SimpleTextBox Value2 = new SimpleTextBox(font, fontSize, 0, 0, tax, EntityTag.TTX);
         annot.getTotal().setTaxPrice(VerifCharEncoding.shownText(tax, font));
         Value2.setPadding(0, 0, 3, 0);
@@ -273,7 +267,7 @@ public class SumUpSalaryPayslipBox extends ElementBox {
 
         idContainer.addElement(new HorizontalLineBox(0, 0, 500, 0));
 
-        idContainer.addElement(getNetAPayerBlock(tax));
+        idContainer.addElement(getNetAPayerBlock());
 
         idContainer.addElement(new HorizontalLineBox(0, 0, 500, 0));
         idContainer.addElement(new VerticalLineBox(0, 0, 0, idContainer.getBBox().getHeight())); // sumUp.getBBox().getPosY()

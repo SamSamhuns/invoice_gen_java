@@ -46,1368 +46,1368 @@
 
   {
     "category_code": "3",
-    "category": "Cadre et profession intellectuelle supérieures",
+    "category": "Executives and higher intellectual professions",
     "coeff_category": "executive",
     "list_job": [{
         "code": "31",
-        "label": "Profession libérale"
+        "label": "Self-employed professional"
       }, {
         "code": "311c",
-        "label": "Chirurgien dentistes"
+        "label": "Dentist"
       }, {
         "code": "311d",
-        "label": "Psychologues"
+        "label": "Psychologist"
       }, {
         "code": "311d",
-        "label": "psychanalystes"
+        "label": "Psychoanalyst"
       }, {
         "code": "311d",
-        "label": "psychothérapeute "
+        "label": "Psychotherapist"
       }, {
         "code": "311e",
-        "label": "Vétérinaires"
+        "label": "Veterinarian"
       }, {
         "code": "312a",
-        "label": "Avocats"
+        "label": "Lawyer"
       }, {
         "code": "331a",
-        "label": "Personnel de direction de la fonction publique"
+        "label": "Senior civil servant"
       }, {
         "code": "33",
-        "label": "Cadre de la fonction publique"
+        "label": "Public sector manager"
       }, {
         "code": "332a",
-        "label": "Ingénieur de l'Etat "
+        "label": "Government engineer"
       }, {
         "code": "332b",
-        "label": "Ingénieur de collectivité locale et d'hôpitaux"
+        "label": "Municipal and hospital engineer"
       }, {
         "code": "333a",
-        "label": "Magistrat"
+        "label": "Magistrate"
       }, {
         "code": "333b",
-        "label": "Inspecteur catégorie A des Impôts"
+        "label": "Senior tax inspector"
       }, {
         "code": "333b",
-        "label": "Inspecteur catégorie A du Trésor"
+        "label": "Senior treasury inspector"
       }, {
         "code": "333b",
-        "label": "Inspecteur catégorie A de Douanes"
+        "label": "Senior customs inspector"
       }, {
         "code": "333c",
-        "label": "Cadre de la Poste"
+        "label": "Postal service manager"
       }, {
         "code": "333d",
-        "label": "Cadre administratif "
+        "label": "Administrative manager"
       }, {
         "code": "333e",
-        "label": "Personnel administratif de catégorie A de l'Etat "
+        "label": "Senior government administrator"
       }, {
         "code": "333f",
-        "label": "Personnel administratif de catégorie A "
+        "label": "Senior administrative officer"
       }, {
         "code": "334a",
-        "label": "Officier d'armée "
+        "label": "Army officer"
       }, {
         "code": "334a",
-        "label": "Officier de la Gendarmerie "
+        "label": "Military police officer"
       }, {
         "code": "34",
-        "label": "Professeur"
+        "label": "Teacher"
       }, {
         "code": "341a",
-        "label": "Professeur agrégé et certifié de l'enseignement secondaire"
+        "label": "Secondary school teacher"
       }, {
         "code": "341b",
-        "label": "Chef d'établissement de l'enseignement secondaire "
+        "label": "Secondary school principal"
       }, {
         "code": "341b",
-        "label": "inspecteur"
+        "label": "Inspector"
       }, {
         "code": "342b",
-        "label": "Professeur et maître de conférences"
+        "label": "University lecturer"
       }, {
         "code": "342c",
-        "label": "Professeur agrégé et certifié "
+        "label": "Qualified teacher"
       }, {
         "code": "342d",
-        "label": "Enseignant temporaire "
+        "label": "Temporary teacher"
       }, {
         "code": "342f",
-        "label": "Directeur et chargé de recherche "
+        "label": "Research director"
       }, {
         "code": "342g",
-        "label": "Ingénieur d'étude et de recherche"
+        "label": "Research engineer"
       }, {
         "code": "342h",
-        "label": "Allocataire de la recherche publique"
+        "label": "Doctoral researcher"
       }, {
         "code": "343a",
-        "label": "Psychologue spécialiste "
+        "label": "Specialist psychologist"
       }, {
         "code": "344a",
-        "label": "Médecin hospitalier sans activité libérale"
+        "label": "Hospital doctor"
       }, {
         "code": "344b",
-        "label": "Médecin salarié non hospitalier"
+        "label": "Salaried physician"
       }, {
         "code": "344c",
-        "label": "Interne en médecine"
+        "label": "Medical intern"
       }, {
         "code": "344c",
-        "label": "Interne en pharmacie"
+        "label": "Pharmacy intern"
       }, {
         "code": "344d",
-        "label": "Pharmacien salarié"
+        "label": "Staff pharmacist"
       }, {
         "code": "351a",
-        "label": "Bibliothécaires"
+        "label": "Librarian"
       }, {
         "code": "351a",
-        "label": "Archivistes"
+        "label": "Archivist"
       }, {
         "code": "351a",
-        "label": "Conservateur "
+        "label": "Curator"
       }
 
       , {
         "code": "352a",
-        "label": "Journaliste"
+        "label": "Journalist"
       }, {
         "code": "352a",
-        "label": "Rédacteur en chef"
+        "label": "Editor-in-chief"
       }, {
         "code": "352b",
-        "label": "Auteur littéraire"
+        "label": "Author"
       }, {
         "code": "352b",
-        "label": "Scénariste"
+        "label": "Screenwriter"
       }, {
         "code": "352b",
-        "label": "Dialoguiste"
+        "label": "Scriptwriter"
       }, {
         "code": "353a",
-        "label": "Directeur de journal"
+        "label": "Newspaper publisher"
       }, {
         "code": "353a",
-        "label": "Administrateur de presse"
+        "label": "Press administrator"
       }, {
         "code": "353a",
-        "label": "Directeur d'édition "
+        "label": "Publishing director"
       }
 
       , {
         "code": "353b",
-        "label": "Responsable de production de l'audiovisuel"
+        "label": "Media production manager"
       }, {
         "code": "353c",
-        "label": "Cadre artistique de la réalisation de l'audiovisuel"
+        "label": "Film and TV director"
       }, {
         "code": "354a",
-        "label": "Artiste plasticien"
+        "label": "Visual artist"
       }, {
         "code": "354b",
-        "label": "Artiste de la musique et du chant"
+        "label": "Musician and singer"
       }, {
         "code": "354c",
-        "label": "Artiste dramatiques"
+        "label": "Actor"
       }, {
         "code": "354e",
-        "label": "Artiste de la danse"
+        "label": "Dancer"
       }, {
         "code": "354f",
-        "label": "Artiste du cirque et de spectacle divers"
+        "label": "Circus and variety performer"
       }, {
         "code": "354g",
-        "label": "Professeur d'art "
+        "label": "Art teacher"
       }, {
         "code": "37",
-        "label": "Cadre administratif et commercial"
+        "label": "Administrative and sales manager"
       }, {
         "code": "371a",
-        "label": "Cadre d'état-major administratif"
+        "label": "Senior administrative executive"
       }, {
         "code": "371a",
-        "label": "Cadre d'état-major financier"
+        "label": "Senior finance executive"
       }, {
         "code": "371a",
-        "label": "Cadre d'état-major commercial"
+        "label": "Senior sales executive"
       }
 
       , {
         "code": "372a",
-        "label": "Cadre chargé d'études économiques"
+        "label": "Economic analyst"
       }, {
         "code": "372a",
-        "label": "Cadre chargé d'études financières"
+        "label": "Financial analyst"
       }, {
         "code": "372a",
-        "label": "Cadre chargé d'études commerciales"
+        "label": "Market analyst"
       }, {
         "code": "372b",
-        "label": "Cadre du contrôle des services administratifs et financiers"
+        "label": "Internal control manager"
       }, {
         "code": "372c",
-        "label": "Cadre spécialiste de ressource humaine et du recrutement"
+        "label": "HR and recruitment manager"
       }, {
         "code": "372d",
-        "label": "Cadre spécialiste de la formation"
+        "label": "Training manager"
       }, {
         "code": "372e",
-        "label": "Juriste"
+        "label": "Jurist"
       }, {
         "code": "372f",
-        "label": "Cadre de la documentation, de l'archivage "
+        "label": "Records manager"
       }, {
         "code": "373a",
-        "label": "Cadre de service financier "
+        "label": "Finance manager"
       }, {
         "code": "373a",
-        "label": "Cadre comptable "
+        "label": "Accounting manager"
       }, {
         "code": "373b",
-        "label": "Cadre de service administratif"
+        "label": "Administrative services manager"
       }, {
         "code": "373c",
-        "label": "Cadre de service financier"
+        "label": "Finance manager"
       }, {
         "code": "373d",
-        "label": "Cadre de service administratif "
+        "label": "Administrative services manager"
       }, {
         "code": "374a",
-        "label": "Cadre de l'exploitation "
+        "label": "Operations manager"
       }, {
         "code": "374b",
-        "label": "Chef de produits"
+        "label": "Product manager"
       }, {
         "code": "374c",
-        "label": "Cadre commercial "
+        "label": "Sales manager"
       }, {
         "code": "374d",
-        "label": "Cadre commercial "
+        "label": "Sales manager"
       }, {
         "code": "375a",
-        "label": "Cadre de la publicité"
+        "label": "Advertising manager"
       }, {
         "code": "375b",
-        "label": "Cadre de relation publique et de la communication"
+        "label": "PR and communications manager"
       }, {
         "code": "376a",
-        "label": "Cadre de marchés financiers"
+        "label": "Financial markets executive"
       }, {
         "code": "376b",
-        "label": "Cadre des opérations bancaires"
+        "label": "Banking operations manager"
       }, {
         "code": "376c",
-        "label": "Cadre commercial de la banque"
+        "label": "Bank relationship manager"
       }, {
         "code": "376d",
-        "label": "Responsable de l'exploitation bancaire"
+        "label": "Bank branch manager"
       }, {
         "code": "376e",
-        "label": "Cadre de service technique des assurances"
+        "label": "Underwriting manager"
       }, {
         "code": "376f",
-        "label": "Cadre de service technique "
+        "label": "Technical services manager"
       }, {
         "code": "376g",
-        "label": "Cadre de l'immobilier"
+        "label": "Property manager"
       }, {
         "code": "377a",
-        "label": "Cadre de l'hôtellerie et de la restauration"
+        "label": "Hospitality manager"
       }, {
         "code": "38",
-        "label": "Ingénieur et cadre technique d'entreprises"
+        "label": "Engineering manager"
       }, {
         "code": "380a",
-        "label": "Directeur technique de grande entreprises"
+        "label": "Technical director"
       }, {
         "code": "381b",
-        "label": "Ingénieur et cadre d'étude et développement "
+        "label": "Development engineer"
       }, {
         "code": "381c",
-        "label": "Ingénieur et cadre de production et d'exploitation "
+        "label": "Production engineer"
       }, {
         "code": "382a",
-        "label": "Ingénieur et cadre d'étude du bâtiment et des travaux publics"
+        "label": "Construction design engineer"
       }, {
         "code": "382b",
-        "label": "Architecte salarié"
+        "label": "Staff architect"
       }, {
         "code": "382c",
-        "label": "Ingénieur de travaux du bâtiment et de travaux publics"
+        "label": "Construction engineer"
       }, {
         "code": "382c",
-        "label": "Cadre de chantier et conducteur de travaux du bâtiment "
+        "label": "Construction site manager"
       }, {
         "code": "382d",
-        "label": "Ingénieur et cadre technico-commerciaux en travaux publics"
+        "label": "Public works sales engineer"
       }, {
         "code": "383a",
-        "label": "Ingénieur recherche et développement en électricité"
+        "label": "Electrical R&D engineer"
       }, {
         "code": "383a",
-        "label": "Ingénieur recherche et développement en électronique"
+        "label": "Electronics R&D engineer"
       }, {
         "code": "383b",
-        "label": "Ingénieur de fabrication en matériel électrique"
+        "label": "Electrical manufacturing engineer"
       }, {
         "code": "383b",
-        "label": "Ingénieur de fabrication en matériel électronique"
+        "label": "Electronics manufacturing engineer"
       }, {
         "code": "383c",
-        "label": "Ingénieur technico-commerciaux en matériel électrique "
+        "label": "Electrical sales engineer"
       }, {
         "code": "383c",
-        "label": "Ingénieur technico-commerciaux en matériel électronique professionnel"
+        "label": "Electronics sales engineer"
       }, {
         "code": "384a",
-        "label": "Ingénieur recherche et développement en mécanique et travail des métaux"
+        "label": "Mechanical R&D engineer"
       }, {
         "code": "384b",
-        "label": "Ingénieur de fabrication en mécanique et travail des métaux"
+        "label": "Mechanical manufacturing engineer"
       }, {
         "code": "384c",
-        "label": "Ingénieur en matériel mécanique professionnel"
+        "label": "Mechanical equipment engineer"
       }, {
         "code": "385a",
-        "label": "Ingénieur recherche et développement de industrie de transformation"
+        "label": "Process industry R&D engineer"
       }, {
         "code": "385b",
-        "label": "Ingénieur de fabrication des industries de transformation "
+        "label": "Process engineer"
       }, {
         "code": "385c",
-        "label": "Ingénieur et cadre technico-commercial des industries de transformation"
+        "label": "Process industry sales engineer"
       }, {
         "code": "386b",
-        "label": "Ingénieur et cadre d'étude, recherche et développement de la distribution d'énergie"
+        "label": "Energy distribution R&D engineer"
       }, {
         "code": "386c",
-        "label": "Ingénieur et cadre d'étude, recherche et développement de autre industrie"
+        "label": "Industrial R&D engineer"
       }, {
         "code": "386d",
-        "label": "Ingénieur et cadre de la production et de la distribution d'énergie"
+        "label": "Energy supply engineer"
       }, {
         "code": "386e",
-        "label": "Ingénieur et cadre de fabrication "
+        "label": "Manufacturing engineer"
       }, {
         "code": "387a",
-        "label": "Ingénieur et cadre des achats et approvisionnements industriels"
+        "label": "Procurement manager"
       }, {
         "code": "387b",
-        "label": "Ingénieur et cadre de la logistique "
+        "label": "Logistics manager"
       }, {
         "code": "387c",
-        "label": "Ingénieur et cadre de méthode de production"
+        "label": "Production methods engineer"
       }, {
         "code": "387d",
-        "label": "Ingénieur et cadre du contrôle-qualité"
+        "label": "Quality control engineer"
       }, {
         "code": "387e",
-        "label": "Ingénieur et cadre de la maintenance"
+        "label": "Maintenance engineer"
       }, {
         "code": "387f",
-        "label": "Ingénieur et cadre technique de l'environnement"
+        "label": "Environmental engineer"
       }, {
         "code": "388a",
-        "label": "Ingénieur et cadre d'étude, recherche et développement en informatique"
+        "label": "Software engineer"
       }, {
         "code": "388b",
-        "label": "Ingénieur et cadre d'administration en informatique"
+        "label": "IT systems manager"
       }, {
         "code": "388c",
-        "label": "Chef de projet informatiques"
+        "label": "IT project manager"
       }, {
         "code": "388d",
-        "label": "Ingénieur et cadre technico-commercial en informatique"
+        "label": "IT sales engineer"
       }, {
         "code": "388d",
-        "label": "Ingénieur et cadre technico-commercial en télécommunication"
+        "label": "Telecoms sales engineer"
       }, {
         "code": "388e",
-        "label": "Ingénieur et cadre spécialiste des télécommunications"
+        "label": "Telecommunications engineer"
       }, {
         "code": "389a",
-        "label": "Ingénieur et cadre technique de l'exploitation des transports"
+        "label": "Transport operations engineer"
       }, {
         "code": "389b",
-        "label": "Officier et cadre navigant technique et commercial"
+        "label": "Flight crew officer"
       }, {
         "code": "389c",
-        "label": "Officier et cadre navigant technique de la marine marchande"
+        "label": "Merchant navy officer"
       }
     ]
   },
   {
     "category_code": "4",
-    "category": "Profession intermédiaire",
+    "category": "Intermediate professions",
     "coeff_category": "intermediate",
     "list_job": [{
       "code": "421a",
-      "label": "Instituteur"
+      "label": "Schoolteacher"
     }, {
       "code": "421b",
-      "label": "Professeur des écoles"
+      "label": "Primary school teacher"
     }, {
       "code": "422a",
-      "label": "Professeur d'enseignement général des collèges"
+      "label": "Middle school teacher"
     }, {
       "code": "422b",
-      "label": "Professeur de lycée professionnel"
+      "label": "Vocational school teacher"
     }, {
       "code": "422c",
-      "label": "Maître auxiliaire et professeur contractuel "
+      "label": "Contract teacher"
     }, {
       "code": "422d",
-      "label": "Conseiller principaux d'éducation"
+      "label": "Senior education adviser"
     }, {
       "code": "422e",
-      "label": "Surveillant et aide-éducateur "
+      "label": "Teaching assistant"
     }, {
       "code": "423a",
-      "label": "Moniteur d'école de conduite"
+      "label": "Driving instructor"
     }, {
       "code": "423b",
-      "label": "Formateur et animateur de formation continue"
+      "label": "Vocational trainer"
     }, {
       "code": "424a",
-      "label": "Moniteur et éducateur sportif"
+      "label": "Sports instructor"
     }, {
       "code": "425a",
-      "label": "Cadre intermédiaire du patrimoine"
+      "label": "Heritage officer"
     }, {
       "code": "43",
-      "label": "Profession intermédiaire de la santé et du travail social"
+      "label": "Health and social care worker"
     }, {
       "code": "431a",
-      "label": "Cadre infirmier "
+      "label": "Nurse manager"
     }, {
       "code": "431b",
-      "label": "Infirmier psychiatrique"
+      "label": "Psychiatric nurse"
     }, {
       "code": "431c",
-      "label": "Puéricultrice"
+      "label": "Paediatric nurse"
     }, {
       "code": "431d",
-      "label": "Infirmier spécialisé "
+      "label": "Specialist nurse"
     }, {
       "code": "431e",
-      "label": "Sage-femme salariée"
+      "label": "Staff midwife"
     }, {
       "code": "431f",
-      "label": "Infirmier en soin généraux"
+      "label": "Registered nurse"
     }, {
       "code": "432b",
-      "label": "Rééducateurs"
+      "label": "Physiotherapist"
     }, {
       "code": "433a",
-      "label": "Technicien médical"
+      "label": "Medical technician"
     }, {
       "code": "433b",
-      "label": "Opticien lunetier et audioprothésiste"
+      "label": "Optician and audiologist"
     }, {
       "code": "433c",
-      "label": "Spécialiste de l'appareillage médical "
+      "label": "Medical device specialist"
     }, {
       "code": "433d",
-      "label": "Préparateur en pharmacie"
+      "label": "Pharmacy technician"
     }, {
       "code": "434a",
-      "label": "Cadre de l'intervention socio-éducative"
+      "label": "Social work manager"
     }, {
       "code": "434b",
-      "label": "Assistant de service social"
+      "label": "Social worker"
     }, {
       "code": "434c",
-      "label": "Conseiller en économie sociale familiale"
+      "label": "Family support worker"
     }, {
       "code": "434d",
-      "label": "Educateur spécialisés"
+      "label": "Specialist educator"
     }, {
       "code": "434e",
-      "label": "Moniteur éducateurs"
+      "label": "Assistant educator"
     }, {
       "code": "434f",
-      "label": "Educateur technique spécialisés, moniteur d'atelier"
+      "label": "Workshop instructor"
     }, {
       "code": "434g",
-      "label": "Educateur de jeune enfants"
+      "label": "Early years educator"
     }, {
       "code": "435a",
-      "label": "Directeur de centre socioculturel et de loisirs"
+      "label": "Community centre manager"
     }, {
       "code": "435b",
-      "label": "Animateur socioculturel et de loisirs"
+      "label": "Community activity leader"
     }, {
       "code": "441a",
-      "label": "Clergé séculier"
+      "label": "Parish priest"
     }, {
       "code": "441b",
-      "label": "Clergé régulier"
+      "label": "Monk"
     }, {
       "code": "451a",
-      "label": "Profession intermédiaire de la Poste"
+      "label": "Postal supervisor"
     }, {
       "code": "451b",
-      "label": "Profession intermédiaire administrative"
+      "label": "Administrative officer"
     }, {
       "code": "451c",
-      "label": "Contrôleur des Impôts"
+      "label": "Tax auditor"
     }, {
       "code": "451d",
-      "label": "Ingénieur du contrôle de la navigation aérienne"
+      "label": "Air traffic controller"
     }, {
       "code": "451e",
-      "label": "Personnel administratif de catégorie B de l'Etat"
+      "label": "Civil service officer"
     }, {
       "code": "451g",
-      "label": "Profession intermédiaire administrative de collectivités locales"
+      "label": "Local government officer"
     }, {
       "code": "451h",
-      "label": "Profession intermédiaire administrative de hôpitaux"
+      "label": "Hospital administrator"
     }, {
       "code": "461b",
-      "label": "Secrétaire de direction, assistant de direction"
+      "label": "Executive assistant"
     }, {
       "code": "461c",
-      "label": "Secrétaire de niveau supérieur "
+      "label": "Senior secretary"
     }, {
       "code": "461d",
-      "label": "Maîtrise et technicien de service financier "
+      "label": "Accounting technician"
     }, {
       "code": "461e",
-      "label": "Maîtrise et technicien administratif de service juridique "
+      "label": "Paralegal"
     }, {
       "code": "461f",
-      "label": "Maîtrise et technicien administratif "
+      "label": "Administrative supervisor"
     }, {
       "code": "462a",
-      "label": "Chef de petite surface de vente"
+      "label": "Shop manager"
     }, {
       "code": "462b",
-      "label": "Maîtrise de l'exploitation de magasin de vente"
+      "label": "Retail supervisor"
     }, {
       "code": "462d",
-      "label": "Animateur commerciaal de magasin de vente"
+      "label": "Store sales coordinator"
     }, {
       "code": "462e",
-      "label": "Profession intermédiaire commerciale "
+      "label": "Sales coordinator"
     }, {
       "code": "463a",
-      "label": "Technicien commercial et technico-commercial"
+      "label": "Technical sales representative"
     }, {
       "code": "463a",
-      "label": "Représentant en informatique"
+      "label": "IT sales representative"
     }, {
       "code": "463b",
-      "label": "Technicien commercial"
+      "label": "Sales technician"
     }, {
       "code": "463b",
-      "label": "Technico-commercial, représentant en bien d'équipement"
+      "label": "Equipment sales representative"
     }, {
       "code": "464a",
-      "label": "Assistant de la publicité, de relations publiques"
+      "label": "Advertising and PR assistant"
     }, {
       "code": "464b",
-      "label": "Interprète, traducteur"
+      "label": "Translator-interpreter"
     }, {
       "code": "465a",
-      "label": "Concepteur et assistant technique des arts graphiques"
+      "label": "Graphic designer"
     }, {
       "code": "465b",
-      "label": "Assistant technique de la réalisation des spectacles audiovisuels"
+      "label": "Production assistant"
     }, {
       "code": "465c",
-      "label": "Photographe"
+      "label": "Photographer"
     }, {
       "code": "466a",
-      "label": "Responsable commercial et administratif de transport de voyageur"
+      "label": "Passenger transport manager"
     }, {
       "code": "466b",
-      "label": "Responsable commercial et administratif de transport de marchandise"
+      "label": "Freight transport manager"
     }, {
       "code": "466c",
-      "label": "Responsable d'exploitation de transport de voyageur et de marchandise "
+      "label": "Transport operations manager"
     }, {
       "code": "467a",
-      "label": "Chargé de clientèle bancaire"
+      "label": "Personal banker"
     }, {
       "code": "467b",
-      "label": "Technicien des opérations bancaires"
+      "label": "Bank operations officer"
     }, {
       "code": "467c",
-      "label": "Profession intermédiaire technique et commerciale des assurances"
+      "label": "Insurance adviser"
     }, {
       "code": "467d",
-      "label": "Profession intermédiaire technique des organismes de sécurité sociale"
+      "label": "Social security officer"
     }, {
       "code": "468a",
-      "label": "Maîtrise de restauration "
+      "label": "Restaurant supervisor"
     }, {
       "code": "468b",
-      "label": "Maîtrise de l'hébergement"
+      "label": "Hotel supervisor"
     }, {
       "code": "47",
-      "label": "Technicien "
+      "label": "Technician"
     }, {
       "code": "471a",
-      "label": "Technicien d'étude et de conseil"
+      "label": "Technical adviser"
     }, {
       "code": "471b",
-      "label": "Technicien d'exploitation et de contrôle de la production"
+      "label": "Production control technician"
     }, {
       "code": "472a",
-      "label": "Dessinateur en bâtiment, travaux publics"
+      "label": "Construction draughtsman"
     }, {
       "code": "472b",
-      "label": "Géomètre, topographe"
+      "label": "Land surveyor"
     }, {
       "code": "472c",
-      "label": "Métreur et technicien diver du bâtiment et des travaux publics"
+      "label": "Quantity surveyor"
     }, {
       "code": "472d",
-      "label": "Technicien de travaux public de l'Etat et des collectivités locales"
+      "label": "Public works technician"
     }, {
       "code": "473a",
-      "label": "Dessinateur en électricité, électromécanique et électronique"
+      "label": "Electrical draughtsman"
     }, {
       "code": "473b",
-      "label": "Technicien de recherche-développement et de méthode de fabrication "
+      "label": "R&D and methods technician"
     }, {
       "code": "473c",
-      "label": "Technicien de fabrication et de contrôle-qualité"
+      "label": "Production and quality technician"
     }, {
       "code": "474a",
-      "label": "Dessinateur en construction mécanique et travail de métaux"
+      "label": "Mechanical draughtsman"
     }, {
       "code": "474b",
-      "label": "Technicien de recherche-développement et de méthode de fabrication "
+      "label": "R&D and methods technician"
     }, {
       "code": "474c",
-      "label": "Technicien de fabrication et de contrôle-qualité "
+      "label": "Production and quality technician"
     }, {
       "code": "475a",
-      "label": "Technicien de recherche-développement et de méthode de production"
+      "label": "R&D and methods technician"
     }, {
       "code": "475b",
-      "label": "Technicien de production et de contrôle-qualité "
+      "label": "Production and quality technician"
     }, {
       "code": "476a",
-      "label": "Assistant technique de l'imprimerie et de l'édition"
+      "label": "Print and publishing assistant"
     }, {
       "code": "476a",
-      "label": "Technicien de l'imprimerie et de l'édition"
+      "label": "Print and publishing technician"
     }, {
       "code": "476b",
-      "label": "Technicien de l'industrie de matériaux souples, de l'ameublement et du bois"
+      "label": "Textile and furniture technician"
     }, {
       "code": "477a",
-      "label": "Technicien de la logistique, du planning et de l'ordonnancement"
+      "label": "Logistics planner"
     }, {
       "code": "477b",
-      "label": "Technicien d'installation et de maintenance de équipement industriel "
+      "label": "Industrial maintenance technician"
     }, {
       "code": "477c",
-      "label": "Technicien d'installation et de maintenance de équipement non industriel "
+      "label": "Field service technician"
     }, {
       "code": "477d",
-      "label": "Technicien de l'environnement et du traitement des pollutions"
+      "label": "Environmental technician"
     }, {
       "code": "478a",
-      "label": "Technicien d'étude et de développement en informatique"
+      "label": "Software developer"
     }, {
       "code": "478b",
-      "label": "Technicien de production, d'exploitation en informatique"
+      "label": "IT operations technician"
     }, {
       "code": "478c",
-      "label": "Technicien d'installation"
+      "label": "Installation technician"
     }, {
       "code": "478c",
-      "label": "Technicien support en informatique"
+      "label": "IT support technician"
     }, {
       "code": "478d",
-      "label": "Technicien de télécommunication et de l'informatique des réseaux"
+      "label": "Network and telecoms technician"
     }, {
       "code": "479a",
-      "label": "Technicien de laboratoire de recherche publique "
+      "label": "Research laboratory technician"
     }, {
       "code": "479b",
-      "label": "Expert salarié de niveau technicien"
+      "label": "Technical expert"
     }, {
       "code": "480a",
-      "label": "Contremaître et agent d'encadrement "
+      "label": "Foreman"
     }, {
       "code": "480b",
-      "label": "Maître d'équipage de la marine marchande et de la pêche"
+      "label": "Boatswain"
     }, {
       "code": "481a",
-      "label": "Conducteur de travaux (non cadres)"
+      "label": "Works supervisor"
     }, {
       "code": "481b",
-      "label": "Chef de chantier (non cadres)"
+      "label": "Site foreman"
     }, {
       "code": "482a",
-      "label": "Agent de maîtrise en fabrication de matériel "
+      "label": "Equipment production supervisor"
     }, {
       "code": "483a",
-      "label": "Agent de maîtrise en construction mécanique"
+      "label": "Mechanical production supervisor"
     }, {
       "code": "484a",
-      "label": "Agent de maîtrise en fabrication "
+      "label": "Production supervisor"
     }, {
       "code": "484b",
-      "label": "Agent de maîtrise en fabrication "
+      "label": "Production supervisor"
     }, {
       "code": "485a",
-      "label": "Agent de maîtrise et technicien en production et distribution d'énergie"
+      "label": "Energy supply technician"
     }, {
       "code": "485b",
-      "label": "Agent de maîtrise en fabrication "
+      "label": "Production supervisor"
     }, {
       "code": "486b",
-      "label": "Agent de maîtrise en maintenance, installation en électricité et électronique"
+      "label": "Electrical maintenance supervisor"
     }, {
       "code": "486c",
-      "label": "Agent de maîtrise en maintenance, installation en électromécanique"
+      "label": "Electromechanical supervisor"
     }, {
       "code": "486d",
-      "label": "Agent de maîtrise en maintenance, installation en mécanique"
+      "label": "Mechanical maintenance supervisor"
     }, {
       "code": "486e",
-      "label": "Agent de maîtrise en entretien général, installation, travaux neuf "
+      "label": "General maintenance supervisor"
     }, {
       "code": "487a",
-      "label": "Responsable d'entrepôt, de magasinage"
+      "label": "Warehouse manager"
     }, {
       "code": "487b",
-      "label": "Responsable du tri, de l'emballage et de l'expédition "
+      "label": "Dispatch manager"
     }, {
       "code": "488a",
-      "label": "Maîtrise de restauration  "
+      "label": "Restaurant supervisor"
     }, {
       "code": "488b",
-      "label": "Maîtrise de restauration "
+      "label": "Restaurant supervisor"
     }]
   },
   {
     "category_code": "5",
-    "category": "Employés",
+    "category": "Employees",
     "coeff_category": "employee",
     "list_job": [{
       "code": "522a",
-      "label": "Agent de constatation ou de recouvrement des Impôts"
+      "label": "Tax collection officer"
     }, {
       "code": "523a",
-      "label": "Adjoint administratif de la fonction publique "
+      "label": "Civil service clerical officer"
     }, {
       "code": "523b",
-      "label": "Adjoint administratif de l'Etat et assimilé "
+      "label": "Government clerical officer"
     }, {
       "code": "523c",
-      "label": "Adjoint administratif des collectivités locales"
+      "label": "Municipal clerical officer"
     }, {
       "code": "523d",
-      "label": "Adjoint administratif des hôpitaux publics"
+      "label": "Hospital clerical officer"
     }, {
       "code": "524a",
-      "label": "Agent administratif de la fonction publique"
+      "label": "Civil service clerk"
     }, {
       "code": "524b",
-      "label": "Agent administratif de l'Etat et assimilé "
+      "label": "Government clerk"
     }, {
       "code": "524c",
-      "label": "Agent administratif de collectivités locales"
+      "label": "Municipal clerk"
     }, {
       "code": "524d",
-      "label": "Agent administratif des hôpitaux publics"
+      "label": "Hospital clerk"
     }, {
       "code": "525a",
-      "label": "Agent de service des établissements primaires"
+      "label": "School support worker"
     }, {
       "code": "525b",
-      "label": "Agent de service "
+      "label": "Facilities assistant"
     }, {
       "code": "525c",
-      "label": "Agent de service de la fonction publique"
+      "label": "Public sector support worker"
     }, {
       "code": "525d",
-      "label": "Agent des services hospitaliers"
+      "label": "Hospital services assistant"
     }, {
       "code": "526a",
-      "label": "Aides-soignant"
+      "label": "Nursing assistant"
     }, {
       "code": "526b",
-      "label": "Assistant dentaire"
+      "label": "Dental assistant"
     }, {
       "code": "526b",
-      "label": "Assistant médical"
+      "label": "Medical assistant"
     }, {
       "code": "526b",
-      "label": "Aide de techniciens médicaux"
+      "label": "Medical technical assistant"
     }, {
       "code": "526c",
-      "label": "Auxiliaire de puériculture"
+      "label": "Nursery nurse"
     }, {
       "code": "526d",
-      "label": "Aide médico-psychologiques"
+      "label": "Care assistant"
     }, {
       "code": "526e",
-      "label": "Ambulancier "
+      "label": "Paramedic"
     }, {
       "code": "531c",
-      "label": "Surveillant de l'administration pénitentiaire"
+      "label": "Prison officer"
     }, {
       "code": "533a",
-      "label": "Pompier "
+      "label": "Firefighter"
     }, {
       "code": "533b",
-      "label": "Agent technique garde des espaces naturels"
+      "label": "Park ranger"
     }, {
       "code": "533c",
-      "label": "Agent de surveillance du patrimoine et des administrations"
+      "label": "Security warden"
     }, {
       "code": "534a",
-      "label": "Agent civil de sécurité et de surveillance"
+      "label": "Security guard"
     }, {
       "code": "534b",
-      "label": "Convoyeur des fonds"
+      "label": "Cash-in-transit guard"
     }, {
       "code": "54",
-      "label": "Employé administratif d'entreprise"
+      "label": "Office clerk"
     }, {
       "code": "541b",
-      "label": "Agent d'accueil qualifié"
+      "label": "Senior receptionist"
     }, {
       "code": "541b",
-      "label": "Hôtesse d'accueil et d'information"
+      "label": "Receptionist"
     }, {
       "code": "541c",
-      "label": "Agent d'accueil non qualifiés"
+      "label": "Junior receptionist"
     }, {
       "code": "541d",
-      "label": "Standardistes, téléphoniste"
+      "label": "Switchboard operator"
     }, {
       "code": "542a",
-      "label": "Secrétaire"
+      "label": "Secretary"
     }, {
       "code": "542b",
-      "label": "Opérateur de traitement de texte"
+      "label": "Word processing operator"
     }, {
       "code": "543b",
-      "label": "Employé qualifié des services comptables"
+      "label": "Accounts clerk"
     }, {
       "code": "543c",
-      "label": "Employé non qualifié des services financiers"
+      "label": "Junior finance clerk"
     }, {
       "code": "543e",
-      "label": "Employé qualifié du service juridique"
+      "label": "Legal clerk"
     }, {
       "code": "543f",
-      "label": "Employé qualifié de service commercial "
+      "label": "Sales administrator"
     }, {
       "code": "543g",
-      "label": "Employé administratif qualifié"
+      "label": "Administrative assistant"
     }, {
       "code": "543h",
-      "label": "Employé administratif non qualifié"
+      "label": "Office junior"
     }, {
       "code": "544a",
-      "label": "Employé et opérateur d'exploitation en informatique"
+      "label": "Computer operator"
     }, {
       "code": "545a",
-      "label": "Employé administratif des services techniques de la banque"
+      "label": "Bank operations clerk"
     }, {
       "code": "545b",
-      "label": "Employé des services commerciaux de la banque"
+      "label": "Bank clerk"
     }, {
       "code": "545c",
-      "label": "Employé de services techniques des assurances"
+      "label": "Insurance clerk"
     }, {
       "code": "545d",
-      "label": "Employé de service technique "
+      "label": "Technical services clerk"
     }, {
       "code": "546a",
-      "label": "Contrôleur de transport "
+      "label": "Ticket inspector"
     }, {
       "code": "546b",
-      "label": "Agent de service commercial "
+      "label": "Customer service agent"
     }, {
       "code": "546c",
-      "label": "Employé administratif d'exploitation de transport des marchandises"
+      "label": "Freight clerk"
     }, {
       "code": "546e",
-      "label": "Aagent et hôtesse d'accompagnement"
+      "label": "Passenger attendant"
     }, {
       "code": "55",
-      "label": "Employé de commerce"
+      "label": "Retail worker"
     }, {
       "code": "551a",
-      "label": "Employé de libre service du commerce "
+      "label": "Supermarket assistant"
     }, {
       "code": "552a",
-      "label": "Caissier de magasin"
+      "label": "Cashier"
     }, {
       "code": "553b",
-      "label": "Vendeur polyvalent"
+      "label": "Sales assistant"
     }, {
       "code": "553c",
-      "label": " Vendeur non spécialisé"
+      "label": "General sales assistant"
     }, {
       "code": "554a",
-      "label": "Vendeur en alimentation"
+      "label": "Food sales assistant"
     }, {
       "code": "554b",
-      "label": "Vendeur en ameublement"
+      "label": "Furniture sales assistant"
     }, {
       "code": "554d",
-      "label": "Vendeur du commerce des fleurs"
+      "label": "Florist"
     }, {
       "code": "554e",
-      "label": "Vendeur en habillement et article de sport"
+      "label": "Clothing and sports salesperson"
     }, {
       "code": "554f",
-      "label": "Vendeur en produit de beauté et optique"
+      "label": "Beauty and optical salesperson"
     }, {
       "code": "554g",
-      "label": "Vendeur de bien culturel "
+      "label": "Bookshop assistant"
     }, {
       "code": "554j",
-      "label": "Pompiste et gérant de station-service "
+      "label": "Petrol station attendant"
     }, {
       "code": "555a",
-      "label": "Vendeur par correspondance, télévendeur"
+      "label": "Telesales agent"
     }, {
       "code": "56",
-      "label": "Personnel de service direct aux particuliers"
+      "label": "Personal services worker"
     }, {
       "code": "556a",
-      "label": "Vendeur en gro de bien d'équipement"
+      "label": "Wholesale salesperson"
     }, {
       "code": "561b",
-      "label": "Commi de restaurant"
+      "label": "Junior waiter"
     }, {
       "code": "561c",
-      "label": "commi de restaurant non qualifié"
+      "label": "Assistant waiter"
     }, {
       "code": "561d",
-      "label": "Aide de cuisine"
+      "label": "Kitchen assistant"
     }, {
       "code": "561d",
-      "label": "Employé polyvalent de la restauration"
+      "label": "Catering assistant"
     }, {
       "code": "561e",
-      "label": "Employé de l'hôtellerie : réception et hall"
+      "label": "Hotel receptionist"
     }, {
       "code": "561f",
-      "label": "Employé d'étage et employé polyvalent de l'hôtellerie"
+      "label": "Hotel room attendant"
     }, {
       "code": "562a",
-      "label": "Esthéticien"
+      "label": "Beautician"
     }, {
       "code": "562b",
-      "label": "Coiffeur "
+      "label": "Hairdresser"
     }, {
       "code": "563a",
-      "label": "Assistante maternelle"
+      "label": "Childminder"
     }, {
       "code": "563b",
-      "label": "Aide à domicile"
+      "label": "Home care worker"
     }, {
       "code": "563c",
-      "label": "Personnel de ménage"
+      "label": "Domestic cleaner"
     }, {
       "code": "564a",
-      "label": "Gardien d'immeubles"
+      "label": "Building caretaker"
     }, {
       "code": "564b",
-      "label": "Employé des services divers"
+      "label": "General services worker"
     }]
   },
   {
     "category_code": "6",
-    "category": "Ouvriers",
+    "category": "Workers",
     "coeff_category": "worker",
     "list_job": [{
       "code": "621a",
-      "label": "Chef d'équipe du gros oeuvre et de travaux publics"
+      "label": "Construction team leader"
     }, {
       "code": "621b",
-      "label": "Ouvrier qualifié du travail du béton"
+      "label": "Skilled concrete worker"
     }, {
       "code": "621c",
-      "label": "Conducteur qualifié d'engin de chantier "
+      "label": "Skilled plant operator"
     }, {
       "code": "621d",
-      "label": "Ouvrier de travaux public en installation électrique et de télécommunications"
+      "label": "Utility line worker"
     }, {
       "code": "621e",
-      "label": "Ouvrier qualifié de travaux publics"
+      "label": "Skilled public works worker"
     }, {
       "code": "621f",
-      "label": "Ouvrier qualifié de travaux public "
+      "label": "Skilled public works worker"
     }, {
       "code": "621g",
-      "label": "Mineur de fond qualifié "
+      "label": "Skilled underground miner"
     }, {
       "code": "622a",
-      "label": "Opérateur qualifié sur machine automatique en production "
+      "label": "Skilled machine operator"
     }, {
       "code": "622c",
-      "label": "Monteur câbleur qualifié en électricité"
+      "label": "Skilled electrical fitter"
     }, {
       "code": "622d",
-      "label": "Câbleur qualifié en électronique"
+      "label": "Skilled electronics assembler"
     }, {
       "code": "622e",
-      "label": "Autre monteur câbleur en électronique"
+      "label": "Electronics assembler"
     }, {
       "code": "622f",
-      "label": "Bobinier qualifié"
+      "label": "Coil winder"
     }, {
       "code": "622g",
-      "label": "Plateformiste, contrôleur qualifié de matériel électrique ou électronique"
+      "label": "Skilled electrical tester"
     }, {
       "code": "623a",
-      "label": "Chaudronnier-tôlier industriel"
+      "label": "Industrial boilermaker"
     }, {
       "code": "623a",
-      "label": "Opérateur qualifié du travail en forge"
+      "label": "Skilled forge operator"
     }, {
       "code": "623a",
-      "label": "Conducteur qualifié d'équipement "
+      "label": "Skilled equipment operator"
     }, {
       "code": "623b",
-      "label": "Tuyauteur industriel qualifié"
+      "label": "Skilled industrial pipefitter"
     }, {
       "code": "623d",
-      "label": "Opérateur qualifié sur machine de soudage"
+      "label": "Skilled welding operator"
     }, {
       "code": "623e",
-      "label": "Soudeur manuel"
+      "label": "Manual welder"
     }, {
       "code": "623f",
-      "label": "Opérateur qualifié d'usinage de métaux "
+      "label": "Skilled machinist"
     }, {
       "code": "623g",
-      "label": "Opérateur qualifié d'usinage des métaux "
+      "label": "Skilled machinist"
     }, {
       "code": "624b",
-      "label": "Monteur qualifié d'ensemble mécanique"
+      "label": "Skilled mechanical assembler"
     }, {
       "code": "624c",
-      "label": "Monteur qualifié d'ensemble mécanique "
+      "label": "Skilled mechanical assembler"
     }, {
       "code": "624d",
-      "label": "Monteur qualifié en structures métalliques"
+      "label": "Skilled steel erector"
     }, {
       "code": "624e",
-      "label": "Ouvrier qualifié de contrôle et d'essai en mécanique"
+      "label": "Skilled mechanical tester"
     }, {
       "code": "624f",
-      "label": "Ouvrier qualifié de traitement thermique et de surface sur métaux"
+      "label": "Skilled metal treatment worker"
     }, {
       "code": "624g",
-      "label": "Mécanicien qualifié "
+      "label": "Skilled mechanic"
     }, {
       "code": "625a",
-      "label": "Pilote d'installation lourde des industries de transformation "
+      "label": "Process plant operator"
     }, {
       "code": "625b",
-      "label": "Ouvrier qualifié de laboratoire "
+      "label": "Skilled laboratory worker"
     }, {
       "code": "625c",
-      "label": "Opérateur qualifié de la chimie et de la plasturgie"
+      "label": "Skilled process operator"
     }, {
       "code": "625d",
-      "label": "Opérateur de la transformation des viandes"
+      "label": "Meat processor"
     }, {
       "code": "625f",
-      "label": "Opérateur travaillant sur installation et machine "
+      "label": "Plant and machine operator"
     }, {
       "code": "625g",
-      "label": "Ouvrier de production qualifié"
+      "label": "Skilled production worker"
     }, {
       "code": "625h",
-      "label": "Ouvrier qualifié "
+      "label": "Skilled worker"
     }, {
       "code": "626a",
-      "label": "Pilote d'installation lourde des industries de transformation "
+      "label": "Process plant operator"
     }, {
       "code": "626b",
-      "label": "Opérateur et ouvrier qualifié "
+      "label": "Skilled operator"
     }, {
       "code": "626c",
-      "label": "Opérateur et ouvrier qualifié de industrie lourde "
+      "label": "Skilled heavy industry worker"
     }, {
       "code": "627a",
-      "label": "Opérateur qualifié du textile et de la mégisserie"
+      "label": "Skilled textile operator"
     }, {
       "code": "627b",
-      "label": "Ouvrier qualifié de la coupe de vêtement et de l'habillement"
+      "label": "Skilled garment cutter"
     }, {
       "code": "627c",
-      "label": "Ouvrier qualifié du travail industriel du cuir"
+      "label": "Skilled leather worker"
     }, {
       "code": "627d",
-      "label": "Ouvrier qualifié de la menuiserie industrielle et de l'ameublement"
+      "label": "Skilled woodworker"
     }, {
       "code": "627e",
-      "label": "Ouvrier de la photogravure et de laboratoire photographique "
+      "label": "Photo laboratory worker"
     }, {
       "code": "627f",
-      "label": "Ouvrier de la composition et de l'impression"
+      "label": "Typesetter and printer"
     }, {
       "code": "627f",
-      "label": "Ouvrier qualifié de la brochure"
+      "label": "Skilled bookbinder"
     }, {
       "code": "628a",
-      "label": "Mécanicien qualifié de maintenance et entretien des équipements industriels"
+      "label": "Skilled industrial mechanic"
     }, {
       "code": "628b",
-      "label": "Electricien qualifié d'entretien"
+      "label": "Skilled maintenance electrician"
     }, {
       "code": "628c",
-      "label": "Régleur qualifié d'équipement de fabrication"
+      "label": "Skilled machine setter"
     }, {
       "code": "628d",
-      "label": "Régleur qualifié d'équipement de fabrication "
+      "label": "Skilled machine setter"
     }, {
       "code": "628e",
-      "label": "Ouvrier qualifié de l'assainissement"
+      "label": "Skilled sanitation worker"
     }, {
       "code": "628f",
-      "label": "Agent qualifié de laboratoire "
+      "label": "Skilled laboratory assistant"
     }, {
       "code": "628g",
-      "label": "Ouvrier qualifié de type industriel"
+      "label": "Skilled industrial worker"
     }, {
       "code": "63",
-      "label": "Ouvrier qualifié de type artisanal"
+      "label": "Skilled craft worker"
     }, {
       "code": "631a",
-      "label": "Jardinier"
+      "label": "Gardener"
     }, {
       "code": "632a",
-      "label": "Maçon qualifié"
+      "label": "Skilled bricklayer"
     }, {
       "code": "632c",
-      "label": "Charpentier en boi qualifié"
+      "label": "Skilled carpenter"
     }, {
       "code": "632d",
-      "label": "Menuisier qualifié du bâtiment"
+      "label": "Skilled joiner"
     }, {
       "code": "632e",
-      "label": "Couvreur qualifié"
+      "label": "Skilled roofer"
     }, {
       "code": "632f",
-      "label": "Plombier et chauffagiste qualifié"
+      "label": "Plumbing and heating engineer"
     }, {
       "code": "632g",
-      "label": "Peintre et ouvrier qualifié de pose de revêtement sur supports verticaux"
+      "label": "Skilled painter and decorator"
     }, {
       "code": "632h",
-      "label": "Ouvrier qualifié de pose de revêtement souple sur support horizontaux"
+      "label": "Skilled floor layer"
     }, {
       "code": "632j",
-      "label": "Monteur qualifié en isolation"
+      "label": "Skilled insulation fitter"
     }, {
       "code": "632k",
-      "label": "Ouvrier qualifié d'entretien général de bâtiments"
+      "label": "Skilled maintenance worker"
     }, {
       "code": "633a",
-      "label": "Electricien qualifié de type artisanal)"
+      "label": "Skilled electrician"
     }, {
       "code": "633b",
-      "label": "Dépanneur qualifié en radiotélévision"
+      "label": "Skilled TV repairer"
     }, {
       "code": "633c",
-      "label": "Electriciens, électronicien qualifié en maintenance "
+      "label": "Skilled electrical repairer"
     }, {
       "code": "633d",
-      "label": "Electriciens, électronicien qualifié en maintenance"
+      "label": "Skilled electrical repairer"
     }, {
       "code": "634a",
-      "label": "Carrossier d'automobile qualifié"
+      "label": "Skilled panel beater"
     }, {
       "code": "634b",
-      "label": "Métalliers, serrurier qualifié"
+      "label": "Skilled metalworker"
     }, {
       "code": "634c",
-      "label": "Mécanicien qualifié en maintenance, entretien, réparation : automobile"
+      "label": "Skilled car mechanic"
     }, {
       "code": "634d",
-      "label": "Mécanicien qualifié de maintenance, entretien : équipement non industriels"
+      "label": "Skilled maintenance mechanic"
     }, {
       "code": "636c",
-      "label": "Boulanger, pâtissier "
+      "label": "Baker"
     }, {
       "code": "636d",
-      "label": "Cuisinier et commi de cuisine"
+      "label": "Cook"
     }, {
       "code": "637a",
-      "label": "Ouvrier qualifié du travail du verre "
+      "label": "Skilled glass worker"
     }, {
       "code": "637b",
-      "label": "Ouvrier d'art"
+      "label": "Artisan"
     }, {
       "code": "637c",
-      "label": "Ouvrier et technicien des spectacles vivants et audiovisuels"
+      "label": "Stage and AV technician"
     }, {
       "code": "637d",
-      "label": "Ouvrier qualifié de type artisanal"
+      "label": "Skilled craft worker"
     }, {
       "code": "641a",
-      "label": "Conducteur routier et grand routier"
+      "label": "Truck driver"
     }, {
       "code": "641b",
-      "label": "Conducteur de véhicule routier de transport en commun"
+      "label": "Bus driver"
     }, {
       "code": "642a",
-      "label": "Conducteur de taxi"
+      "label": "Taxi driver"
     }, {
       "code": "642b",
-      "label": "Conducteur de voiture particulière"
+      "label": "Chauffeur"
     }, {
       "code": "643a",
-      "label": "Conducteur livreur, coursier"
+      "label": "Delivery driver"
     }, {
       "code": "644a",
-      "label": "Conducteur de véhicule de ramassage des ordures ménagères"
+      "label": "Refuse collection driver"
     }, {
       "code": "65",
-      "label": "Ouvrier qualifié du magasinage et du transport"
+      "label": "Skilled logistics worker"
     }, {
       "code": "651a",
-      "label": "Conducteur d'engin lourd de levage"
+      "label": "Crane operator"
     }, {
       "code": "651b",
-      "label": "Conducteur d'engin lourd de manoeuvre"
+      "label": "Heavy equipment operator"
     }, {
       "code": "652a",
-      "label": "Ouvrier qualifié de la manutention"
+      "label": "Skilled materials handler"
     }, {
       "code": "652b",
       "label": "Docker"
     }, {
       "code": "653a",
-      "label": "Magasinier qualifié"
+      "label": "Skilled storekeeper"
     }, {
       "code": "654b",
-      "label": "Conducteur qualifié d'engin de transport guidé"
+      "label": "Skilled train driver"
     }, {
       "code": "654c",
-      "label": "Conducteur qualifié des systèmes de remontées mécaniques"
+      "label": "Skilled ski lift operator"
     }, {
       "code": "655a",
-      "label": "Agent qualifié de service d'exploitation des transports"
+      "label": "Skilled transport operative"
     }, {
       "code": "656b",
-      "label": "Matelot de la marine marchande"
+      "label": "Merchant navy sailor"
     }, {
       "code": "67",
-      "label": "Ouvrier non qualifié de type industriel"
+      "label": "Unskilled industrial worker"
     }, {
       "code": "671a",
-      "label": "Ouvrier non qualifié de travaux public "
+      "label": "Unskilled public works worker"
     }, {
       "code": "671c",
-      "label": "Ouvrier non qualifié de travaux public et du travail du béton"
+      "label": "Unskilled concrete worker"
     }, {
       "code": "671d",
-      "label": "Oouvrier non qualifié de l'extraction"
+      "label": "Unskilled quarry worker"
     }, {
       "code": "672a",
-      "label": "Ouvrier non qualifié de l'électricité et de l'électronique"
+      "label": "Unskilled electrical worker"
     }, {
       "code": "673a",
-      "label": "Ouvrier de production non qualifié "
+      "label": "Unskilled production worker"
     }, {
       "code": "673b",
-      "label": "Ouvrier de production non qualifié "
+      "label": "Unskilled production worker"
     }, {
       "code": "673c",
-      "label": "Ouvrier non qualifié de montage, contrôle en mécanique"
+      "label": "Unskilled mechanical assembler"
     }, {
       "code": "674a",
-      "label": "Ouvrier de production non qualifié"
+      "label": "Unskilled production worker"
     }, {
       "code": "674c",
-      "label": "Autre ouvrier de production non qualifié "
+      "label": "Unskilled production worker"
     }, {
       "code": "674d",
-      "label": "Ouvrier de production non qualifié "
+      "label": "Unskilled production worker"
     }, {
       "code": "674e",
-      "label": "Ouvrier de production non qualifié"
+      "label": "Unskilled production worker"
     }, {
       "code": "675a",
-      "label": "Ouvrier de production non qualifié du textile et de la confection"
+      "label": "Unskilled textile worker"
     }, {
       "code": "675b",
-      "label": "Ouvrier de production non qualifié du travail du boi et de l'ameublement"
+      "label": "Unskilled woodworker"
     }, {
       "code": "675c",
-      "label": "Ouvrier de production non qualifié de l'imprimerie"
+      "label": "Unskilled print worker"
     }, {
       "code": "676a",
-      "label": "Manutentionnaire non qualifiés"
+      "label": "Unskilled warehouse worker"
     }, {
       "code": "676b",
-      "label": "Déménageur non qualifié"
+      "label": "Unskilled removal worker"
     }, {
       "code": "676c",
-      "label": "Ouvrier du tri, de l'emballage non qualifié"
+      "label": "Unskilled sorter and packer"
     }, {
       "code": "676d",
-      "label": "Agent non qualifié de service d'exploitation des transports"
+      "label": "Unskilled transport operative"
     }, {
       "code": "676e",
-      "label": "Ouvrier non qualifié de type industriel"
+      "label": "Unskilled industrial worker"
     }, {
       "code": "68",
-      "label": "Ouvrier non qualifié de type artisanal"
+      "label": "Unskilled craft worker"
     }, {
       "code": "681a",
-      "label": "Ouvrier non qualifié du gro oeuvre du bâtiment"
+      "label": "Unskilled construction worker"
     }, {
       "code": "681b",
-      "label": "Ouvrier non qualifié du second oeuvre du bâtiment"
+      "label": "Unskilled fit-out worker"
     }, {
       "code": "682a",
-      "label": "Réparateur en mécanique non qualifié"
+      "label": "Unskilled mechanic"
     }, {
       "code": "683a",
-      "label": "Apprenti boulanger"
+      "label": "Apprentice baker"
     }, {
       "code": "684a",
-      "label": "Nettoyeur"
+      "label": "Cleaner"
     }, {
       "code": "684b",
-      "label": "Ouvrier non qualifié de l'assainissement et du traitement des déchets"
+      "label": "Unskilled sanitation worker"
     }, {
       "code": "685a",
-      "label": "Ouvrier non qualifié de type artisanal"
+      "label": "Unskilled craft worker"
     }, {
       "code": "69",
-      "label": "Ouvrier agricole "
+      "label": "Farm worker"
     }, {
       "code": "691a",
-      "label": "Conducteur d'engin agricole "
+      "label": "Tractor driver"
     }, {
       "code": "691b",
-      "label": "Ouvrier de l'élevage"
+      "label": "Livestock worker"
     }, {
       "code": "691c",
-      "label": "Ouvrier du maraîchage ou de l'horticulture"
+      "label": "Horticultural worker"
     }, {
       "code": "691e",
-      "label": "Ouvrier agricole "
+      "label": "Farm worker"
     }, {
       "code": "691f",
-      "label": "Ouvrier de l'exploitation forestière "
+      "label": "Forestry worker"
     }, {
       "code": "692a",
-      "label": "Marins-pêcheur et ouvrier de l'aquaculture"
+      "label": "Fisher and aquaculture worker"
     }]
   }
 ]

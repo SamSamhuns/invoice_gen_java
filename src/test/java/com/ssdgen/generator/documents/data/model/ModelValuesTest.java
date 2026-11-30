@@ -8,6 +8,7 @@ import org.junit.Test;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
@@ -250,8 +251,8 @@ public class ModelValuesTest {
         assertDrawn("NAF", "fr", "FR", ctx -> new IDNumbers.Generator().generate(ctx).getToaLabel());
         assertDrawn("Description", "fr", "FR", ctx -> new ProductContainer.Generator().generate(ctx).getNameHead());
         assertDrawn("%", "fr", "FR", ctx -> new ProductReceiptContainer.Generator().generate(ctx).getTaxRateHead());
-        assertDrawn("Base", "fr", "FR",
-                ctx -> new SalaryCotisationTable.Generator().generate(ctx, "1780.01").getBaseHead());
+        assertDrawn("Base", "fr", "FR", ctx -> new SalaryCotisationTable.Generator()
+                .generate(ctx, new EmployeeInformation.Generator().generate(ctx)).getBaseHead());
     }
 
     // Fails if no value of 300 documents in the language and the country matches the regular expression
@@ -316,9 +317,10 @@ public class ModelValuesTest {
         int overtimeLines = 0;
         for (int seed = 0; seed < 200; seed++) {
             for (SalaryLine line : payLines(seed)) {
-                if (line.getHeading().startsWith("H. ")) {
+                if (line.getHeading().startsWith("Overtime")) {
                     // Before the fix, the amount was hours x rate / 100
-                    assertEquals(line.getBase() * line.getSalaryRate(), line.getEmployeeContributions(), 0.01);
+                    assertEquals(line.getBase().multiply(line.getSalaryRate()).setScale(2, RoundingMode.HALF_UP),
+                            line.getEmployeeContributions());
                     overtimeLines++;
                 }
             }
@@ -332,18 +334,18 @@ public class ModelValuesTest {
         int subtotals = 0;
         for (int seed = 0; seed < 200; seed++) {
             List<SalaryLine> pay = payLines(seed);
-            float sum = 0; // the amounts of the lines that are not subtotals
+            BigDecimal sum = BigDecimal.ZERO; // the amounts of the lines that are not subtotals
             for (SalaryLine line : pay.subList(0, pay.size() - 1)) {
-                if (line.getHeading().startsWith("SOUS TOTAL")) {
+                if (line.getHeading().endsWith("SUBTOTAL")) {
                     // Before the fix, the subtotal was 196.00, and the gross salary included it
-                    assertEquals(sum, line.getEmployeeContributions(), 0.01);
+                    assertEquals(0, sum.compareTo(line.getEmployeeContributions()));
                     subtotals++;
                 } else {
-                    sum += line.getEmployeeContributions();
+                    sum = sum.add(line.getEmployeeContributions());
                 }
             }
             if (pay.size() > 1) {
-                assertEquals(sum, pay.getLast().getEmployeeContributions(), 0.01);
+                assertEquals(0, sum.compareTo(pay.getLast().getEmployeeContributions()));
             }
         }
         assertTrue(subtotals > 0);
@@ -356,10 +358,10 @@ public class ModelValuesTest {
         Map<String, int[]> ranges = Map.of(
                 "Farmers", new int[] {130, 200}, // worker
                 "Artisans, merchants and entrepreneurs", new int[] {215, 340}, // supervisor
-                "Cadre et profession intellectuelle supérieures", new int[] {290, 880}, // executive
-                "Profession intermédiaire", new int[] {215, 340}, // intermediate
-                "Employés", new int[] {130, 200}, // employee
-                "Ouvriers", new int[] {130, 200}); // worker
+                "Executives and higher intellectual professions", new int[] {290, 880}, // executive
+                "Intermediate professions", new int[] {215, 340}, // intermediate
+                "Employees", new int[] {130, 200}, // employee
+                "Workers", new int[] {130, 200}); // worker
         Set<String> categories = new TreeSet<>();
         for (int seed = 0; seed < 300; seed++) {
             EmployeeInformation info = new EmployeeInformation.Generator().generate(GenerationContext.generate(seed, NOW));
@@ -374,10 +376,11 @@ public class ModelValuesTest {
 
     // The pay lines of a salary table: the lines from the first line to the gross salary line
     private static List<SalaryLine> payLines(long seed) {
+        GenerationContext ctx = GenerationContext.generate(seed, NOW);
         List<SalaryLine> lines = new SalaryCotisationTable.Generator()
-                .generate(GenerationContext.generate(seed, NOW), "1780.01").getSalaryTableLines();
+                .generate(ctx, new EmployeeInformation.Generator().generate(ctx)).getSalaryTableLines();
         int gross = 0;
-        while (!lines.get(gross).getHeading().equals("SALAIRE BRUT")) {
+        while (!lines.get(gross).getHeading().equals("GROSS SALARY")) {
             gross++;
         }
         return lines.subList(0, gross + 1);

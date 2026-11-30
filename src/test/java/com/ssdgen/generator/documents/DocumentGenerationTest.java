@@ -1,5 +1,6 @@
 package com.ssdgen.generator.documents;
 
+import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.zxing.BarcodeFormat;
@@ -19,6 +20,7 @@ import com.ssdgen.generator.documents.data.model.PayslipAnnotModel;
 import com.ssdgen.generator.documents.data.model.PayslipModel;
 import com.ssdgen.generator.documents.data.model.ReceiptAnnotModel;
 import com.ssdgen.generator.documents.data.model.ReceiptModel;
+import com.ssdgen.generator.documents.data.model.SalaryCotisationTable;
 import com.ssdgen.generator.documents.layout.InvoiceLayout;
 import com.ssdgen.generator.documents.layout.PayslipLayout;
 import com.ssdgen.generator.documents.layout.ReceiptLayout;
@@ -41,8 +43,10 @@ import org.junit.function.ThrowingRunnable;
 import org.junit.rules.TemporaryFolder;
 
 import javax.imageio.ImageIO;
+import javax.xml.stream.XMLOutputFactory;
 import javax.xml.stream.XMLStreamWriter;
 import java.awt.image.BufferedImage;
+import java.io.StringWriter;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
@@ -50,9 +54,11 @@ import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -88,8 +94,11 @@ import static org.junit.Assume.assumeTrue;
  * <li>the receipt image shows the receipt and has the XML page size (RCPT-2),</li>
  * <li>each receipt shows its date, its title and each info item (RCPT-3),</li>
  * <li>the receipt JSON has the values that the page shows (DATA-1),</li>
- * <li>a document that fails closes its files and its PDF document (STAB-6).</li>
- * <li>the ID row of a receipt shows no label without a value (RCPT-5).</li>
+ * <li>a document that fails closes its files and its PDF document (STAB-6),</li>
+ * <li>the ID row of a receipt shows no label without a value (RCPT-5),</li>
+ * <li>the payslip totals are the sums of their printed lines (PAY-9),</li>
+ * <li>the payslip zones are in the page and do not overlap (PAY-5),</li>
+ * <li>no head word of the salary table breaks (VAL-11).</li>
  * </ul>
  * The tests that make documents use the resource bundle. Without the bundle, JUnit skips them.
  */
@@ -117,12 +126,19 @@ public class DocumentGenerationTest {
     private static final Pattern TITLE_WORD = Pattern.compile("<DL_ZONE gedi_type=\"ocrx_word\" id=\"\\d+\" "
             + "col=\"(\\d+)\" row=\"\\d+\" width=\"\\d+\" height=\"\\d+\" contents=\"([^\"]*)\" "
             + "correctclass=\"TITLE\"");
+    // A word in a head cell of the salary table of a payslip
+    private static final Pattern SALARY_HEAD_WORD = Pattern.compile(
+            "contents=\"([^\"]*)\" correctclass=\"\\w+Header\"");
 
     @Rule
     public TemporaryFolder tmp = new TemporaryFolder();
 
     /** The text of the XML file and of the JSON file of a document. */
     private record Output(String xml, String json) {
+    }
+
+    /** A payslip that the layout made without the image: the model, the XML zones and the annotation. */
+    private record LaidOutPayslip(PayslipModel model, String xml, PayslipAnnotModel annot) {
     }
 
     @Test
@@ -559,6 +575,69 @@ public class DocumentGenerationTest {
             }
         }
         assertTrue("receipts with an ID row: " + rows, rows > 0);
+    }
+
+    @Test
+    public void payslipTotalsAreTheSumsOfTheirPrintedLines() throws Exception {
+        requireBundle();
+        for (int seed = 0; seed < 200; seed++) {
+            JsonObject json = new Gson().toJsonTree(layOutPayslip(seed).annot()).getAsJsonObject();
+            // Before the fix, the salary table computed with floats: a total could be one cent different from the
+            // sum of its printed lines, and the income tax used a rate with more decimals than the page shows (PAY-9)
+            assertEquals("seed " + seed, List.of(), OutputValidator.payslipMoneyViolations(json));
+        }
+    }
+
+    @Test
+    public void payslipZonesAreInThePageAndDoNotOverlap() throws Exception {
+        requireBundle();
+        // The XML files of 200 layouts, without the images. The validator reads the date of the XML header, and the
+        // layout writes the page only.
+        Path folder = folder("payslips");
+        for (int seed = 0; seed < 200; seed++) {
+            Files.writeString(folder.resolve("payslip_" + seed + ".xml"), "<GEDI><USER date=\"12/30/2019 15:04\"/>"
+                    + "<DL_DOCUMENT>" + layOutPayslip(seed).xml() + "</DL_DOCUMENT></GEDI>");
+        }
+        OutputValidator.Report report = OutputValidator.validate(folder);
+        // Before the fix, a long salary table pushed the last lines past the page bottom, and a label and its value in
+        // a column of the employee table went into the next column (PAY-5)
+        assertEquals(List.of(), report.violations(OutputValidator.Rule.IN_PAGE, "payslip"));
+        assertEquals(List.of(), report.violations(OutputValidator.Rule.NO_OVERLAP, "payslip"));
+    }
+
+    @Test
+    public void salaryTableHeadWordsDoNotBreak() throws Exception {
+        requireBundle();
+        for (int seed = 0; seed < 30; seed++) {
+            LaidOutPayslip payslip = layOutPayslip(seed);
+            SalaryCotisationTable table = payslip.model().getSalaryTable();
+            Set<String> words = new HashSet<>();
+            for (String head : List.of(table.getCodeElementHead(), table.getHeadingHead(), table.getBaseHead(),
+                    table.getSalaryRateHead(), table.getEmployeeContrHead(), table.getEmployerRateHead(),
+                    table.getEmployerContrHead())) {
+                words.addAll(List.of(head.split(" ")));
+            }
+            // Before the fix, a head word that was wider than its column broke, for example "Quantit" and "y" (VAL-11)
+            Matcher word = SALARY_HEAD_WORD.matcher(payslip.xml());
+            while (word.find()) {
+                assertTrue("seed " + seed + ": " + word.group(1) + " is not a word of " + words,
+                        words.contains(word.group(1)));
+            }
+        }
+    }
+
+    // Makes the layout of the payslip of the seed, without the image
+    private static LaidOutPayslip layOutPayslip(long seed) throws Exception {
+        GenerationContext ctx = GenerationContext.generate(seed, NOW);
+        PayslipModel model = new PayslipModel.Generator().generate(ctx);
+        PayslipAnnotModel annot = new PayslipAnnotModel();
+        StringWriter xml = new StringWriter();
+        XMLStreamWriter writer = XMLOutputFactory.newInstance().createXMLStreamWriter(xml);
+        try (PDDocument document = new PDDocument()) {
+            ctx.runLayout(() -> new GenericPayslipLayout().builtPayslip(model, document, writer, null, annot));
+        }
+        writer.close();
+        return new LaidOutPayslip(model, xml.toString(), annot);
     }
 
     // Makes receipts with the seeds 1 to count, with the file names of the web API. With an eval folder, it also

@@ -1,15 +1,20 @@
 package com.ssdgen.generator.documents.data.model;
 
+import java.math.BigDecimal;
+
+/**
+ * One line of the salary table. A value that is null or zero is not on the page. In the data files, some values are
+ * markers that SalaryCotisationTable.Generator replaces.
+ */
 public class SalaryLine {
 
-    // News
     private int codeElement;
     private String heading;
-    private float base;
-    private float salaryRate; // taux salarial
-    private float employeeContributions; // cotisations salariales
-    private float employerRate; // taux patronal
-    private float employerContributions; // cotisations patronales
+    private BigDecimal base;
+    private BigDecimal salaryRate; // employee rate: a percentage, or an hourly rate
+    private BigDecimal employeeContributions; // pay amount, total or employee contribution
+    private BigDecimal employerRate; // a percentage
+    private BigDecimal employerContributions;
 
     public int getCodeElement() {
         return codeElement;
@@ -19,23 +24,23 @@ public class SalaryLine {
         return heading;
     }
 
-    public float getBase() {
+    public BigDecimal getBase() {
         return base;
     }
 
-    public float getSalaryRate() {
+    public BigDecimal getSalaryRate() {
         return salaryRate;
     }
 
-    public float getEmployeeContributions() {
+    public BigDecimal getEmployeeContributions() {
         return employeeContributions;
     }
 
-    public float getEmployerRate() {
+    public BigDecimal getEmployerRate() {
         return employerRate;
     }
 
-    public float getEmployerContributions() {
+    public BigDecimal getEmployerContributions() {
         return employerContributions;
     }
 
@@ -47,28 +52,28 @@ public class SalaryLine {
         this.heading = heading;
     }
 
-    public void setBase(float base) {
+    public void setBase(BigDecimal base) {
         this.base = base;
     }
 
-    public void setSalaryRate(float salaryRate) {
+    public void setSalaryRate(BigDecimal salaryRate) {
         this.salaryRate = salaryRate;
     }
 
-    public void setEmployeeContributions(float employeeContributions) {
+    public void setEmployeeContributions(BigDecimal employeeContributions) {
         this.employeeContributions = employeeContributions;
     }
 
-    public void setEmployerRate(float employerRate) {
+    public void setEmployerRate(BigDecimal employerRate) {
         this.employerRate = employerRate;
     }
 
-    public void setEmployerContributions(float employerContributions) {
+    public void setEmployerContributions(BigDecimal employerContributions) {
         this.employerContributions = employerContributions;
     }
 
-    public SalaryLine(int codeElement, String heading, float base, float salaryRate, float employeeContributions,
-            float employerRate, float employerContributions) {
+    public SalaryLine(int codeElement, String heading, BigDecimal base, BigDecimal salaryRate,
+            BigDecimal employeeContributions, BigDecimal employerRate, BigDecimal employerContributions) {
         this.codeElement = codeElement;
         this.heading = heading;
         this.base = base;
@@ -111,7 +116,7 @@ public class SalaryLine {
      * "Lave-linge",
      * "Lave-linge hublot"
      * ]
-     * 
+     *
      */
 
 }

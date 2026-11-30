@@ -12,7 +12,7 @@
   "employee": {
     "employee_name": "Employee name",
     "employee_addr": "Employee address, in the order of the page",
-    "employee_code": "Employee code (the code of the job category)",
+    "employee_code": "Employee code: the code of the job, for example 311c",
     "registration_number": "Employee registration number",
     "social_security_number": "Social security number",
     "job": "Job",
@@ -31,7 +31,7 @@
   },
   "salary_lines": [{
     "code": "Element code",
-    "heading": "Heading of the line, for example SALAIRE DE BASE",
+    "heading": "Heading of the line, for example BASE SALARY",
     "base": "Base: an amount, or a number of hours for base salary and overtime",
     "salary_rate": "Employee rate: a percentage, or an hourly rate for base salary and overtime",
     "employee_amount": "Pay amount, total or employee contribution",

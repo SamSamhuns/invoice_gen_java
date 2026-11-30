@@ -6,6 +6,8 @@ import com.ssdgen.generator.documents.data.helper.HelperCommon;
 
 import com.google.gson.reflect.TypeToken;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -29,38 +31,39 @@ public class EmployeeInformation {
     private String socialSecurityNumber;
 
     private String assignment; // affectation
+    private String qualification;
     private String employment;
     private String classification;
     private String echelon;
     private String contratType;
     private String arrivalDate;
     private String socialSecurityCeiling; // plafonSecuriteSociale
-    private String timetable; // horaire
-    private String hourlyRate; // tauxHoraire
+    private String timetable; // monthly hours of the base salary
+    private String hourlyRate; // hourly rate of the base salary
     private String mincoef;
     private String coef;
     private String monthlyPay; // salaireMensuel
-    private String monthlyPayRef; // salaireMensuelRef
+    private String monthlyPayRef; // the lowest monthly salary of the coefficient
     private String categoryLabel; // libCategorie
     private String dateSeniority; // dateEnciennte
     private String localisation;
-    private String releaseDate; // dateSortie
     private String meansOfPayment; // moyenPaiement
     private String PaymentDate;
     private LocalDate periode;
     private String conv;
 
     public EmployeeInformation(String employeCode, String registrationNumber, String socialSecurityNumber,
-            String assignment,
+            String assignment, String qualification,
             String employment, String classification, String echelon, String contratType,
             String arrivalDate, String socialSecurityCeiling, String timetable, String hourlyRate,
             String mincoef, String coef, String monthlyPay, String monthlyPayRef, String categoryLabel,
-            String dateSeniority, String localisation, String releaseDate, String meansOfPayment, String PaymentDate,
+            String dateSeniority, String localisation, String meansOfPayment, String PaymentDate,
             LocalDate periode, String conv, Random random) {
         this.employeCode = employeCode;
         this.registrationNumber = registrationNumber;
         this.socialSecurityNumber = socialSecurityNumber;
         this.assignment = assignment;
+        this.qualification = qualification;
         this.employment = employment;
         this.classification = classification;
         this.echelon = echelon;
@@ -76,7 +79,6 @@ public class EmployeeInformation {
         this.categoryLabel = categoryLabel;
         this.dateSeniority = dateSeniority;
         this.localisation = localisation;
-        this.releaseDate = releaseDate;
         this.meansOfPayment = meansOfPayment;
         this.PaymentDate = PaymentDate;
         this.periode = periode;
@@ -102,6 +104,11 @@ public class EmployeeInformation {
 
     public String getAssignment() {
         return assignment;
+    }
+
+    /** The qualification of the job: the coefficient category of its job category, for example Worker. */
+    public String getQualification() {
+        return qualification;
     }
 
     public String getClassification() {
@@ -146,10 +153,6 @@ public class EmployeeInformation {
 
     public String getLocalisation() {
         return localisation;
-    }
-
-    public String getReleaseDate() {
-        return releaseDate;
     }
 
     public String getMeansOfPayment() {
@@ -252,10 +255,6 @@ public class EmployeeInformation {
         this.localisation = localisation;
     }
 
-    public void setReleaseDate(String releaseDate) {
-        this.releaseDate = releaseDate;
-    }
-
     public void setMeansOfPayment(String meansOfPayment) {
         this.meansOfPayment = meansOfPayment;
     }
@@ -310,11 +309,6 @@ public class EmployeeInformation {
         return labels.get(this.random.nextInt(labels.size()));
     }
 
-    public String getReleaseDateLabel() {
-        List<String> labels = new ArrayList<String>(Arrays.asList("Released on :", "Released Date"));
-        return labels.get(this.random.nextInt(labels.size()));
-    }
-
     public String getClassificationLabel() {
         List<String> labels = new ArrayList<String>(Collections.singletonList("Classification :"));
         return labels.get(this.random.nextInt(labels.size()));
@@ -331,7 +325,7 @@ public class EmployeeInformation {
     }
 
     public String getHourlyRateLabel() {
-        List<String> labels = new ArrayList<String>(Arrays.asList("Hourly Rate :", "Hourly Minimum Wage :"));
+        List<String> labels = new ArrayList<String>(Collections.singletonList("Hourly Rate :"));
         return labels.get(this.random.nextInt(labels.size()));
     }
 
@@ -351,7 +345,7 @@ public class EmployeeInformation {
     }
 
     public String getTimeTableLabel() {
-        List<String> labels = new ArrayList<String>(Arrays.asList("Schedule :", "Index or number of hours"));
+        List<String> labels = new ArrayList<String>(Arrays.asList("Monthly hours :", "Number of hours"));
         return labels.get(this.random.nextInt(labels.size()));
     }
 
@@ -397,6 +391,7 @@ public class EmployeeInformation {
                 ", registrationNumber='" + registrationNumber + '\'' +
                 ", socialSecurityNumber='" + socialSecurityNumber + '\'' +
                 ", assignment='" + assignment + '\'' +
+                ", qualification='" + qualification + '\'' +
                 ", employment='" + employment + '\'' +
                 ", classification='" + classification + '\'' +
                 ", echelon='" + echelon + '\'' +
@@ -411,7 +406,6 @@ public class EmployeeInformation {
                 ", categoryLabel='" + categoryLabel + '\'' +
                 ", dateSeniority='" + dateSeniority + '\'' +
                 ", localisation='" + localisation + '\'' +
-                ", releaseDate='" + releaseDate + '\'' +
                 ", meansOfPayment='" + meansOfPayment + '\'' +
                 ", PaymentDate='" + PaymentDate + '\'' +
                 '}';
@@ -515,7 +509,9 @@ public class EmployeeInformation {
             String coef = Integer.toString(coefInt);
             String socialSecurityCeiling = "2435";
             String dateSeniority = arrivalDate;
-            String releaseDate = " ";
+            // The coefficient category with an upper-case first letter, for example "Worker" (PAY-7)
+            String coeffCategory = categorieEmp.getCoeffCategory();
+            String qualification = Character.toUpperCase(coeffCategory.charAt(0)) + coeffCategory.substring(1);
 
             ///////////////
             long from1 = 1483228800;
@@ -536,9 +532,6 @@ public class EmployeeInformation {
                     break;
             }
 
-            String timetable = null;
-            String hourlyRate = null;
-
             int diff = Math.abs(CoefSalary.get(0).getCoefficient() - coefInt);
             int indexCloser = 0;
             for (int j = 1; j < CoefSalary.size(); j++) {
@@ -550,16 +543,20 @@ public class EmployeeInformation {
 
             String monthlyPay = String.format(Locale.ROOT, "%.2f",
                     CoefSalary.get(indexCloser).getBaseMin() + (rand.nextDouble() * 200));
-            String monthlyPayRef = " ";
+            String monthlyPayRef = String.format(Locale.ROOT, "%.2f", CoefSalary.get(indexCloser).getBaseMin());
+            // The base salary line of the salary table shows these values (PAY-2): hours = monthly pay / hourly rate
+            BigDecimal rate = BigDecimal.valueOf(10.15 + rand.nextDouble() * 10).setScale(2, RoundingMode.HALF_UP);
+            String hourlyRate = rate.toPlainString();
+            String timetable = new BigDecimal(monthlyPay).divide(rate, 2, RoundingMode.HALF_UP).toPlainString();
 
             String localisation = " ";
             ConventionCollec conv = ConvColl.get(rand.nextInt(ConvColl.size()));
             String convColl = conv.getName();
 
             return new EmployeeInformation(employeCode, registrationNumber, socialSecurityNumber, assignment,
-                    employment, classification, echelon, contratType, arrivalDate, socialSecurityCeiling,
-                    timetable, hourlyRate, mincoef, coef, monthlyPay, monthlyPayRef, categoryLabel,
-                    dateSeniority, localisation, releaseDate, meansOfPayment, PaymentDate, periode, convColl, rand);
+                    qualification, employment, classification, echelon, contratType, arrivalDate,
+                    socialSecurityCeiling, timetable, hourlyRate, mincoef, coef, monthlyPay, monthlyPayRef,
+                    categoryLabel, dateSeniority, localisation, meansOfPayment, PaymentDate, periode, convColl, rand);
         }
     }
 }

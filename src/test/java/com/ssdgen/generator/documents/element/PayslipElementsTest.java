@@ -10,6 +10,7 @@ import com.ssdgen.generator.documents.element.border.BorderBox;
 import com.ssdgen.generator.documents.element.container.VerticalContainer;
 import com.ssdgen.generator.documents.element.footer.SumUpSalaryPayslipBox;
 import com.ssdgen.generator.documents.element.head.CompanyInfoBoxPayslip;
+import com.ssdgen.generator.documents.element.head.EmployeeInfoPayslipBox;
 import com.ssdgen.generator.documents.element.head.LeaveInfoPayslipBox;
 import com.ssdgen.generator.documents.element.image.ImageBox;
 import com.ssdgen.generator.documents.element.line.HorizontalLineBox;
@@ -44,8 +45,9 @@ import static org.junit.Assume.assumeNotNull;
 
 /**
  * Regression tests for the elements of payslips: lines and images in containers (PAY-3), the ID numbers of the company
- * (PAY-3), the leave date (PAY-4) and the net pay (PAY-2). The tests that make a payslip model use the resource bundle.
- * Without the bundle, JUnit skips them.
+ * (PAY-3), the leave date (PAY-4), the net pay (PAY-2), the values of the employee information (PAY-6) and the
+ * qualification (PAY-7). The tests that make a payslip model use the resource bundle. Without the bundle, JUnit skips
+ * them.
  */
 public class PayslipElementsTest {
 
@@ -143,6 +145,51 @@ public class PayslipElementsTest {
             // one cent different from the difference of the amounts that the page shows.
             assertEquals("seed " + seed + ": " + expected + " and " + total.getTotalPrice(), 0,
                     expected.compareTo(new BigDecimal(total.getTotalPrice())));
+        }
+    }
+
+    @Test
+    public void hourlyRateHoursAndReferenceSalaryShowAValue() throws Exception {
+        requireBundle();
+        for (int seed = 0; seed < 20; seed++) {
+            GenerationContext ctx = GenerationContext.generate(seed, NOW);
+            PayslipModel model = new PayslipModel.Generator().generate(ctx);
+            // Before the fix, the model had no value for these labels. Thus the page showed the label only (PAY-6).
+            for (Block block : List.<Block>of(EmployeeInfoPayslipBox::getHourlyRateBlock,
+                    EmployeeInfoPayslipBox::getTimeTableBlock, EmployeeInfoPayslipBox::getMonthlyPayRefBlock)) {
+                String text = employeeInfoText(ctx, model, block);
+                assertTrue("seed " + seed + ": " + text, text.matches(".*\\d+\\.\\d{2}"));
+            }
+            // Before the fix, the table showed the label of the release date, "Released on :" or "Released Date"
+            String table = employeeInfoText(ctx, model, EmployeeInfoPayslipBox::getEmployeeInformationTable4);
+            assertFalse("seed " + seed + ": " + table, table.contains("Released"));
+        }
+    }
+
+    @Test
+    public void qualificationShowsTheQualificationOfTheJob() throws Exception {
+        requireBundle();
+        for (int seed = 0; seed < 20; seed++) {
+            GenerationContext ctx = GenerationContext.generate(seed, NOW);
+            PayslipModel model = new PayslipModel.Generator().generate(ctx);
+            String text = employeeInfoText(ctx, model, EmployeeInfoPayslipBox::getQualifBlock);
+            // Before the fix, the block showed the assignment number, for example "Qualification : 042" (PAY-7)
+            assertTrue("seed " + seed + ": " + text,
+                    text.matches("Qualification:(Worker|Employee|Intermediate|Supervisor|Executive)"));
+        }
+    }
+
+    /** An element of the employee information box. */
+    private interface Block {
+        ElementBox of(EmployeeInfoPayslipBox box) throws Exception;
+    }
+
+    // The text of an element of the employee information box, on a page of its own
+    private static String employeeInfoText(GenerationContext ctx, PayslipModel model, Block block) throws Exception {
+        try (PDDocument document = new PDDocument()) {
+            EmployeeInfoPayslipBox box = new EmployeeInfoPayslipBox(StandardFonts.HELVETICA,
+                    StandardFonts.HELVETICA_BOLD, 9, model, document, new PayslipAnnotModel());
+            return shownText(ctx, document, block.of(box));
         }
     }
 

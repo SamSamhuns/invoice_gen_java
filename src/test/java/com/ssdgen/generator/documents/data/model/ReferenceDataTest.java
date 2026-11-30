@@ -23,6 +23,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -40,10 +41,16 @@ import static org.junit.Assume.assumeNotNull;
 
 /**
  * Regression tests for the shared reference data: load it one time (STAB-1), find logos and stamps by exact name
- * (VAL-4), and open the files that have NFD names (STAB-4). The tests use the resource bundle. Without the bundle,
- * JUnit skips them.
+ * (VAL-4), open the files that have NFD names (STAB-4), and the English payslip data (PAY-8). The tests use the
+ * resource bundle. Without the bundle, JUnit skips them.
  */
 public class ReferenceDataTest {
+
+    // The files of the salary lines of payslips
+    private static final List<String> SALARY_FILES = List.of("composantes_remunération.json",
+            "cotisations_accidents.json", "cotisations_autres.json", "cotisations_chomage.json",
+            "cotisations_csg_nondeduct.json", "cotisations_prestation_fam.json", "cotisations_retraite.json",
+            "cotisations_santé.json");
 
     @Rule
     public TemporaryFolder tmp = new TemporaryFolder();
@@ -142,6 +149,66 @@ public class ReferenceDataTest {
             assertTrue(row.toString(), row.get("name") != null && !row.get("name").isBlank());
             assertFalse(row.toString(), joined.matcher(row.get("name")).find());
         }
+    }
+
+    @Test
+    public void payslipDataIsEnglish() throws IOException {
+        // Before the fix, English payslips showed the French salary headings, jobs, job categories and collective
+        // agreements of these files (PAY-8)
+        Pattern frenchWord = Pattern.compile("\\b(de|des|du|la|le|les|et|en|au|aux)\\b", Pattern.CASE_INSENSITIVE);
+        List<String> texts = new ArrayList<>();
+        for (String file : SALARY_FILES) {
+            salaryGroups(file).forEach(group -> group.forEach(line -> texts.add((String) line.get("heading"))));
+        }
+        List<CategoryEmployee> categories = HelperCommon.readJson("payslips/employee/employeeCode.json",
+                new TypeToken<List<CategoryEmployee>>() {
+                }.getType());
+        for (CategoryEmployee category : categories) {
+            texts.add(category.getCategorie());
+            category.getList_job().forEach(job -> texts.add(job.getLabel()));
+        }
+        for (String text : texts) {
+            assertTrue(text, text.chars().allMatch(c -> c < 128));
+            assertFalse(text, frenchWord.matcher(text).find());
+        }
+        // The agreement names keep the French names of places and organisations. Thus the test examines the start.
+        List<Map<String, String>> agreements = HelperCommon.readJson("payslips/employee/conventions_list.json",
+                new TypeToken<List<Map<String, String>>>() {
+                }.getType());
+        Pattern frenchStart = Pattern.compile("(Convention|Conventions|Accord|Accords|Statut|Grille|Recommandations"
+                + "|Ancienne)\\b.*");
+        for (Map<String, String> agreement : agreements) {
+            assertFalse(agreement.get("name"), frenchStart.matcher(agreement.get("name")).matches());
+        }
+    }
+
+    @Test
+    public void payslipRatesHaveABaseAndBonusesHaveTheirOwnRate() throws IOException {
+        for (String file : SALARY_FILES) {
+            for (List<Map<String, Object>> group : salaryGroups(file)) {
+                for (Map<String, Object> line : group) {
+                    double base = number(line.get("base"));
+                    double rate = number(line.get("salaryRate"));
+                    // Before the fix, a CSG/CRDS line had a rate and no base. Thus the page showed the rate with no
+                    // base and no amount (PAY-8).
+                    assertTrue(file + ": " + line, rate == 0 || base != 0);
+                    // Before the fix, the seniority bonus (base 1: the base salary) had the rate 2, the marker of the
+                    // hourly rate plus up to 10. Thus the bonus was 10 to 30 % of the base salary (PAY-8).
+                    assertFalse(file + ": " + line, file.startsWith("composantes") && base == 1 && rate == 2);
+                }
+            }
+        }
+    }
+
+    // The groups of salary lines of a file, each line as a map from the field name to the value
+    private static List<List<Map<String, Object>>> salaryGroups(String file) throws IOException {
+        return HelperCommon.readJson("payslips/salary/" + file, new TypeToken<List<List<Map<String, Object>>>>() {
+        }.getType());
+    }
+
+    // A number of a data file, or 0 for null
+    private static double number(Object value) {
+        return value == null ? 0 : ((Number) value).doubleValue();
     }
 
     private void generateDocuments(int round) throws Exception {

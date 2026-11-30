@@ -113,7 +113,7 @@ public class PayslipModel extends Model {
             model.setEmployee(new Employee.Generator().generate(ctx));
             model.setEmployeeInformation(new EmployeeInformation.Generator().generate(ctx));
             model.setSalaryTable(new SalaryCotisationTable.Generator().generate(ctx,
-                    model.getEmployeeInformation().getMonthlyPay()));
+                    model.getEmployeeInformation()));
             model.setLeaveInformation(new LeaveInformation.Generator().generate(ctx));
             model.setSumUpSalary(new SumUpSalary.Generator().generate(ctx));
             model.setHeadTitle(HelperRegex.generate(ctx.pick(headerLabels.get(ctx.getLanguagePayslip())),

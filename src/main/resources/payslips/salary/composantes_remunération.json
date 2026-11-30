@@ -1,7 +1,7 @@
 [
   [{
     "codeElement": 21,
-    "heading": "SALAIRE BRUT",
+    "heading": "GROSS SALARY",
     "base": 0,
     "salaryRate": 0,
     "employeeContributions": 1,
@@ -10,7 +10,7 @@
   }],
   [{
     "codeElement": 454,
-    "heading": "SALAIRE DE BASE",
+    "heading": "BASE SALARY",
     "base": 151.67,
     "salaryRate": 2,
     "employeeContributions": 0,
@@ -19,7 +19,7 @@
   },
   {
     "codeElement": 12,
-    "heading": "H. supp majorées à 25%",
+    "heading": "Overtime at 25%",
     "base": 17.33,
     "salaryRate": 2,
     "employeeContributions": 1,
@@ -28,7 +28,7 @@
   },
     {
       "codeElement": 12,
-      "heading": "SOUS TOTAL SALAIRE DE BASE",
+      "heading": "BASE SALARY SUBTOTAL",
       "base": 0,
       "salaryRate": 0,
       "employeeContributions": 1,
@@ -37,16 +37,16 @@
     },
     {
       "codeElement": 12,
-      "heading": "PRIME ANCIENNETÉ / SAL BASE",
+      "heading": "SENIORITY BONUS / BASE SALARY",
       "base": 1,
-      "salaryRate": 2,
+      "salaryRate": 3,
       "employeeContributions": 1,
       "employerRate": 0,
       "employerContributions": 0
     },
     {
       "codeElement": 12,
-      "heading": "SALAIRE BRUT",
+      "heading": "GROSS SALARY",
       "base": 0,
       "salaryRate": 0,
       "employeeContributions": 1,
@@ -56,7 +56,7 @@
   [
     {
       "codeElement": 12,
-      "heading": "SALAIRE DE BASE",
+      "heading": "BASE SALARY",
       "base": 151.67,
       "salaryRate": 2,
       "employeeContributions": 0,
@@ -65,7 +65,7 @@
     },
     {
       "codeElement": 12,
-      "heading": "H. Supp majorées à 25 %",
+      "heading": "Overtime hours at 25 %",
       "base": 8.77,
       "salaryRate": 19.229,
       "employeeContributions": 1,
@@ -74,7 +74,7 @@
     },
     {
       "codeElement": 12,
-      "heading": "BPAC AVANTAGE EN NATURE VEHICULE",
+      "heading": "BENEFIT IN KIND: COMPANY CAR",
       "base": 161.82,
       "salaryRate": 0,
       "employeeContributions": 0,
@@ -83,7 +83,7 @@
     },
     {
       "codeElement": 12,
-      "heading": "SALAIRE BRUT",
+      "heading": "GROSS SALARY",
       "base": 0,
       "salaryRate": 0,
       "employeeContributions": 1,

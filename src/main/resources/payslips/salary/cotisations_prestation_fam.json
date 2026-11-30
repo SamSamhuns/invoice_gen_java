@@ -1,7 +1,7 @@
 [
   [{
     "codeElement": null,
-    "heading": "FAMILIALE-SECURITE SOCIALE ",
+    "heading": "FAMILY - SOCIAL SECURITY",
     "base": null,
     "salaryRate": null,
     "employeeContributions": null,
@@ -10,7 +10,7 @@
   },
     {
       "codeElement": null,
-      "heading": "AF ",
+      "heading": "Family allowances",
       "base": 1,
       "salaryRate": 0,
       "employeeContributions": 0,
@@ -19,7 +19,7 @@
     }],
   [{
     "codeElement": null,
-    "heading": "FAMILLE",
+    "heading": "FAMILY",
     "base": null,
     "salaryRate": null,
     "employeeContributions": null,
@@ -28,7 +28,7 @@
   },
     {
       "codeElement": null,
-      "heading": "Famille",
+      "heading": "Family allowances",
       "base": 1,
       "salaryRate": 0,
       "employeeContributions": 0,
