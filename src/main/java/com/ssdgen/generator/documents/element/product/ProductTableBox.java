@@ -570,8 +570,9 @@ public class ProductTableBox extends ElementBox {
             vContainer.addElement(new HorizontalLineBox(0, 0, tableRightPosX, 0, lineStrokeColor));
             vContainer.addElement(new BorderBox(white, white, 0, 0, 0, 0, 5));
 
+            // the words spell the total that the table and the JSON show (VAL-2)
             String totalInWordsText = HelperCommon.spellout_number(
-                    pc.getTotalWithTax(),
+                    pc.getTotalWithTaxAndDiscount(),
                     new Locale(model.getLocale()));
             totalInWordsText = "Total in Words: " + totalInWordsText + " " + cur;
             totalInWordsText = (rnd.nextInt(100) < 50) ? totalInWordsText.toUpperCase() : totalInWordsText;

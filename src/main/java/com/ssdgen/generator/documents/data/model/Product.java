@@ -1,5 +1,13 @@
 package com.ssdgen.generator.documents.data.model;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+
+/**
+ * A product line of a document. All money values are BigDecimal values, and the unit price has cents only. The
+ * getters round the tax and the discount of a line to cents one time. The other line amounts are sums and differences
+ * of these values. Thus the line amounts add up to the totals of the document to the cent (VAL-1).
+ */
 public class Product {
 
     private String name;
@@ -10,15 +18,12 @@ public class Product {
     private String language;
     private String currency;
 
-    private float price;
+    private BigDecimal price;
     // assigned during generation
     private int quantity;
     private String code;
-    private float taxRate;
-    private float discountRate;
-    private float priceWithTax;
-    private float priceWithDiscount;
-    private float priceWithTaxAndDiscount;
+    private BigDecimal taxRate = BigDecimal.ZERO;
+    private BigDecimal discountRate = BigDecimal.ZERO;
 
     // Added later
     private String taxType;
@@ -105,7 +110,7 @@ public class Product {
         this.currency = currency;
     }
 
-    public float getPrice() {
+    public BigDecimal getPrice() {
         return price;
     }
 
@@ -115,7 +120,7 @@ public class Product {
 
     // Assigned during generation
 
-    public void setPrice(float price) {
+    public void setPrice(BigDecimal price) {
         this.price = price;
     }
 
@@ -151,77 +156,35 @@ public class Product {
         this.deliveryType = deliveryType;
     }
 
-    public float getTaxRate() {
+    public BigDecimal getTaxRate() {
         return taxRate;
     }
 
     public String getFmtTaxRate() {
-        return String.format("%.2f", this.getTaxRate() * 100) + "%";
+        return String.format("%.2f", this.getTaxRate().movePointRight(2)) + "%";
     }
 
-    public void setTaxRate(float taxRate) {
+    public void setTaxRate(BigDecimal taxRate) {
         this.taxRate = taxRate;
     }
 
-    public float getDiscountRate() {
+    public BigDecimal getDiscountRate() {
         return discountRate;
     }
 
     public String getFmtDiscountRate() {
-        return String.format("%.2f", this.getDiscountRate() * 100) + "%";
+        return String.format("%.2f", this.getDiscountRate().movePointRight(2)) + "%";
     }
 
-    public void setDiscountRate(float discountRate) {
+    public void setDiscountRate(BigDecimal discountRate) {
         this.discountRate = discountRate;
     }
 
-    // Price with Tax
+    /* getter methods that calculate the line amounts from existing params */
 
-    public float getPriceWithTax() {
-        return priceWithTax;
-    }
-
-    public String getFmtPriceWithTax() {
-        return String.format("%.2f", this.getPriceWithTax());
-    }
-
-    public void setPriceWithTax(float priceWithTax) {
-        this.priceWithTax = priceWithTax;
-    }
-
-    // Price with Discount
-
-    public float getPriceWithDiscount() {
-        return priceWithDiscount;
-    }
-
-    public String getFmtPriceWithDiscount() {
-        return String.format("%.2f", this.getPriceWithDiscount());
-    }
-
-    public void setPriceWithDiscount(float priceWithDiscount) {
-        this.priceWithDiscount = priceWithDiscount;
-    }
-
-    // Price with Tax and Discount
-
-    public float getPriceWithTaxAndDiscount() {
-        return priceWithTaxAndDiscount;
-    }
-
-    public String getFmtPriceWithTaxAndDiscount() {
-        return String.format("%.2f", this.getPriceWithTaxAndDiscount());
-    }
-
-    public void setPriceWithTaxAndDiscount(float priceWithTaxAndDiscount) {
-        this.priceWithTaxAndDiscount = priceWithTaxAndDiscount;
-    }
-
-    /* getter methods that calculate from existing params */
-
-    // Total Price
-    public float getTotalPrice() {
-        return price * quantity;
+    // Total Price: the unit price times the quantity, without rounding
+    public BigDecimal getTotalPrice() {
+        return price.multiply(BigDecimal.valueOf(quantity));
     }
 
     public String getFmtTotalPrice() {
@@ -229,8 +192,8 @@ public class Product {
     }
 
     // Total Price with Tax
-    public float getTotalPriceWithTax() {
-        return priceWithTax * quantity;
+    public BigDecimal getTotalPriceWithTax() {
+        return this.getTotalPrice().add(this.getTotalTax());
     }
 
     public String getFmtTotalPriceWithTax() {
@@ -238,8 +201,8 @@ public class Product {
     }
 
     // Total Price with Discount
-    public float getTotalPriceWithDiscount() {
-        return priceWithDiscount * quantity;
+    public BigDecimal getTotalPriceWithDiscount() {
+        return this.getTotalPrice().subtract(this.getTotalDiscount());
     }
 
     public String getFmtTotalPriceWithDiscount() {
@@ -247,26 +210,26 @@ public class Product {
     }
 
     // Total Price with Tax and Discount (FINAL price)
-    public float getTotalPriceWithTaxAndDiscount() {
-        return priceWithTaxAndDiscount * quantity;
+    public BigDecimal getTotalPriceWithTaxAndDiscount() {
+        return this.getTotalPriceWithDiscount().add(this.getTotalTax());
     }
 
     public String getFmtTotalPriceWithTaxAndDiscount() {
         return String.format("%.2f", this.getTotalPriceWithTaxAndDiscount());
     }
 
-    // Total Tax
-    public float getTotalTax() {
-        return this.getTotalPriceWithTax() - this.getTotalPrice();
+    // Total Tax: the total price times the tax rate, rounded to cents
+    public BigDecimal getTotalTax() {
+        return this.getTotalPrice().multiply(taxRate).setScale(2, RoundingMode.HALF_UP);
     }
 
     public String getFmtTotalTax() {
         return String.format("%.2f", this.getTotalTax());
     }
 
-    // Total Discount
-    public float getTotalDiscount() {
-        return this.getTotalPrice() - this.getTotalPriceWithDiscount();
+    // Total Discount: the total price times the discount rate, rounded to cents
+    public BigDecimal getTotalDiscount() {
+        return this.getTotalPrice().multiply(discountRate).setScale(2, RoundingMode.HALF_UP);
     }
 
     public String getFmtTotalDiscount() {
@@ -290,9 +253,6 @@ public class Product {
                 ", quantity=" + quantity +
                 ", taxRate=" + taxRate +
                 ", discountRate=" + discountRate +
-                ", priceWithTax=" + priceWithTax +
-                ", priceWithDiscount=" + priceWithDiscount +
-                ", priceWithTaxAndDiscount=" + priceWithTaxAndDiscount +
                 '}';
     }
 

@@ -7,6 +7,7 @@ import org.junit.Test;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
+import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
@@ -30,7 +31,8 @@ import static org.junit.Assume.assumeNotNull;
 
 /**
  * Regression tests for values that the model makes: the number of products (VAL-6), the SWIFT codes (VAL-9), the date
- * formats (VAL-3) and the client names (ANN-2). The tests that use the resource bundle are skipped without it.
+ * formats (VAL-3), the client names (ANN-2), and the amounts of invoices (VAL-1) and receipts (RCPT-1). The tests that
+ * use the resource bundle are skipped without it.
  */
 public class ModelValuesTest {
 
@@ -114,6 +116,76 @@ public class ModelValuesTest {
             String name = new Client.Generator().generate(GenerationContext.generate(seed, NOW)).getBillingName();
             assertEquals(name, VerifCharEncoding.shownText(name, StandardFonts.HELVETICA));
         }
+    }
+
+    @Test
+    public void invoiceAmountsAddUpToTheCent() {
+        requireBundle();
+        // Before the fix, the prices had 3 decimals, and the totals were float sums of values that had no rounding or
+        // a rounding for each unit. The amounts of about 9 of 10 invoices did not add up (VAL-1).
+        for (int seed = 0; seed < 200; seed++) {
+            ProductContainer invoice = new ProductContainer.Generator().generate(GenerationContext.generate(seed, NOW));
+            String message = "seed " + seed;
+            BigDecimal amounts = BigDecimal.ZERO;
+            BigDecimal taxes = BigDecimal.ZERO;
+            BigDecimal discounts = BigDecimal.ZERO;
+            BigDecimal totals = BigDecimal.ZERO;
+            for (Product line : invoice.getProducts()) {
+                BigDecimal amount = amount(line.getFmtTotalPrice());
+                BigDecimal tax = amount(line.getFmtTotalTax());
+                BigDecimal discount = amount(line.getFmtTotalDiscount());
+                BigDecimal total = amount(line.getFmtTotalPriceWithTaxAndDiscount());
+                assertEquals(message, amount(line.getFmtPrice()).multiply(BigDecimal.valueOf(line.getQuantity())),
+                        amount);
+                assertEquals(message, amount.subtract(discount), amount(line.getFmtTotalPriceWithDiscount()));
+                assertEquals(message, amount.subtract(discount).add(tax), total);
+                amounts = amounts.add(amount);
+                taxes = taxes.add(tax);
+                discounts = discounts.add(discount);
+                totals = totals.add(total);
+            }
+            assertEquals(message, amounts, amount(invoice.getFmtTotal()));
+            assertEquals(message, taxes, amount(invoice.getFmtTotalTax()));
+            assertEquals(message, discounts, amount(invoice.getFmtTotalDiscount()));
+            assertEquals(message, totals, amount(invoice.getFmtTotalWithTaxAndDiscount()));
+            assertEquals(message, amounts.subtract(discounts), amount(invoice.getFmtTotalWithDiscount()));
+            assertEquals(message, amounts.add(taxes), amount(invoice.getFmtTotalWithTax()));
+        }
+    }
+
+    @Test
+    public void receiptAmountToPayIsTheSubtotalPlusTheTaxMinusTheDiscount() {
+        requireBundle();
+        // Before the fix, the receipt products had no tax rate and no price with tax. Thus the amount to pay was 0.00,
+        // and the tax was minus the subtotal (RCPT-1).
+        for (int seed = 0; seed < 200; seed++) {
+            ProductReceiptContainer receipt = new ProductReceiptContainer.Generator()
+                    .generate(GenerationContext.generate(seed, NOW));
+            String message = "seed " + seed;
+            BigDecimal subtotal = amount(receipt.getFmtTotal());
+            BigDecimal tax = amount(receipt.getFmtTotalTax());
+            BigDecimal lineTaxes = BigDecimal.ZERO;
+            for (Product line : receipt.getProducts()) {
+                assertEquals(message, receipt.getTotalTaxRate(), line.getTaxRate());
+                lineTaxes = lineTaxes.add(amount(line.getFmtTotalTax()));
+            }
+            assertEquals(message, lineTaxes, tax);
+            assertEquals(message, subtotal.add(tax), amount(receipt.getFmtTotalWithTax()));
+            BigDecimal toPay = amount(receipt.getFmtTotalWithTaxAndDiscount());
+            assertEquals(message, subtotal.add(tax).subtract(amount(receipt.getFmtTotalDiscount())), toPay);
+            BigDecimal paid = toPay;
+            if (receipt.getRoundAvailable()) {
+                paid = amount(receipt.getTotalRounded());
+                assertEquals(message, toPay.subtract(amount(receipt.getTotalRounding())), paid);
+            }
+            assertTrue(message + ": " + paid, paid.signum() > 0);
+            assertEquals(message, paid, amount(receipt.getCash()).subtract(amount(receipt.getChange())));
+        }
+    }
+
+    // The amount in a formatted value, for example 12.50 in "12.50" or in "12.50 EUR"
+    private static BigDecimal amount(String text) {
+        return new BigDecimal(text.split(" ")[0]);
     }
 
     // The DateTimeFormatter objects in the static fields of the document classes, also in maps and lists

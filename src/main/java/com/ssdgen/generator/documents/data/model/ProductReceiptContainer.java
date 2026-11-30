@@ -11,14 +11,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+/**
+ * The product lines of a receipt. Each total is the sum of the rounded line amounts. All products of a receipt have
+ * the same tax rate, because the GST summary of the receipt has one row (RCPT-1).
+ */
 public class ProductReceiptContainer {
 
     private List<Product> products = new ArrayList<Product>();
-    private float totalWithTax;
-    private float totalTaxRate;
+    private BigDecimal totalTaxRate;
     private int totalItems;
     private int totalQty;
-    private float total;
     private String currency;
     private final String nameHead;
     private final String qtyHead;
@@ -43,7 +45,7 @@ public class ProductReceiptContainer {
     private Boolean totaltaxAvailable;
     // Added
     private float totalEcoParticipation;
-    private String totalDiscount;
+    private BigDecimal totalDiscount = BigDecimal.ZERO;
     private String totalRounded;
     private String totalRounding;
     private String cash;
@@ -79,11 +81,8 @@ public class ProductReceiptContainer {
 
     public void addProduct(Product product) {
         products.add(product);
-        totalWithTax = totalWithTax + (product.getQuantity() * product.getPriceWithTax());
-        total = total + (product.getQuantity() * product.getPrice());
         totalItems += 1;
         totalQty += product.getQuantity();
-        totalTaxRate = (totalTaxRate + product.getTaxRate()) / 2;
     }
 
     public List<Product> getProducts() {
@@ -94,20 +93,25 @@ public class ProductReceiptContainer {
         this.products = products;
     }
 
-    public float getTotalWithTax() {
-        return totalWithTax;
+    public BigDecimal getTotalWithTax() {
+        return ProductContainer.sum(products, Product::getTotalPriceWithTax);
     }
 
     public String getFmtTotalWithTax() {
         return String.format("%.2f", this.getTotalWithTax()) + " " + currency;
     }
 
-    public void setTotalWithTax(float totalWithTax) {
-        this.totalWithTax = totalWithTax;
+    // The amount to pay before the rounding: the total with tax minus the discount
+    public BigDecimal getTotalWithTaxAndDiscount() {
+        return this.getTotalWithTax().subtract(totalDiscount);
     }
 
-    public float getTotal() {
-        return total;
+    public String getFmtTotalWithTaxAndDiscount() {
+        return String.format("%.2f", this.getTotalWithTaxAndDiscount()) + " " + currency;
+    }
+
+    public BigDecimal getTotal() {
+        return ProductContainer.sum(products, Product::getTotalPrice);
     }
 
     public String getFmtTotal() {
@@ -122,12 +126,8 @@ public class ProductReceiptContainer {
         this.currency = currency;
     }
 
-    public void setTotal(float total) {
-        this.total = total;
-    }
-
-    public float getTotalTax() {
-        return totalWithTax - total;
+    public BigDecimal getTotalTax() {
+        return ProductContainer.sum(products, Product::getTotalTax);
     }
 
     public String getFmtTotalTax() {
@@ -178,15 +178,19 @@ public class ProductReceiptContainer {
         return discountHead;
     }
 
-    public String getTotalDiscount() {
+    public BigDecimal getTotalDiscount() {
         return totalDiscount;
+    }
+
+    public String getFmtTotalDiscount() {
+        return String.format("%.2f", this.getTotalDiscount());
     }
 
     public void setDiscountHead(String discountHead) {
         this.discountHead = discountHead;
     }
 
-    public void setTotalDiscount(String totalDiscount) {
+    public void setTotalDiscount(BigDecimal totalDiscount) {
         this.totalDiscount = totalDiscount;
     }
 
@@ -254,7 +258,7 @@ public class ProductReceiptContainer {
         this.change = change;
     }
 
-    public float getTotalTaxRate() {
+    public BigDecimal getTotalTaxRate() {
         return totalTaxRate;
     }
 
@@ -266,7 +270,7 @@ public class ProductReceiptContainer {
         return totalQty;
     }
 
-    public void setTotalTaxRate(float totalTaxRate) {
+    public void setTotalTaxRate(BigDecimal totalTaxRate) {
         this.totalTaxRate = totalTaxRate;
     }
 
@@ -318,8 +322,8 @@ public class ProductReceiptContainer {
     public String toString() {
         return "ProductContainer{" +
                 "products=" + products +
-                ", totalWithTax=" + totalWithTax +
-                ", total=" + total +
+                ", totalWithTax=" + getTotalWithTax() +
+                ", total=" + getTotal() +
                 '}';
     }
 
@@ -607,12 +611,16 @@ public class ProductReceiptContainer {
                     localroundedHeads.get(idxRed), localroundingHeads.get(idxRing), localCashHeads.get(idxCsh),
                     localChangeHeads.get(idxCh),
                     localqtyTotalHeads.get(idxTQty), localitemsTotalHeads.get(idxTItm), localGSTHeads.get(idxGST));
+            // taxRate from 0% to 20%, the same for all products of the receipt
+            BigDecimal taxRate = BigDecimal.valueOf(ctx.getRandom().nextInt(21), 2);
+            productContainer.setTotalTaxRate(taxRate);
             int productCount = ctx.getRandom().nextInt(maxProduct) + 1;
             for (int i = 0; i < productCount; i++) {
                 int maxQuantity = 5;
                 Product electibleProduct = products.get(ctx.getRandom().nextInt(products.size())).copy();
                 electibleProduct.setQuantity(ctx.getRandom().nextInt(maxQuantity - 1) + 1);
                 electibleProduct.setCurrency(ctx.getCurrency());
+                electibleProduct.setTaxRate(taxRate);
 
                 productContainer.addProduct(electibleProduct);
             }
@@ -624,47 +632,29 @@ public class ProductReceiptContainer {
             productContainer.setRoundAvailable(roundAvailable);
             productContainer.setTotaltaxAvailable(totalTaxAvailable);
 
-            /// get Total
-            Float total = productContainer.getTotalWithTax();
-            Float totalCp = total;
-            /// Rounded
-            if (discountAvailable) {
-                /// discount
-                Float discount = 0.0f;
-                if (ctx.getRandom().nextBoolean()) {
-                    discount = ctx.getRandom().nextFloat() * 0.4f * total;
-                }
-                String discountS = String.format("%.2f", discount);
-                productContainer.setTotalDiscount(discountS);
-                total = total - discount;
+            /// discount: 0, or up to 40% of the total with tax
+            if (discountAvailable && ctx.getRandom().nextBoolean()) {
+                BigDecimal part = BigDecimal.valueOf(ctx.getRandom().nextFloat() * 0.4);
+                productContainer.setTotalDiscount(
+                        productContainer.getTotalWithTax().multiply(part).setScale(2, RoundingMode.HALF_UP));
             }
+            /// the amount to pay
+            BigDecimal total = productContainer.getTotalWithTaxAndDiscount();
 
-            /// Rounded
+            /// Rounded: down to 0.10 for some receipts
             if (roundAvailable) {
-                if (ctx.getRandom().nextBoolean()) {
-                    BigDecimal bigDecimal = new BigDecimal(Float.toString(total));
-                    bigDecimal = bigDecimal.setScale(1, RoundingMode.DOWN);
-                    total = bigDecimal.floatValue();
-                }
-                String roundedS = String.format("%.2f", total);
-                productContainer.setTotalRounded(roundedS);
-
+                BigDecimal rounded = ctx.getRandom().nextBoolean() ? total.setScale(1, RoundingMode.DOWN) : total;
+                productContainer.setTotalRounded(String.format("%.2f", rounded));
                 // Rounding
-                Float roundingF = totalCp - total;
-                String roundingS = String.format("%.2f", roundingF);
-                productContainer.setTotalRounding(roundingS);
+                productContainer.setTotalRounding(String.format("%.2f", total.subtract(rounded)));
+                total = rounded;
             }
-            // Cash
-            BigDecimal bigDecimal1 = new BigDecimal(total);
-            bigDecimal1 = bigDecimal1.setScale(0, RoundingMode.UP);
-            float cashF = bigDecimal1.floatValue();
-            String cashS = String.format("%.2f", cashF);
-            productContainer.setCash(cashS);
+            // Cash: the amount to pay, rounded up to a whole unit
+            BigDecimal cash = total.setScale(0, RoundingMode.UP);
+            productContainer.setCash(String.format("%.2f", cash));
 
             // Change
-            Float changeF = cashF - total;
-            String changeS = String.format("%.2f", changeF);
-            productContainer.setChange(changeS);
+            productContainer.setChange(String.format("%.2f", cash.subtract(total)));
 
             return productContainer;
         }

@@ -385,35 +385,36 @@ public class GenericReceiptLayout implements SSDLayout {
                 new SimpleTextBoxForEvaluation("totalTax", pos_element).build(writerEval);
             }
         }
-        HorizontalContainer totalTTC = new HorizontalContainer(0,0);
-        totalTTC.addElement(new SimpleTextBox(fonts[0], fontSize+1, 0, 0, this.model.getProductReceiptContainer().getWithTaxTotalHead(), Color.BLACK, null, HAlign.LEFT));
-        totalTTC.addElement(new BorderBox(Color.WHITE,Color.WHITE, 0,0, 0, 5, 0));
-        if(this.model.getProductReceiptContainer().getRoundAvailable()) {
-            totalTTC.addElement(new SimpleTextBox(fonts[0], fontSize, 0, 0, this.model.getProductReceiptContainer().getFmtTotalWithTax(), Color.BLACK, null, HAlign.CENTER));
-            if(modeEval) {
-                pos_element++;
-                new SimpleTextBoxForEvaluation("rounded", pos_element).build(writerEval);
-            }
-        }
-        else {
-            totalTTC.addElement(new SimpleTextBox(fonts[0], fontSize, 0, 0, this.model.getProductReceiptContainer().getFmtTotalWithTax(), Color.BLACK, null, HAlign.CENTER, "TA"));
-            if(modeEval) {
-                pos_element++;
-                new SimpleTextBoxForEvaluation("TA", pos_element).build(writerEval);
-            }
-        }
-        a6.addElement(totalTTC);
+        // The discount comes before the amount to pay, because the amount to pay is the total with tax minus the discount
         if(this.model.getProductReceiptContainer().getDiscountAvailable()) {
             HorizontalContainer totalDiscount = new HorizontalContainer(0, 0);
             totalDiscount.addElement(new SimpleTextBox(fonts[0], fontSize + 1, 0, 0, this.model.getProductReceiptContainer().getDiscountHead(), Color.BLACK, null, HAlign.LEFT));
             totalDiscount.addElement(new BorderBox(Color.WHITE, Color.WHITE, 0, 0, 0, 5, 0));
-            totalDiscount.addElement(new SimpleTextBox(fonts[0], fontSize, 0, 0, this.model.getProductReceiptContainer().getTotalDiscount(), Color.BLACK, null, HAlign.CENTER));
+            totalDiscount.addElement(new SimpleTextBox(fonts[0], fontSize, 0, 0, this.model.getProductReceiptContainer().getFmtTotalDiscount(), Color.BLACK, null, HAlign.CENTER));
             a6.addElement(totalDiscount);
             if(modeEval) {
                 pos_element++;
                 new SimpleTextBoxForEvaluation("discount", pos_element).build(writerEval);
             }
         }
+        HorizontalContainer totalTTC = new HorizontalContainer(0,0);
+        totalTTC.addElement(new SimpleTextBox(fonts[0], fontSize+1, 0, 0, this.model.getProductReceiptContainer().getWithTaxTotalHead(), Color.BLACK, null, HAlign.LEFT));
+        totalTTC.addElement(new BorderBox(Color.WHITE,Color.WHITE, 0,0, 0, 5, 0));
+        if(this.model.getProductReceiptContainer().getRoundAvailable()) {
+            totalTTC.addElement(new SimpleTextBox(fonts[0], fontSize, 0, 0, this.model.getProductReceiptContainer().getFmtTotalWithTaxAndDiscount(), Color.BLACK, null, HAlign.CENTER));
+            if(modeEval) {
+                pos_element++;
+                new SimpleTextBoxForEvaluation("rounded", pos_element).build(writerEval);
+            }
+        }
+        else {
+            totalTTC.addElement(new SimpleTextBox(fonts[0], fontSize, 0, 0, this.model.getProductReceiptContainer().getFmtTotalWithTaxAndDiscount(), Color.BLACK, null, HAlign.CENTER, "TA"));
+            if(modeEval) {
+                pos_element++;
+                new SimpleTextBoxForEvaluation("TA", pos_element).build(writerEval);
+            }
+        }
+        a6.addElement(totalTTC);
         if(this.model.getProductReceiptContainer().getRoundAvailable()) {
             HorizontalContainer totalRounding = new HorizontalContainer(0, 0);
             totalRounding.addElement(new SimpleTextBox(fonts[0], fontSize + 1, 0, 0, this.model.getProductReceiptContainer().getRoundingHead(), Color.BLACK, null, HAlign.LEFT));

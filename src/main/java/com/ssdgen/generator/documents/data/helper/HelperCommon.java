@@ -17,7 +17,6 @@ import com.ibm.icu.text.RuleBasedNumberFormat;
 import com.ibm.icu.text.NumberFormat;
 
 import java.lang.reflect.Type;
-import java.math.RoundingMode;
 import java.math.BigDecimal;
 import java.awt.Color;
 import java.io.ByteArrayInputStream;
@@ -93,12 +92,6 @@ public class HelperCommon {
     public HelperCommon() {
     }
 
-    public static float round(float num, int decimalPlace) {
-        BigDecimal bd = new BigDecimal(Float.toString(num));
-        bd = bd.setScale(decimalPlace, RoundingMode.HALF_UP);
-        return bd.floatValue();
-    }
-
     public static float rand_uniform(float minA, float maxA, Random rnd) {
         // get uniform dist from minA to maxA in default steps of 0.01
         return HelperCommon.rand_uniform(minA, maxA, 0.01f, rnd);
@@ -110,11 +103,10 @@ public class HelperCommon {
         return (rnd.nextInt((int) ((maxA - minA) * steps + 1)) + minA * steps) / steps;
     }
 
-    public static String spellout_number(float num, Locale locale) {
+    public static String spellout_number(BigDecimal num, Locale locale) {
         // conv 128.34 -> one hundred twenty eight point three four, etc.
-        BigDecimal bd = new BigDecimal(Float.toString(num));
         NumberFormat fmtr = new RuleBasedNumberFormat(locale, RuleBasedNumberFormat.SPELLOUT);
-        return WordUtils.capitalizeFully(fmtr.format(bd));
+        return WordUtils.capitalizeFully(fmtr.format(num));
     }
 
     public static String ordinalize_number(int num, Locale locale) {

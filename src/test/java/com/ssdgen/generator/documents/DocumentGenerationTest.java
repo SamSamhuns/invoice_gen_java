@@ -1,5 +1,6 @@
 package com.ssdgen.generator.documents;
 
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.BinaryBitmap;
@@ -18,6 +19,7 @@ import com.ssdgen.generator.documents.layout.InvoiceLayout;
 import com.ssdgen.generator.documents.layout.amazon.AmazonLayout;
 import com.ssdgen.generator.documents.layout.bdmobilier.BDmobilierLayout;
 import com.ssdgen.generator.documents.layout.cdiscount.CdiscountLayout;
+import com.ssdgen.generator.documents.layout.ldlc.LDLCLayout;
 import com.ssdgen.generator.documents.layout.naturedecouvertes.NatureDecouvertesLayout;
 import com.ssdgen.generator.documents.layout.payslip.GenericPayslipLayout;
 import com.ssdgen.generator.documents.layout.receipt.GenericReceiptLayout;
@@ -37,6 +39,7 @@ import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -45,6 +48,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -60,7 +64,9 @@ import static org.junit.Assume.assumeNotNull;
  * <li>documents that threads make at the same time do not change each other (STAB-2),</li>
  * <li>the XML header shows the time of the generation (VAL-3),</li>
  * <li>the JSON has the text that the page shows (ANN-2),</li>
- * <li>the barcode annotation is the barcode on the page image (ANN-6).</li>
+ * <li>the barcode annotation is the barcode on the page image (ANN-6),</li>
+ * <li>the total in words spells the total that the page shows (VAL-2),</li>
+ * <li>the LDLC totals show cents and are the JSON values (VAL-8).</li>
  * </ul>
  * The tests that make documents use the resource bundle. Without the bundle, JUnit skips them.
  */
@@ -211,6 +217,59 @@ public class DocumentGenerationTest {
             }
         }
         assertTrue(barcodes > 0);
+    }
+
+    @Test
+    public void totalInWordsSpellsThePrintedTotal() throws Exception {
+        requireBundle();
+        // Before the fix, the words spelled a float sum, for example "... Point Two One Nine Seven", and the table
+        // showed another total (VAL-2)
+        Path folder = folder("words");
+        generateInvoices(INVOICE_LAYOUTS.get(Type.AMAZON), 8, folder);
+        generateInvoices(INVOICE_LAYOUTS.get(Type.BDMOBILIER), 8, folder);
+        long withWords = 0;
+        try (Stream<Path> files = Files.list(folder)) {
+            for (Path xml : files.filter(f -> f.toString().endsWith(".xml")).toList()) {
+                withWords += Files.readString(xml).toLowerCase(Locale.ROOT).contains("contents=\"words:\"") ? 1 : 0;
+            }
+        }
+        assertTrue(withWords > 0);
+        // Rule 5 of the validator compares the words with the total of the JSON, which is the total on the page
+        assertEquals(List.of(), OutputValidator.validate(folder).violations(OutputValidator.Rule.MONEY, "invoice"));
+    }
+
+    @Test
+    public void ldlcTotalsShowCentsAndMatchTheJson() throws Exception {
+        requireBundle();
+        // Before the fix, LDLC cut the subtotal and the discount to whole units, for example "1234.0" (VAL-8)
+        Path folder = folder("ldlc");
+        generateInvoices(new LDLCLayout(), 6, folder);
+        try (Stream<Path> files = Files.list(folder)) {
+            for (Path json : files.filter(f -> f.toString().endsWith(".json")).toList()) {
+                JsonObject total = JsonParser.parseString(Files.readString(json)).getAsJsonObject()
+                        .getAsJsonObject("total");
+                String page;
+                try (PDDocument pdf = Loader.loadPDF(Path.of(json.toString().replace(".json", ".pdf")).toFile())) {
+                    page = new PDFTextStripper().getText(pdf);
+                }
+                for (String key : List.of("subtotal_price", "discount_price", "tax_price", "total_price")) {
+                    String value = total.get(key).getAsString();
+                    assertTrue(json.getFileName() + " " + key + " " + value, value.matches("\\d+\\.\\d{2}"));
+                    assertTrue(json.getFileName() + " " + key + " " + value, page.contains(value));
+                }
+            }
+        }
+        assertEquals(List.of(), OutputValidator.validate(folder).violations(OutputValidator.Rule.MONEY, "invoice"));
+    }
+
+    // Makes invoices with the seeds 1 to count. The files have the names of the web API, which the validator needs.
+    private static void generateInvoices(InvoiceLayout layout, int count, Path folder) throws Exception {
+        for (int seed = 1; seed <= count; seed++) {
+            String stem = "invoice_" + layout.name() + "_" + seed;
+            InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
+            InvoiceGenerator.getInstance().generateInvoice(layout, model, folder.resolve(stem + ".pdf"),
+                    folder.resolve(stem + ".xml"), folder.resolve(stem + ".jpg"), folder.resolve(stem + ".json"));
+        }
     }
 
     private Path folder(String name) throws Exception {

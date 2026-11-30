@@ -80,7 +80,7 @@ public class ProductBox extends ElementBox {
                 productElement = product.getFmtPrice();
                 break;
             case "TXR":
-                productElement = product.getTaxRate() * 100 + "%";
+                productElement = product.getFmtTaxRate();
                 break;
             case "PTWTX":
                 productElement = product.getFmtTotalPrice();

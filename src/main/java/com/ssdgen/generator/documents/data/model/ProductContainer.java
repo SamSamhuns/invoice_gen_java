@@ -8,21 +8,22 @@ import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.google.gson.reflect.TypeToken;
 
 import java.io.IOException;
+import java.math.BigDecimal;
+import java.math.MathContext;
+import java.math.RoundingMode;
 import java.util.stream.Collectors;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
+/** The product lines of an invoice. Each total is the sum of the rounded line amounts (VAL-1). */
 public class ProductContainer {
 
     private List<Product> products = new ArrayList<Product>();
-    private float total;
-    private float totalWithTax;
-    private float totalWithDiscount;
-    private float totalWithTaxAndDiscount;
     private float totalShippingCost;
 
     private String currency;
@@ -85,11 +86,11 @@ public class ProductContainer {
 
     public void addProduct(Product product) {
         products.add(product);
-        total = total + (product.getQuantity() * product.getPrice());
-        totalWithTax = totalWithTax + (product.getQuantity() * product.getPriceWithTax());
-        totalWithDiscount = totalWithDiscount + (product.getQuantity() * product.getPriceWithDiscount());
-        totalWithTaxAndDiscount = totalWithTaxAndDiscount
-                + (product.getQuantity() * product.getPriceWithTaxAndDiscount());
+    }
+
+    /** The sum of one line amount over the products. The receipt totals use it too. */
+    static BigDecimal sum(List<Product> products, Function<Product, BigDecimal> lineAmount) {
+        return products.stream().map(lineAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     public List<Product> getProducts() {
@@ -140,58 +141,42 @@ public class ProductContainer {
 
     // Total base
 
-    public float getTotal() {
-        return total;
+    public BigDecimal getTotal() {
+        return sum(products, Product::getTotalPrice);
     }
 
     public String getFmtTotal() {
         return String.format("%.2f", this.getTotal());
     }
 
-    public void setTotal(float total) {
-        this.total = total;
-    }
-
     // Total with tax
 
-    public float getTotalWithTax() {
-        return totalWithTax;
+    public BigDecimal getTotalWithTax() {
+        return sum(products, Product::getTotalPriceWithTax);
     }
 
     public String getFmtTotalWithTax() {
         return String.format("%.2f", this.getTotalWithTax());
     }
 
-    public void setTotalWithTax(float totalWithTax) {
-        this.totalWithTax = totalWithTax;
-    }
-
     // Total with discount
 
-    public float getTotalWithDiscount() {
-        return totalWithDiscount;
+    public BigDecimal getTotalWithDiscount() {
+        return sum(products, Product::getTotalPriceWithDiscount);
     }
 
     public String getFmtTotalWithDiscount() {
         return String.format("%.2f", this.getTotalWithDiscount());
     }
 
-    public void setTotalWithDiscount(float totalWithTax) {
-        this.totalWithDiscount = totalWithDiscount;
-    }
-
     // Total with tax and discount
 
-    public float getTotalWithTaxAndDiscount() {
-        return totalWithTaxAndDiscount;
+    public BigDecimal getTotalWithTaxAndDiscount() {
+        return sum(products, Product::getTotalPriceWithTaxAndDiscount);
     }
 
     public String getFmtTotalWithTaxAndDiscount() {
         return String.format("%.2f", this.getTotalWithTaxAndDiscount());
-    }
-
-    public void setTotalWithTaxAndDiscount(float totalWithTaxAndTax) {
-        this.totalWithTaxAndDiscount = totalWithTaxAndDiscount;
     }
 
     // shipping cost
@@ -210,38 +195,38 @@ public class ProductContainer {
 
     // tax calc from existing values
 
-    public float getTotalTax() {
-        return totalWithTax - total;
+    public BigDecimal getTotalTax() {
+        return sum(products, Product::getTotalTax);
     }
 
     public String getFmtTotalTax() {
         return String.format("%.2f", this.getTotalTax());
     }
 
-    public float getTotalTaxRate() {
-        return this.getTotalTax() / total;
+    public BigDecimal getTotalTaxRate() {
+        return this.getTotalTax().divide(this.getTotal(), MathContext.DECIMAL64);
     }
 
     public String getFmtTotalTaxRate() {
-        return String.format("%.2f", this.getTotalTaxRate() * 100) + "%";
+        return String.format("%.2f", this.getTotalTaxRate().movePointRight(2)) + "%";
     }
 
     // discount calc from existing values
 
-    public float getTotalDiscount() {
-        return totalWithDiscount - total;
+    public BigDecimal getTotalDiscount() {
+        return sum(products, Product::getTotalDiscount);
     }
 
     public String getFmtTotalDiscount() {
         return String.format("%.2f", this.getTotalDiscount());
     }
 
-    public float getTotalDiscountRate() {
-        return this.getTotalDiscount() / total;
+    public BigDecimal getTotalDiscountRate() {
+        return this.getTotalDiscount().divide(this.getTotal(), MathContext.DECIMAL64);
     }
 
     public String getFmtTotalDiscountRate() {
-        return String.format("%.2f", this.getTotalDiscountRate() * 100) + "%";
+        return String.format("%.2f", this.getTotalDiscountRate().movePointRight(2)) + "%";
     }
 
     // tax getter heads //
@@ -332,10 +317,10 @@ public class ProductContainer {
     public String toString() {
         return "ProductContainer{" +
                 "products=" + products +
-                ", total=" + total +
-                ", totalWithTax=" + totalWithTax +
-                ", totalWithDiscount=" + totalWithDiscount +
-                ", totalWithTaxAndDiscount=" + totalWithTaxAndDiscount +
+                ", total=" + getTotal() +
+                ", totalWithTax=" + getTotalWithTax() +
+                ", totalWithDiscount=" + getTotalWithDiscount() +
+                ", totalWithTaxAndDiscount=" + getTotalWithTaxAndDiscount() +
                 '}';
     }
 
@@ -550,6 +535,8 @@ public class ProductContainer {
                         }.getType()), file.getValue());
                 for (Product product : languageProducts) {
                     product.setLanguage(file.getKey());
+                    // The file has prices with up to 3 decimals. A document shows prices with cents only (VAL-1).
+                    product.setPrice(product.getPrice().setScale(2, RoundingMode.HALF_UP));
                 }
                 byLanguage.put(file.getKey(), languageProducts);
             }
@@ -657,12 +644,6 @@ public class ProductContainer {
 
             final int maxProductNum = ctx.getMaxProductNum();
             final int MAXQTYPERPRODUCT = 5;
-            float price = 0;
-            float taxRate = 0;
-            float discountRate = 0;
-            float priceWithTax = 0;
-            float priceWithDiscount = 0;
-            float priceWithTaxAndDiscount = 0;
             // All the product codes in a document have the same length
             String codePattern = "[A-Z0-9]{" + HelperRegex.generate("[4-9]", ctx.getRandom()) + "}";
 
@@ -670,33 +651,20 @@ public class ProductContainer {
             for (int i = 0; i < productCount; i++) {
                 Product product = productsLangFiltered.get(ctx.getRandom().nextInt(productsLangFiltered.size())).copy();
                 int quantity = ctx.getRandom().nextInt(MAXQTYPERPRODUCT - 1) + 1;
-                quantity = (product.getPrice() < 250) ? quantity * 8 : quantity; // 8x qty if price < 250
+                // 8x qty if price < 250
+                quantity = (product.getPrice().compareTo(BigDecimal.valueOf(250)) < 0) ? quantity * 8 : quantity;
                 product.setQuantity(quantity);
                 product.setCurrency(ctx.getCurrency());
 
-                price = product.getPrice();
-
-                priceWithTax = price;
                 // add tax for each item if taxAvailable
                 if (taxAvailable) {
-                    taxRate = HelperCommon.rand_uniform(0.0f, 0.2f, ctx.getRandom()); // taxRate from 0% to 20%
-                    priceWithTax = HelperCommon.round(price * (1 + taxRate), 2);
+                    product.setTaxRate(BigDecimal.valueOf(ctx.getRandom().nextInt(21), 2)); // taxRate from 0% to 20%
                 }
-
-                priceWithDiscount = price;
                 // add discounts for each item if discountAvailable
                 if (discountAvailable) {
                     // discountRate from 5% to 15%
-                    discountRate = HelperCommon.rand_uniform(0.05f, 0.15f, ctx.getRandom());
-                    priceWithDiscount = HelperCommon.round(price * (1 - discountRate), 2);
+                    product.setDiscountRate(BigDecimal.valueOf(ctx.getRandom().nextInt(11) + 5, 2));
                 }
-                priceWithTaxAndDiscount = price * (1 + taxRate - discountRate);
-
-                product.setTaxRate(taxRate);
-                product.setDiscountRate(discountRate);
-                product.setPriceWithTax(priceWithTax);
-                product.setPriceWithDiscount(priceWithDiscount);
-                product.setPriceWithTaxAndDiscount(priceWithTaxAndDiscount);
                 product.setCode(HelperRegex.generate(codePattern, ctx.getRandom()));
 
                 productContainer.addProduct(product);
@@ -707,17 +675,13 @@ public class ProductContainer {
             // Shipping will always be last item if shippingCostAvailable
             if (shippingCostAvailable) {
                 Product shippingProduct = new Product();
-                price = 10 + ctx.getRandom().nextInt(200);
+                BigDecimal price = BigDecimal.valueOf(10 + ctx.getRandom().nextInt(200));
 
                 shippingProduct.setName((ctx.getRandom().nextBoolean()) ? "Shipping" : "SHIPPING");
                 shippingProduct.setCurrency(ctx.getCurrency());
                 shippingProduct.setQuantity(1);
                 shippingProduct.setPrice(price);
-                shippingProduct.setTaxRate(0); // vat for shipping is always 0
-                shippingProduct.setDiscountRate(0); // discount for shipping is always 0
-                shippingProduct.setPriceWithTax(price);
-                shippingProduct.setPriceWithDiscount(price);
-                shippingProduct.setPriceWithTaxAndDiscount(price);
+                // vat and discount for shipping are always 0, the default rates of a product
 
                 productContainer.addProduct(shippingProduct);
             }

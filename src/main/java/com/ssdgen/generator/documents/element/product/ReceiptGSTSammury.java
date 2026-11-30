@@ -76,7 +76,7 @@ public class ReceiptGSTSammury extends ElementBox {
                 tableElement = "(1)";
                 break;
             case "TAUX":
-                tableElement = String.format("%.2f", productContainer.getTotalTaxRate() * 100) + "%";
+                tableElement = String.format("%.2f", productContainer.getTotalTaxRate().movePointRight(2)) + "%";
                 break;
             case "TTC":
                 tableElement = productContainer.getFmtTotalWithTax();

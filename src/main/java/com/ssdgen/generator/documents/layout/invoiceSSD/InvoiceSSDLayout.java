@@ -371,7 +371,7 @@ public class InvoiceSSDLayout implements SSDLayout {
             HorizontalContainer totalTaxRate = new HorizontalContainer(0, 0);
             totalTaxRate.addElement(new SimpleTextBox(font, fontSize + 1, 0, 0, model.getProductContainer().getTaxRateHead(), Color.BLACK, null, HAlign.LEFT));
             totalTaxRate.addElement(new BorderBox(Color.WHITE, Color.WHITE, 0, 0, 0, 10, 0));
-            totalTaxRate.addElement(new SimpleTextBox(font, fontSize, 0, 0, ""+(model.getProductContainer().getProducts().get(0).getTaxRate()*100)+"%", Color.BLACK, null, HAlign.CENTER, "TXR"));
+            totalTaxRate.addElement(new SimpleTextBox(font, fontSize, 0, 0, model.getProductContainer().getProducts().get(0).getFmtTaxRate(), Color.BLACK, null, HAlign.CENTER, "TXR"));
             totalsContainer.addElement(totalTaxRate);
             pos_element++;
             new SimpleTextBoxForEvaluation("TXR",pos_element).build(writerEval);

@@ -316,14 +316,14 @@ public class LDLCLayout implements InvoiceLayout {
         vertTotal1.build(stream,writer);
 
         VerticalContainer vertTotal2 = new VerticalContainer(posTotalX+150, posTotalY+75-2, 250 );
-        vertTotal2.addElement(new SimpleTextBox(fontN, 9, 0, 0, (float)((int)pc.getTotalDiscount()*100)/100+"","TD"));
-        vertTotal2.addElement(new SimpleTextBox(fontN, 9, 0, 0, (float)((int)pc.getTotal()*100)/100+"","TWTX"));
+        vertTotal2.addElement(new SimpleTextBox(fontN, 9, 0, 0, pc.getFmtTotalDiscount(), "TD"));
+        vertTotal2.addElement(new SimpleTextBox(fontN, 9, 0, 0, pc.getFmtTotal(), "TWTX"));
         vertTotal2.addElement(new SimpleTextBox(fontN, 9, 0, 0, pc.getFmtTotalTaxRate(), "TTX"));
-        vertTotal2.addElement(new SimpleTextBox(fontN, 9, 0, 0, (float)((int)pc.getTotalWithTax()*100)/100+"","TA"));
-        vertTotal2.addElement(new SimpleTextBox(fontN, 9, 0, 0,(float)((int)pc.getTotalWithTax()*100)/100+"", "TA"));
+        vertTotal2.addElement(new SimpleTextBox(fontN, 9, 0, 0, pc.getFmtTotalWithTax(), "TA"));
+        vertTotal2.addElement(new SimpleTextBox(fontN, 9, 0, 0, pc.getFmtTotalWithTax(), "TA"));
 
-        annot.getTotal().setSubtotalPrice((float)((int)pc.getTotal()*100)/100+"");
-        annot.getTotal().setDiscountPrice((float)((int)pc.getTotalDiscount()*100)/100+"");
+        annot.getTotal().setSubtotalPrice(pc.getFmtTotal());
+        annot.getTotal().setDiscountPrice(pc.getFmtTotalDiscount());
         vertTotal2.build(stream,writer);
 
         // bottom right payment info
