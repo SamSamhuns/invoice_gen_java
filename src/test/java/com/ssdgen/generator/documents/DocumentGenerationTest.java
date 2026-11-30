@@ -101,8 +101,8 @@ import static org.junit.Assume.assumeTrue;
  * <li>the total in words spells the total that the page shows (VAL-2),</li>
  * <li>the LDLC totals show cents and are the JSON values (VAL-8),</li>
  * <li>BDMobilier draws its title at the top right, and the JSON has each drawn title (VAL-5),</li>
- * <li>the text of the invoices is in the page, and text, logos, signatures and barcodes do not overlap (VAL-7,
- * VAL-10),</li>
+ * <li>the text of the invoices is in the page, text, logos, signatures and barcodes do not overlap, and the words on
+ * one line do not touch (VAL-7, VAL-10, TEST-4),</li>
  * <li>the Amazon signature, note and bottom logo are not drawn over a long body (VAL-7),</li>
  * <li>Cdiscount draws no shipping box without a shipping name (VAL-14),</li>
  * <li>the Materielnet delivery line tags the company name,</li>
@@ -357,6 +357,9 @@ public class DocumentGenerationTest {
         assertEquals(240, report.documents());
         assertEquals(List.of(), report.violations(OutputValidator.Rule.IN_PAGE, "invoice"));
         assertEquals(List.of(), report.violations(OutputValidator.Rule.NO_OVERLAP, "invoice"));
+        // Before the fix, LDLC drew the comma after the website as a word of its own, with no gap: OCR reads one word
+        // (TEST-4, rule 3d). 375 of 400 LDLC invoices had it.
+        assertEquals(List.of(), report.violations(OutputValidator.Rule.WORD_GAP, "invoice"));
     }
 
     @Test

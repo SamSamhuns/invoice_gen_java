@@ -126,12 +126,12 @@ public class ProductTableBox extends ElementBox {
     private static final Collection<String> numericalHdrs = Arrays.asList("ItemRate", "Disc", "Tax", "SubTotal",
             "Total");
     /**
-     * The padding in points on the left and on the right of the text of a header cell. The column lines of this table
-     * and of the Nature&Decouvertes layout are 1 pt wide, at the left edge of the table and 2 pt left of each other
-     * column. A header text with this padding ends 0.5 pt or more before a line, also when it fills its column
-     * (VAL-13).
+     * The padding in points on the left and on the right of the text of a cell. The column lines of this table and of
+     * the Nature&Decouvertes layout are 1 pt wide, at the left edge of the table and 2 pt left of each other column. A
+     * cell text with this padding ends 0.5 pt or more before a line, also when it fills its column (VAL-13, VAL-17).
+     * The texts of two cells on one line are 6 pt or more apart.
      */
-    private static final float HEADER_PADDING = 3;
+    private static final float CELL_PADDING = 3;
     /**
      * The column of this table that has the field of each column of the receipt and SSD product tables. The cells of
      * those tables get the classes of this column (ANN-4).
@@ -298,7 +298,6 @@ public class ProductTableBox extends ElementBox {
             minWidths[i] = headerCell(fontNB, tableHdrLabel, Color.BLACK, null, HAlign.LEFT, EntityTag.undefined)
                     .getWidestWordWidth();
         }
-        float[] configRow = TableRowBox.columnWidths(weights, minWidths, tableWidth);
 
         HAlign tableHdrAlign = proba.get("table_center_align_items") ? HAlign.CENTER : HAlign.LEFT;
         // table header text colors
@@ -327,25 +326,14 @@ public class ProductTableBox extends ElementBox {
         hLines.add(new HorizontalLineBox(tableTopPosX, tableTopPosY - tableTopTextHeight, tableRightPosX,
                 tableTopPosY - tableTopTextHeight, lineStrokeColor));
 
-        // table item list head
-        TableRowBox row1 = new TableRowBox(configRow, 0, 0);
-        for (int i = 0; i < tableHeaders.size(); i++) {
-            // All the words of a header cell get the class of the column, not of the label (ANN-4)
-            row1.addElement(headerCell(fontNB, hdrLabels.get(i), hdrTextColor, hdrBgColor, tableHdrAlign,
-                    EntityTag.header(tableHeaders.get(i))), false);
-        }
-        row1.setBackgroundColor(hdrBgColor);
-
-        vContainer.addElement(row1);
-        vContainer.addElement(new HorizontalLineBox(0, 0, tableWidth, 0, lineStrokeColor));
-        vContainer.addElement(new BorderBox(white, white, 0, 0, 0, 0, 5));
-
-        // table item list body
+        // The cells of the item rows, and the annotation of each item
         String quantity;
         String snNum;
         String qtySuffix = rnd.nextBoolean() ? " " + pc.getQtySuffix() : "";
         Color cellTextColor;
         Color cellBgColor;
+        List<SimpleTextBox[]> itemCells = new ArrayList<>();
+        List<Color> itemColors = new ArrayList<>();
         for (int w = 0; w < pc.getProducts().size(); w++) {
             Product randomProduct = pc.getProducts().get(w);
             cellTextColor = black;
@@ -355,8 +343,9 @@ public class ProductTableBox extends ElementBox {
             snNum = randomProduct.getName().equalsIgnoreCase("shipping") ? "" : Integer.toString(w + 1);
 
             InvoiceAnnotModel.Item randomItem = new InvoiceAnnotModel.Item();
-            TableRowBox productLine = new TableRowBox(configRow, 0, 0);
-            for (String tableHeader : tableHeaders) {
+            SimpleTextBox[] cells = new SimpleTextBox[tableHeaders.size()];
+            for (int i = 0; i < tableHeaders.size(); i++) {
+                String tableHeader = tableHeaders.get(i);
                 String cellText = "";
                 PDFont cellFont = fontN;
                 HAlign cellAlign = tableHdrAlign;
@@ -408,15 +397,66 @@ public class ProductTableBox extends ElementBox {
                         break;
                 }
                 cellBgColor = proba.get("alternate_table_items_bg_color") && w % 2 == 0 ? lgray : cellBgColor;
-                SimpleTextBox rowBox = new SimpleTextBox(cellFont, fontSizeSmall, 0, 0, Part.withCurrency(cellText,
+                cells[i] = padded(new SimpleTextBox(cellFont, fontSizeSmall, 0, 0, Part.withCurrency(cellText,
                         EntityTag.item(tableHeader), numericalHdrs.contains(tableHeader) ? amtSuffix : ""),
-                        cellTextColor, cellBgColor, cellAlign);
-                productLine.addElement(rowBox, false);
+                        cellTextColor, cellBgColor, cellAlign));
             }
             annot.getItems().add(randomItem);
+            itemCells.add(cells);
+            itemColors.add(cellBgColor);
+        }
 
+        // The cells of the footer with one row of labels and one row of values
+        boolean singleRowFooter = !proba.get("table_footer_multi_row") && proba.get("table_footer_single_row");
+        List<SimpleTextBox[]> footerCells = new ArrayList<>();
+        if (singleRowFooter) {
+            SimpleTextBox[] labels = new SimpleTextBox[tableHeaders.size()];
+            SimpleTextBox[] values = new SimpleTextBox[tableHeaders.size()];
+            for (int i = 0; i < tableHeaders.size(); i++) {
+                ColItem column = itemMap.get(tableHeaders.get(i));
+                labels[i] = padded(new SimpleTextBox(fontNB, fontSizeSmall, 0, 0,
+                        (upperCap ? column.getLabelFooter().toUpperCase() : column.getLabelFooter()), tableHdrAlign));
+                values[i] = padded(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, Part.withCurrency(
+                        column.getValueFooter(), column.getFooterTag(),
+                        numericalHdrs.contains(tableHeaders.get(i)) ? amtSuffix : ""), Color.BLACK, null,
+                        tableHdrAlign));
+            }
+            footerCells.add(labels);
+            footerCells.add(values);
+        }
+
+        // Each column is at least as wide as the widest word of each of its cells. Thus no word breaks between two
+        // characters (VAL-11, VAL-17).
+        for (List<SimpleTextBox[]> rows : List.of(itemCells, footerCells)) {
+            for (SimpleTextBox[] row : rows) {
+                for (int i = 0; i < row.length; i++) {
+                    minWidths[i] = Math.max(minWidths[i], row[i].getWidestWordWidth());
+                }
+            }
+        }
+        float[] configRow = TableRowBox.columnWidths(weights, minWidths, tableWidth);
+
+        // table item list head
+        TableRowBox row1 = new TableRowBox(configRow, 0, 0);
+        for (int i = 0; i < tableHeaders.size(); i++) {
+            // All the words of a header cell get the class of the column, not of the label (ANN-4)
+            row1.addElement(headerCell(fontNB, hdrLabels.get(i), hdrTextColor, hdrBgColor, tableHdrAlign,
+                    EntityTag.header(tableHeaders.get(i))), false);
+        }
+        row1.setBackgroundColor(hdrBgColor);
+
+        vContainer.addElement(row1);
+        vContainer.addElement(new HorizontalLineBox(0, 0, tableWidth, 0, lineStrokeColor));
+        vContainer.addElement(new BorderBox(white, white, 0, 0, 0, 0, 5));
+
+        // table item list body
+        for (int w = 0; w < itemCells.size(); w++) {
+            TableRowBox productLine = new TableRowBox(configRow, 0, 0);
+            for (SimpleTextBox cell : itemCells.get(w)) {
+                productLine.addElement(cell, false);
+            }
             vContainer.addElement(new BorderBox(white, white, 0, 0, 0, 0, 5));
-            productLine.setBackgroundColor(cellBgColor);
+            productLine.setBackgroundColor(itemColors.get(w));
             vContainer.addElement(productLine);
             vContainer.addElement(new BorderBox(white, white, 0, 0, 0, 0, 5));
         }
@@ -469,13 +509,11 @@ public class ProductTableBox extends ElementBox {
                 }
             }
             vContainer.addElement(new HorizontalLineBox(0, 0, tableWidth, 0, lineStrokeColor));
-        } else if (proba.get("table_footer_single_row")) {
+        } else if (singleRowFooter) {
             // Footer Labels for final total amount, tax and discount
             TableRowBox titleTotalInvoice = new TableRowBox(configRow, 0, 0);
-            for (String tableHeader : tableHeaders) {
-                String hdrLabel = itemMap.get(tableHeader).getLabelFooter();
-                titleTotalInvoice.addElement(new SimpleTextBox(fontNB, fontSizeSmall, 0, 0,
-                        (upperCap ? hdrLabel.toUpperCase() : hdrLabel), tableHdrAlign), false);
+            for (SimpleTextBox label : footerCells.get(0)) {
+                titleTotalInvoice.addElement(label, false);
             }
             vContainer.addElement(titleTotalInvoice);
 
@@ -486,11 +524,10 @@ public class ProductTableBox extends ElementBox {
 
             // Footer Numerical formatted values for final total amount, tax and discount
             TableRowBox totalInvoice1 = new TableRowBox(configRow, 0, 0);
-            for (String tableHeader : tableHeaders) {
+            for (int i = 0; i < tableHeaders.size(); i++) {
+                String tableHeader = tableHeaders.get(i);
                 String hdrValue = itemMap.get(tableHeader).getValueFooter();
-                totalInvoice1.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, Part.withCurrency(hdrValue,
-                        itemMap.get(tableHeader).getFooterTag(), numericalHdrs.contains(tableHeader) ? amtSuffix : ""),
-                        Color.BLACK, null, tableHdrAlign), false);
+                totalInvoice1.addElement(footerCells.get(1)[i], false);
                 switch (tableHeader) {
                     case "Tax":
                         annot.getTotal().setTaxPrice(hdrValue);
@@ -585,11 +622,15 @@ public class ProductTableBox extends ElementBox {
         this.itemMap = itemMap;
     }
 
-    // A cell of the header row, with the padding that keeps its text apart from the column lines (VAL-13)
+    // A cell of the header row
     private SimpleTextBox headerCell(PDFont font, String label, Color textColor, Color backgroundColor, HAlign align,
             EntityTag tag) throws Exception {
-        SimpleTextBox cell = new SimpleTextBox(font, fontSizeBig, 0, 0, label, textColor, backgroundColor, align, tag);
-        cell.setPadding(HEADER_PADDING, 0, HEADER_PADDING, 0);
+        return padded(new SimpleTextBox(font, fontSizeBig, 0, 0, label, textColor, backgroundColor, align, tag));
+    }
+
+    // Gives a cell the padding that keeps its text apart from the column lines and from the next cell
+    private static SimpleTextBox padded(SimpleTextBox cell) {
+        cell.setPadding(CELL_PADDING, 0, CELL_PADDING, 0);
         return cell;
     }
 

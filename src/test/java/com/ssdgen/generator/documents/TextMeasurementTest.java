@@ -52,6 +52,7 @@ import java.nio.file.Path;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -71,7 +72,8 @@ import static org.junit.Assume.assumeNotNull;
 /**
  * Regression tests of the text measurement (TODO.md IMP-5): the wrap and the padding (PAY-1), the word boxes (ANN-1,
  * ANN-9), the tags of a text with a label and a value (ANN-3), empty text (STAB-8), rows and boxes that are too wide
- * (STAB-5, VAL-10), receipt columns (RCPT-4, RCPT-6), product table header words (VAL-11, VAL-13), line breaks
+ * (STAB-5, VAL-10), receipt columns (RCPT-4, RCPT-6), the receipt name and order number (RCPT-7), product table header
+ * words (VAL-11, VAL-13), product table item words (VAL-17), the Nature&Decouvertes totals (VAL-16), line breaks
  * (VAL-12), the Cdiscount payment box at the top (VAL-15) and the borders of containers. The tests that need a layout form find their seeds (TEST-3). The tests that use the fonts or the data of
  * the resource bundle need the bundle. Without it, JUnit skips them.
  */
@@ -349,7 +351,7 @@ public class TextMeasurementTest {
             proba.put("draw_table_vertical_lines", true);
             try (PDDocument document = new PDDocument()) {
                 List<Zone> zones = build(document, narrowTable(model, proba)).zones();
-                List<Float> lines = verticalLines(document.getPage(0));
+                List<float[]> lines = verticalLines(document.getPage(0));
                 assertFalse(lines.isEmpty());
                 for (Zone z : zones) {
                     if (!z.tag().endsWith("Header")) {
@@ -358,14 +360,122 @@ public class TextMeasurementTest {
                     words++;
                     // The column lines are 1 pt wide. Before the fix, a header word that set the width of its column
                     // went over the line 2 pt left of the next column (VAL-13).
-                    for (float x : lines) {
-                        assertTrue("seed " + seed + ": " + z + " touches the line at x = " + x,
-                                z.right() < (x - 0.5f) * PX_PER_PT || z.col() > (x + 0.5f) * PX_PER_PT);
+                    for (float[] line : lines) {
+                        assertTrue("seed " + seed + ": " + z + " touches the line at x = " + line[0],
+                                apart(z, line[0]));
                     }
                 }
             }
         }
         assertTrue("no header words", words > 0);
+    }
+
+    @Test
+    public void productTableItemWordsStayInTheirColumns() throws Exception {
+        requireBundle();
+        int words = 0;
+        for (long seed = 1; seed <= 30; seed++) {
+            InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
+            // The total labels of the tax, the tax rate and the total are one long word. Such a word sets the width of
+            // its column, thus it fills its column. Most tables have two of these columns side by side. The table does
+            // not use the label of the total with discount.
+            ProductContainer pc = model.getProductContainer();
+            String label = "Columntotal";
+            ProductContainer labels = new ProductContainer(pc.getCurrency(), pc.getNameHead(), pc.getCodeHead(),
+                    pc.getQtyHead(), pc.getQtySuffix(), pc.getUPHead(), pc.getLineTotalHead(), pc.getsnHead(),
+                    pc.getTaxHead(), pc.getTaxRateHead(), label, label, pc.getDiscountHead(),
+                    pc.getDiscountRateHead(), pc.getDiscountRateTotalHead(), pc.getDiscountTotalHead(),
+                    pc.getTotalHead(), pc.getWithTaxTotalHead(), label, label);
+            pc.getProducts().forEach(labels::addProduct);
+            model.setProductContainer(labels);
+            Map<String, Boolean> proba = tableFlags();
+            proba.put("table_center_align_items", true);
+            proba.put("draw_table_vertical_lines", true);
+            proba.put("table_footer_single_row", true);
+            InvoiceAnnotModel annot = new InvoiceAnnotModel(true);
+            try (PDDocument document = new PDDocument()) {
+                List<Zone> zones = build(document, narrowTable(model, proba, annot)).zones();
+                List<float[]> lines = verticalLines(document.getPage(0));
+                // The words of the item values. The XML writes &, <, > and " as entities.
+                Set<String> values = new HashSet<>();
+                for (InvoiceAnnotModel.Item item : annot.getItems()) {
+                    for (String value : Arrays.asList(item.getSerialNumber(), item.getDescription(),
+                            item.getItemCode(), item.getQuantity(), item.getUnitPrice(), item.getDiscount(),
+                            item.getDiscountRate(), item.getTax(), item.getTaxRate(), item.getSubTotal(),
+                            item.getTotal())) {
+                        if (value != null) {
+                            values.addAll(List.of(value.trim().split("\\s+")));
+                        }
+                    }
+                }
+                for (Zone z : zones) {
+                    if (!z.tag().endsWith("Item")) {
+                        continue;
+                    }
+                    words++;
+                    // Before the fix, an item word that filled its column went over the line 2 pt left of the next
+                    // column (VAL-17)
+                    for (float[] line : lines) {
+                        assertTrue("seed " + seed + ": " + z + " touches the line at x = " + line[0],
+                                apart(z, line[0]));
+                    }
+                    // A column is as wide as the widest word of its cells. Before the fix, the padding made more item
+                    // codes break between two characters.
+                    String word = z.contents().replace("&quot;", "\"").replace("&lt;", "<").replace("&gt;", ">")
+                            .replace("&amp;", "&");
+                    assertTrue("seed " + seed + ": " + z + " is a part of a word", values.contains(word));
+                }
+                // The words of one row are 1 pt or more apart. Before the fix, the words of two cells could touch, for
+                // example two total labels that fill their columns.
+                List<Zone> rows = zones.stream().sorted(Comparator.comparingInt(Zone::row)
+                        .thenComparingInt(Zone::col)).toList();
+                for (int i = 1; i < rows.size(); i++) {
+                    Zone a = rows.get(i - 1);
+                    Zone b = rows.get(i);
+                    assertTrue("seed " + seed + ": " + a + " and " + b + " touch",
+                            a.row() != b.row() || b.col() - a.right() >= OutputValidator.MIN_WORD_GAP_PX);
+                }
+            }
+        }
+        assertTrue("no item words", words > 0);
+    }
+
+    @Test
+    public void natureDecouvertesWordsDoNotTouchTheLinesOfTheTable() throws Exception {
+        requireBundle();
+        // Before the fix, the total label and the payment means started at x = 340. When the last column was wide,
+        // they went over the line left of that column, for example "Payment means: Bank Transfer" (VAL-16). The item
+        // words of column 0 touched the line at the left edge of the table (VAL-17).
+        int moved = 0;
+        for (long seed = 1; seed <= 200; seed++) {
+            InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
+            StringWriter xml = new StringWriter();
+            XMLStreamWriter writer = XMLOutputFactory.newInstance().createXMLStreamWriter(xml);
+            List<float[]> lines;
+            float pageHeight;
+            try (PDDocument document = new PDDocument()) {
+                model.getContext().runLayout(() -> new NatureDecouvertesLayout().buildInvoice(model, document, writer,
+                        new InvoiceAnnotModel(true)));
+                lines = verticalLines(document.getPage(0));
+                pageHeight = document.getPage(0).getMediaBox().getHeight();
+            }
+            writer.close();
+            List<Zone> zones = zones(xml.toString());
+            for (Zone z : zones) {
+                for (float[] line : lines) {
+                    // the part of the word height that the line passes, in pixels
+                    float shared = Math.min((pageHeight - line[1]) * PX_PER_PT, z.row() + z.height())
+                            - Math.max((pageHeight - line[2]) * PX_PER_PT, z.row());
+                    assertTrue("seed " + seed + ": " + z + " touches the line at x = " + line[0],
+                            shared <= z.height() / 4f || apart(z, line[0]));
+                }
+            }
+            // The payment means below the table is the lowest text with the tag PMODE. Its line starts left of x = 340
+            // when the line before the last column is near.
+            int modeRow = zones.stream().filter(z -> z.tag().equals("PMODE")).mapToInt(Zone::row).max().orElse(-1);
+            moved += zones.stream().anyMatch(z -> z.row() == modeRow && z.col() < 339 * PX_PER_PT) ? 1 : 0;
+        }
+        assertTrue("payment means left of x = 340: " + moved, moved > 0);
     }
 
     @Test
@@ -510,6 +620,26 @@ public class TextMeasurementTest {
         assertTrue(leftText + ", " + value, value.col() - leftText.right() >= PX_PER_PT);
     }
 
+    @Test
+    public void receiptCompanyNameAndOrderNumberAreApart() throws Exception {
+        requireBundle();
+        Path folder = tmp.newFolder("names").toPath();
+        int sameLine = 0;
+        for (long seed = 1; seed <= 400; seed++) {
+            String xml = DocumentGenerationTest.layOutReceipt(
+                    new ReceiptModel.Generator().generate(GenerationContext.generate(seed, NOW)));
+            Files.writeString(folder.resolve("receipt_" + seed + ".xml"), xml);
+            // the receipts with the order number on the line of the company name
+            List<Zone> zones = zones(xml);
+            sameLine += zones.stream().anyMatch(number -> number.tag().equals("ONUM") && zones.stream()
+                    .anyMatch(name -> name.tag().equals("SN") && name.row() == number.row())) ? 1 : 0;
+        }
+        assertTrue("receipts with the order number after the name: " + sameLine, sameLine > 0);
+        // Before the fix, 88 of 400 receipts showed the name and the order number with no gap, for example
+        // "GROUP(CD20140061330)", and OCR read one word (RCPT-7)
+        assertEquals(List.of(), OutputValidator.validate(folder).violations(OutputValidator.Rule.WORD_GAP, "receipt"));
+    }
+
     /**
      * Lays out receipts until count receipts have the information in two columns, with the labels of the receipt
      * number, the order number and the client reference in the two columns. The labels start with the words of
@@ -548,25 +678,38 @@ public class TextMeasurementTest {
 
     // A product table of 400 pt in a bold font: its columns are often at their minimum width
     private static ProductTableBox narrowTable(InvoiceModel model, Map<String, Boolean> proba) throws Exception {
-        InvoiceAnnotModel annot = new InvoiceAnnotModel(true);
+        return narrowTable(model, proba, new InvoiceAnnotModel(true));
+    }
+
+    // The narrow table. It writes the items and the totals to the annotation.
+    private static ProductTableBox narrowTable(InvoiceModel model, Map<String, Boolean> proba, InvoiceAnnotModel annot)
+            throws Exception {
         annot.setTotal(new InvoiceAnnotModel.Total());
         annot.setItems(new ArrayList<>());
         PDFont bold = StandardFonts.HELVETICA_BOLD;
         return new ProductTableBox(bold, bold, bold, 8, 8, 400, Color.BLACK, 50, 700, 400, model, annot, proba);
     }
 
-    // The x of each vertical line of the page, in points. Each line is a move (m) and one line segment (l).
-    private static List<Float> verticalLines(PDPage page) throws IOException {
+    // The vertical lines of the page, in points: x, the lowest y and the highest y. Each line is a move (m) and one
+    // line segment (l).
+    private static List<float[]> verticalLines(PDPage page) throws IOException {
         List<float[]> starts = operands(page, "m");
         List<float[]> ends = operands(page, "l");
         assertEquals(starts.size(), ends.size());
-        List<Float> lines = new ArrayList<>();
+        List<float[]> lines = new ArrayList<>();
         for (int i = 0; i < starts.size(); i++) {
-            if (starts.get(i)[0] == ends.get(i)[0]) {
-                lines.add(starts.get(i)[0]);
+            float[] start = starts.get(i);
+            float[] end = ends.get(i);
+            if (start[0] == end[0]) {
+                lines.add(new float[] {start[0], Math.min(start[1], end[1]), Math.max(start[1], end[1])});
             }
         }
         return lines;
+    }
+
+    // True if the word box and the 1-pt line at x (in points) do not touch
+    private static boolean apart(Zone z, float x) {
+        return z.right() < (x - 0.5f) * PX_PER_PT || z.col() > (x + 0.5f) * PX_PER_PT;
     }
 
     /** The numbers before each use of the operator in the content stream of the page, in the order of the stream. */

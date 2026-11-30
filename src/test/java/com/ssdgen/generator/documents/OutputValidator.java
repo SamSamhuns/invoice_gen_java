@@ -56,7 +56,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Checks generated documents with the rules of TODO.md item TEST-1.
+ * Checks generated documents with the rules of TODO.md items TEST-1 and TEST-4.
  *
  * <p>The validator reads one directory and groups the files by name stem: invoice_Amazon_3.pdf, .jpg, .xml and .json
  * are one document. The first part of the stem gives the document type: invoice, payslip or receipt. The validator
@@ -79,6 +79,7 @@ final class OutputValidator {
         IN_PAGE("3a", "each XML zone is in the page", ENFORCED, ENFORCED, ENFORCED),
         WORD_BOXES("3b", "each word box is at the position of its PDF text", ENFORCED, ENFORCED, ENFORCED),
         NO_OVERLAP("3c", "XML zones do not overlap", ENFORCED, ENFORCED, ENFORCED),
+        WORD_GAP("3d", "word zones on one line are at least 1 pt apart", ENFORCED, "PAY-14", ENFORCED),
         JSON_ON_PAGE("4", "each JSON string is on the page", ENFORCED, ENFORCED, ENFORCED),
         MONEY("5", "amounts agree to the cent, and the total in words is the total", ENFORCED, ENFORCED, ENFORCED),
         TAGS("6", "tags and image names are in the list, and each JSON value has its tag", ENFORCED, ENFORCED,
@@ -131,6 +132,13 @@ final class OutputValidator {
      * share up to 20 % of their box height, and no glyph touches a glyph of the other line.
      */
     static final double OVERLAP_PART = 0.25;
+
+    /**
+     * The smallest gap in pixels between two word zones on one line (rule 3d). OCR reads two words without a gap as
+     * one word. The gap must be 1 pt, which is 4.17 pixels. The XML has whole pixels, thus a gap of 1 pt or more gives
+     * 4 pixels or more, and a gap of 0.48 pt (2 pixels) or less gives less than 4 pixels.
+     */
+    static final int MIN_WORD_GAP_PX = 4;
 
     /** The word tags: the names of EntityTag (README section "Annotations in the GEDI XML files"). */
     private static final Set<String> TAGS = Arrays.stream(EntityTag.values()).map(Enum::name)
@@ -387,6 +395,7 @@ final class OutputValidator {
             }
             checkInPage(c);
             checkOverlaps(c);
+            checkWordGaps(c);
             checkTags(c);
             checkDates(c);
             if (pdf) {
@@ -609,6 +618,28 @@ final class OutputValidator {
                 if (x > limit && y > limit) {
                     c.add(Rule.NO_OVERLAP, a.name() + " (row " + a.row() + ") and " + b.name() + " (row " + b.row()
                             + ") overlap by " + x + "x" + y + " px");
+                }
+            }
+        }
+    }
+
+    /**
+     * Rule 3d. Two word zones are on one line when they share more than OVERLAP_PART of the smaller zone height, as in
+     * rule 3c. Rule 3c finds zones that overlap. This rule finds words on one line with less than 1 pt between them,
+     * for example a name and the order number after it with no space (RCPT-7).
+     */
+    private static void checkWordGaps(Checker c) {
+        List<Zone> words = c.d().zones.stream().filter(z -> z.isWord() && z.width() > 0 && z.height() > 0)
+                .sorted(Comparator.comparingInt(Zone::col)).toList();
+        for (int i = 0; i < words.size(); i++) {
+            Zone a = words.get(i);
+            for (int j = i + 1; j < words.size(); j++) {
+                Zone b = words.get(j);
+                int y = Math.min(a.bottom(), b.bottom()) - Math.max(a.row(), b.row());
+                int gap = b.col() - Math.min(a.right(), b.right());
+                if (y > OVERLAP_PART * Math.min(a.height(), b.height()) && gap < MIN_WORD_GAP_PX) {
+                    c.add(Rule.WORD_GAP, a.name() + " (col " + a.col() + ", row " + a.row() + ") and " + b.name()
+                            + " (col " + b.col() + ", row " + b.row() + ") are on one line, " + gap + " px apart");
                 }
             }
         }

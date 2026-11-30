@@ -198,6 +198,9 @@ public class GenericReceiptLayout implements ReceiptLayout {
                 new SimpleTextBoxForEvaluation("SN", pos_element).build(writerEval);
             }
             if(referenceWithName){
+                // A gap of 5 pt, as between the date and the time. Without it, OCR reads the name and the order
+                // number as one word (RCPT-7).
+                b0.addElement(new BorderBox(Color.WHITE, Color.WHITE, 0, 0, 0, 5, 0));
                 b0.addElement(reference);
                 annot.getInvoice().setInvoiceOrderId(VerifCharEncoding.shownText(orderNumber, fonts[0]));
                 if(modeEval) {

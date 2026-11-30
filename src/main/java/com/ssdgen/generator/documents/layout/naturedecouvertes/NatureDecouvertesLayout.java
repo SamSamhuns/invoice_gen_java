@@ -244,11 +244,18 @@ public class NatureDecouvertesLayout implements InvoiceLayout {
         float tableHeight = Math.min(350, yPos - 250);
         float[] configRow = productTableBox.getConfigRow();
 
-        // table footer payment & total info
+        // table footer payment & total info. The line left of the last column goes down through the frame below the
+        // table. Its place depends on the column widths, for example x = 361 in a table of 3 columns. The total label
+        // and the payment means start at x = 340, or more to the left, and end 3 pt or more left of that line (VAL-16).
+        float totalLineX = leftPageMargin - 2;
+        for (int i = 0; i < configRow.length - 1; i++) {
+            totalLineX += configRow[i];
+        }
         VerticalContainer paymentInfoCont = new VerticalContainer(340, yPos-tableHeight-5, 250);
         paymentInfoCont.addElement(new SimpleTextBox(fontB,11,0,0,pc.getWithTaxAndDiscountTotalHead()));
         paymentInfoCont.addElement(new SimpleTextBox(fontN,8,0,0,List.of(new Part(payment.getLabelPaymentType()+": "),
                 new Part(payment.getValuePaymentType(),EntityTag.PMODE))));
+        paymentInfoCont.translate(Math.min(0, totalLineX - 3 - 340 - paymentInfoCont.getBBox().getWidth()), 0);
         paymentInfoCont.build(stream,writer);
 
         VerticalContainer totalCont = new VerticalContainer(500, yPos-tableHeight-5, 250);

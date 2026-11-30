@@ -12,7 +12,9 @@ import com.ssdgen.generator.documents.layout.naturedecouvertes.NatureDecouvertes
 import com.ssdgen.generator.documents.layout.payslip.GenericPayslipLayout;
 import com.ssdgen.generator.documents.layout.receipt.GenericReceiptLayout;
 import org.junit.Assume;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -23,16 +25,21 @@ import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 /**
- * Runs the output validator of TODO.md item TEST-1. The first test generates a small batch and validates it. The
- * second test validates the directory in the system property validate.dir, for example generated_data/admin.
+ * Runs the output validator of TODO.md items TEST-1 and TEST-4. The first test generates a small batch and validates
+ * it. The second test validates words on one line (rule 3d). The third test validates the directory in the system
+ * property validate.dir, for example generated_data/admin.
  */
 public class OutputValidatorTest {
 
     // The seeds and the time are fixed, thus each run validates the same documents.
     private static final ZonedDateTime NOW = ZonedDateTime.of(2019, 12, 30, 15, 4, 5, 0, ZoneOffset.UTC);
+
+    @Rule
+    public TemporaryFolder tmp = new TemporaryFolder();
 
     @Test
     public void generatedBatchPassesTheEnforcedRules() throws Exception {
@@ -64,6 +71,26 @@ public class OutputValidatorTest {
                     dir.resolve("receipt_" + i + ".jpg"), dir.resolve("receipt_" + i + ".json"), null);
         }
         assertEnforcedRulesPass(dir);
+    }
+
+    @Test
+    public void wordsOnOneLineLessThan1PtApartAreAViolation() throws Exception {
+        // The name and the order number of a receipt with the old code of RCPT-7 are 0 px apart. 1 pt is 4.17 px, and
+        // the XML has whole pixels. The same two words on two lines are not on one line.
+        String zone = "<DL_ZONE gedi_type=\"ocrx_word\" col=\"%d\" row=\"%d\" width=\"%d\" height=\"40\""
+                + " contents=\"%s\" correctclass=\"undefined\"/>";
+        for (int gap : new int[] {0, 3, 4}) {
+            String zones = String.format(zone, 691, 83, 145, "GROUP")
+                    + String.format(zone, 836 + gap, 83, 300, "(CD20140061330)")
+                    + String.format(zone, 691, 200, 145, "GROUP")
+                    + String.format(zone, 691, 240, 300, "(CD20140061330)");
+            Files.writeString(tmp.getRoot().toPath().resolve("receipt_" + gap + ".xml"), "<GEDI><USER"
+                    + " date=\"12/30/2019 15:04\"/><DL_DOCUMENT><DL_PAGE width=\"1500\" height=\"400\">" + zones
+                    + "</DL_PAGE></DL_DOCUMENT></GEDI>");
+        }
+        OutputValidator.Report report = OutputValidator.validate(tmp.getRoot().toPath());
+        assertEquals(List.of("receipt_0", "receipt_3"), report.violations(OutputValidator.Rule.WORD_GAP, "receipt")
+                .stream().map(OutputValidator.Violation::stem).toList());
     }
 
     @Test

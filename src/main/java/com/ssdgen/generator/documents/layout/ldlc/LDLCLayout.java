@@ -170,10 +170,12 @@ public class LDLCLayout implements InvoiceLayout {
         infoCompany3.addElement(new SimpleTextBox(fontN,6,0,0, "Non-surcharged Customer Service number : "));
         infoCompany3.addElement(new SimpleTextBox(fontN,6,0,0, company.getContact().getPhoneValue(),EntityTag.SCN));
 
+        // The website and the comma after it are in one text. Thus the comma is a part of the last word of the
+        // website, as OCR reads it.
         HorizontalContainer infoCompany4 = new HorizontalContainer(0,0);
-        infoCompany4.addElement(new SimpleTextBox(fontN,6,0,0, "Find all of our contact details on our website. "));
-        infoCompany4.addElement(new SimpleTextBox(fontN,6,0,0, company.getWebsite(), EntityTag.SWEB));
-        infoCompany4.addElement(new SimpleTextBox(fontN,6,0,0, ",  section \"Need help\""));
+        infoCompany4.addElement(new SimpleTextBox(fontN,6,0,0, List.of(
+                new Part("Find all of our contact details on our website. "),
+                new Part(company.getWebsite(), EntityTag.SWEB), new Part(",  section \"Need help\""))));
 
         infoCompanyCont.addElement(infoCompany1);
         infoCompanyCont.addElement(infoCompany2);
