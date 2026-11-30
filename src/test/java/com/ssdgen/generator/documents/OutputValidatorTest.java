@@ -2,10 +2,15 @@ package com.ssdgen.generator.documents;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.ssdgen.generator.documents.common.StandardFonts;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.model.InvoiceModel;
 import com.ssdgen.generator.documents.data.model.PayslipModel;
 import com.ssdgen.generator.documents.data.model.ReceiptModel;
+import com.ssdgen.generator.documents.element.ElementBox;
+import com.ssdgen.generator.documents.element.border.BorderBox;
+import com.ssdgen.generator.documents.element.line.HorizontalLineBox;
+import com.ssdgen.generator.documents.element.textbox.SimpleTextBox;
 import com.ssdgen.generator.documents.layout.InvoiceLayout;
 import com.ssdgen.generator.documents.layout.amazon.AmazonLayout;
 import com.ssdgen.generator.documents.layout.bdmobilier.BDmobilierLayout;
@@ -22,6 +27,10 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
+import javax.xml.stream.XMLOutputFactory;
+import javax.xml.stream.XMLStreamWriter;
+import java.awt.Color;
+import java.io.StringWriter;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.file.Files;
@@ -37,10 +46,10 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 /**
- * Runs the output validator of TODO.md items TEST-1, TEST-4 and TEST-6. The first test generates a small batch and
- * validates it. The next tests validate words on one line (rule 3d), words on a vertical line (rule 3e) and the
- * overtime rate of a payslip (rule 5, VAL-18). The last test validates the directory in the system property
- * validate.dir, for example generated_data/admin.
+ * Runs the output validator of TODO.md items TEST-1, TEST-4, TEST-6 and TEST-7. The first test generates a small batch
+ * and validates it. The next tests validate words on one line (rule 3d), words on a vertical line (rule 3e), words on
+ * a horizontal line or a thin filled line (rule 3f) and the overtime rate of a payslip (rule 5, VAL-18). The last test
+ * validates the directory in the system property validate.dir, for example generated_data/admin.
  */
 public class OutputValidatorTest {
 
@@ -106,7 +115,7 @@ public class OutputValidatorTest {
     public void wordOnAVerticalLineOfThePdfIsAViolation() throws Exception {
         // From y = 700 to 800 pt (rows 175 to 591 px): a line at x = 100 pt (416.6 px; the 1-pt stroke is 414.5 to
         // 418.7 px), the outline of a rectangle with a side at x = 300 pt (1249.8 px), and a filled rectangle of 1 pt
-        // at x = 200 pt (833.2 px), which is not a line
+        // at x = 200 pt (833.2 px), which rule 3f checks
         Path dir = tmp.getRoot().toPath();
         try (PDDocument document = new PDDocument()) {
             PDPage page = new PDPage(PDRectangle.A4);
@@ -133,6 +142,74 @@ public class OutputValidatorTest {
         assertEquals(List.of("'touches'", "'outline'"), OutputValidator.validate(dir)
                 .violations(OutputValidator.Rule.ON_LINE, "invoice").stream()
                 .map(v -> v.detail().substring(0, v.detail().indexOf(" ("))).toList());
+    }
+
+    @Test
+    public void wordOnAHorizontalLineOrAThinFilledLineIsAViolation() throws Exception {
+        // Words in Helvetica 10 pt: the word box is the font box, 11.56 pt high, and the baseline is 9.31 pt below its
+        // top. Before the fix, the validator checked only the vertical lines that the PDF strokes (TEST-7).
+        Path stem = tmp.getRoot().toPath().resolve("invoice_Lines_1");
+        writePage(stem, (stream, writer) -> {
+            for (ElementBox element : List.of(
+                    // A line through the word, and a line on the top edge of the word box, 1.6 pt above the capitals
+                    word(100, 800, "Strike"), new HorizontalLineBox(90, 793, 160, 0),
+                    word(200, 800, "Top"), new HorizontalLineBox(190, 800, 240, 0),
+                    // A line on the bottom edge of the word box touches the descender of y, not the letters of TOTAL
+                    word(100, 760, "Quantity"), new HorizontalLineBox(90, 748.44f, 180, 0),
+                    word(200, 760, "TOTAL"), new HorizontalLineBox(190, 748.44f, 250, 0),
+                    // BorderBox fills a frame of 1 pt with two rectangles: a word on its left side, and a word inside
+                    new BorderBox(Color.GRAY, Color.WHITE, 1, 100, 680, 150, 30), word(100.5f, 705, "Framed"),
+                    word(180, 705, "Inside"),
+                    // Filled bars of 1 pt: a bar below a word with a descender, and a bar through a word
+                    new BorderBox(Color.GRAY, Color.GRAY, 1, 290, 748, 60, 1), word(300, 760, "Pay"),
+                    new BorderBox(Color.GRAY, Color.GRAY, 1, 410, 740, 1, 30), word(400, 760, "Bar"),
+                    // A background of 20 pt and a white bar are not lines
+                    new BorderBox(Color.GRAY, Color.GRAY, 1, 390, 785, 60, 20), word(400, 800, "Head"),
+                    new BorderBox(Color.WHITE, Color.WHITE, 0, 500, 740, 1, 30), word(490, 760, "White"),
+                    // A line through a text without a zone, for example a watermark, which is not a word of the
+                    // annotation
+                    new HorizontalLineBox(90, 603, 140, 0))) {
+                element.build(stream, writer);
+            }
+            stream.beginText();
+            stream.setFont(StandardFonts.HELVETICA, 10);
+            stream.newLineAtOffset(100, 600);
+            stream.showText("Mark");
+            stream.endText();
+        });
+        OutputValidator.Report report = OutputValidator.validate(stem.getParent());
+        assertEquals(List.of(), report.violations(OutputValidator.Rule.ON_LINE, "invoice"));
+        assertEquals(List.of("'Strike'", "'Quantity'", "'Framed'", "'Pay'", "'Bar'"), report
+                .violations(OutputValidator.Rule.ON_OTHER_LINE, "invoice").stream()
+                .map(v -> v.detail().substring(0, v.detail().indexOf(" ("))).toList());
+    }
+
+    // A word in Helvetica 10 pt, with the top left corner of its box at x, y
+    private static SimpleTextBox word(float x, float y, String text) throws Exception {
+        return new SimpleTextBox(StandardFonts.HELVETICA, 10, x, y, text);
+    }
+
+    /** Draws on a page. The elements write the zones of their words to the writer. */
+    interface Drawing {
+        void draw(PDPageContentStream stream, XMLStreamWriter writer) throws Exception;
+    }
+
+    /** Draws on an A4 page and writes the files stem.pdf and stem.xml, which the validator reads. */
+    static void writePage(Path stem, Drawing drawing) throws Exception {
+        StringWriter zones = new StringWriter();
+        XMLStreamWriter writer = XMLOutputFactory.newInstance().createXMLStreamWriter(zones);
+        try (PDDocument document = new PDDocument()) {
+            PDPage page = new PDPage(PDRectangle.A4);
+            document.addPage(page);
+            try (PDPageContentStream stream = new PDPageContentStream(document, page)) {
+                GenerationContext.generate(1, NOW).runLayout(() -> drawing.draw(stream, writer));
+            }
+            document.save(stem + ".pdf");
+        }
+        writer.flush();
+        Files.writeString(Path.of(stem + ".xml"), "<GEDI><USER date=\"12/30/2019 15:04\"/><DL_DOCUMENT><DL_PAGE"
+                + " width=\"" + ElementBox.pixels(PDRectangle.A4.getWidth()) + "\" height=\""
+                + ElementBox.pixels(PDRectangle.A4.getHeight()) + "\">" + zones + "</DL_PAGE></DL_DOCUMENT></GEDI>");
     }
 
     @Test

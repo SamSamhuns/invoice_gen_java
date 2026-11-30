@@ -188,7 +188,7 @@ mvn test -Dtest=TestAmazonLayout -Dntests=2  # generate two examples for Amazon 
 
 #### Output validator
 
-`OutputValidatorTest` checks generated documents with the rules of items TEST-1, TEST-4 and TEST-6 in `TODO.md`. The rules check the files, the image size, the XML zones, the gaps between words, the words on the vertical lines of the PDF, the JSON text, the amounts, the tags, the dates and the barcodes. `mvn test` and `mvn verify` generate 12 invoices, 6 payslips and 6 receipts with fixed seeds in `target/validator` and validate them. Each run validates the same documents.
+`OutputValidatorTest` checks generated documents with the rules of items TEST-1, TEST-4, TEST-6 and TEST-7 in `TODO.md`. The rules check the files, the image size, the XML zones, the gaps between words, the words on the lines of the PDF (stroked lines, and thin filled lines such as frames), the JSON text, the amounts, the tags, the dates and the barcodes. `mvn test` and `mvn verify` generate 12 invoices, 6 payslips and 6 receipts with fixed seeds in `target/validator` and validate them. Each run validates the same documents.
 
 A large random batch finds more bugs. To validate a directory, for example the output of a Docker run, give the directory in `validate.dir`:
 

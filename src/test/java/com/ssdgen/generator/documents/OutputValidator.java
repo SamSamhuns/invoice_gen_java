@@ -13,12 +13,18 @@ import com.google.zxing.client.j2se.BufferedImageLuminanceSource;
 import com.google.zxing.common.HybridBinarizer;
 import com.ibm.icu.text.RuleBasedNumberFormat;
 import com.ssdgen.generator.documents.element.EntityTag;
+import org.apache.fontbox.afm.CharMetric;
+import org.apache.fontbox.util.BoundingBox;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.contentstream.PDFGraphicsStreamEngine;
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.font.PDFont;
+import org.apache.pdfbox.pdmodel.font.PDType1Font;
+import org.apache.pdfbox.pdmodel.font.PDVectorFont;
+import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImage;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.pdfbox.text.TextPosition;
@@ -28,6 +34,7 @@ import org.w3c.dom.NodeList;
 import javax.imageio.ImageIO;
 import javax.xml.parsers.DocumentBuilderFactory;
 import java.awt.geom.Point2D;
+import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -54,13 +61,14 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Checks generated documents with the rules of TODO.md items TEST-1, TEST-4 and TEST-6.
+ * Checks generated documents with the rules of TODO.md items TEST-1, TEST-4, TEST-6 and TEST-7.
  *
  * <p>The validator reads one directory and groups the files by name stem: invoice_Amazon_3.pdf, .jpg, .xml and .json
  * are one document. The first part of the stem gives the document type: invoice, payslip or receipt. The validator
@@ -84,7 +92,9 @@ final class OutputValidator {
         WORD_BOXES("3b", "each word box is at the position of its PDF text", ENFORCED, ENFORCED, ENFORCED),
         NO_OVERLAP("3c", "XML zones do not overlap", ENFORCED, ENFORCED, ENFORCED),
         WORD_GAP("3d", "word zones on one line are at least 1 pt apart", ENFORCED, ENFORCED, ENFORCED),
-        ON_LINE("3e", "no word zone touches a vertical line that the PDF strokes", ENFORCED, "PAY-15", ENFORCED),
+        ON_LINE("3e", "no word zone touches a vertical line that the PDF strokes", ENFORCED, ENFORCED, ENFORCED),
+        ON_OTHER_LINE("3f", "no word touches a horizontal line that the PDF strokes, or a thin filled line",
+                "VAL-30 to VAL-34", ENFORCED, ENFORCED),
         JSON_ON_PAGE("4", "each JSON string is on the page", ENFORCED, ENFORCED, ENFORCED),
         MONEY("5", "amounts agree to the cent, and the total in words is the total", ENFORCED, ENFORCED, ENFORCED),
         TAGS("6", "tags and image names are in the list, and each JSON value has its tag", ENFORCED, ENFORCED,
@@ -144,6 +154,19 @@ final class OutputValidator {
      * 4 pixels or more, and a gap of 0.48 pt (2 pixels) or less gives less than 4 pixels.
      */
     static final int MIN_WORD_GAP_PX = 4;
+
+    /**
+     * The largest thickness in points of a filled part that is a line (rule 3f). The layouts fill frames and bars of 1
+     * pt and a page frame of 4 pt. A filled part that is thicker is a background, for example the 9.5-pt band behind
+     * a table head.
+     */
+    static final float THIN_FILL_PT = 4;
+
+    // The colour of the paper. A white fill gives no line.
+    private static final int WHITE = 0xFFFFFF;
+
+    // The glyph boxes of the AFM files of PDFBox, for each standard 14 font: glyph name -> box
+    private static final Map<String, Map<String, BoundingBox>> AFM_BOXES = new ConcurrentHashMap<>();
 
     /** The word tags: the names of EntityTag (README section "Annotations in the GEDI XML files"). */
     private static final Set<String> TAGS = Arrays.stream(EntityTag.values()).map(Enum::name)
@@ -314,8 +337,9 @@ final class OutputValidator {
         JsonObject json;
         // The page area that the image shows: the crop box, or the media box when the page has no crop box
         PDRectangle cropBox;
-        final List<PdfWord> pdfWords = new ArrayList<>();
-        final List<VerticalLine> lines = new ArrayList<>();
+        // the words of the PDF text, by text
+        final Map<String, List<PdfWord>> pdfWords = new HashMap<>();
+        final List<Line> lines = new ArrayList<>();
         String pageText;
 
         Doc(String stem, String type) {
@@ -350,29 +374,41 @@ final class OutputValidator {
 
     /**
      * One word of the PDF text, in points from the top left page corner. The box holds the advance and the font box of
-     * each glyph. The baseline of a word that is turned by 90 or 270 degrees is vertical: baseline is then its x
+     * each glyph. The ink box holds the outline of each glyph; a word with no outline has an ink box with left greater
+     * than right. The baseline of a word that is turned by 90 or 270 degrees is vertical: baseline is then its x
      * value, not its y value.
      */
-    private record PdfWord(String text, float left, float right, float top, float bottom, boolean vertical,
-            float baseline) {
+    private record PdfWord(float left, float right, float top, float bottom, boolean vertical, float baseline,
+            float inkLeft, float inkRight, float inkTop, float inkBottom) {
     }
 
     /**
-     * A vertical line that the PDF strokes, in points from the top left corner of the crop box: x, the top and the
-     * bottom end, and the line width.
+     * A line that the PDF draws, in points from the top left corner of the crop box. A vertical line is at x = at and
+     * goes from y = from to y = to. A horizontal line is at y = at and goes from x = from to x = to. The width is the
+     * width of the stroke, or the thickness of the filled part.
      */
-    private record VerticalLine(float x, float top, float bottom, float width) {
+    private record Line(boolean vertical, boolean stroked, float at, float from, float to, float width) {
     }
 
     /**
-     * Collects the vertical lines that page 1 strokes: a line segment (m and l operators) with one x, and the vertical
-     * sides of a rectangle. The points come after the transformation of the page. A path that the page fills and does
-     * not stroke, for example a background, gives no line.
+     * Collects the lines of page 1. The points come after the transformation of the page.
+     * <ul>
+     * <li>Stroked lines: a segment (m and l operators) with one x or one y, and the sides of a stroked rectangle.</li>
+     * <li>Filled lines: the parts of a filled rectangle that the fills after it in other colours leave visible, and
+     * that are THIN_FILL_PT or thinner. For example, BorderBox fills a rectangle in the colour of the frame and then
+     * the rectangle inside the frame, thus the four sides of the frame are lines. A white fill has the colour of the
+     * paper and gives no line.</li>
+     * </ul>
+     * A filled path that is not a rectangle gives no line (no layout fills one).
      */
     private static final class LineCollector extends PDFGraphicsStreamEngine {
-        final List<VerticalLine> lines = new ArrayList<>();
-        // the vertical segments of the current path: x, y of one end, y of the other end
-        private final List<float[]> segments = new ArrayList<>();
+        final List<Line> lines = new ArrayList<>();
+        // the straight segments of the current path, and its rectangles, from the top left corner of the crop box
+        private final List<Point2D[]> segments = new ArrayList<>();
+        private final List<Rectangle2D> rectangles = new ArrayList<>();
+        // the filled rectangles of the page in the order of the content stream, and their colours
+        private final List<Rectangle2D> fills = new ArrayList<>();
+        private final List<Integer> fillColors = new ArrayList<>();
         private final PDRectangle crop;
         private Point2D.Float current;
 
@@ -381,10 +417,8 @@ final class OutputValidator {
             crop = page.getCropBox();
         }
 
-        private void segment(Point2D from, Point2D to) {
-            if (from.getX() == to.getX() && from.getY() != to.getY()) {
-                segments.add(new float[] {(float) from.getX(), (float) from.getY(), (float) to.getY()});
-            }
+        private Point2D.Float topLeft(Point2D p) {
+            return new Point2D.Float((float) p.getX() - crop.getLowerLeftX(), crop.getUpperRightY() - (float) p.getY());
         }
 
         @Override
@@ -396,40 +430,122 @@ final class OutputValidator {
         public void lineTo(float x, float y) {
             Point2D.Float to = new Point2D.Float(x, y);
             if (current != null) {
-                segment(current, to);
+                segments.add(new Point2D[] {topLeft(current), topLeft(to)});
             }
             current = to;
         }
 
         @Override
         public void appendRectangle(Point2D p0, Point2D p1, Point2D p2, Point2D p3) {
-            segment(p1, p2);
-            segment(p3, p0);
+            Point2D[] p = {topLeft(p0), topLeft(p1), topLeft(p2), topLeft(p3)};
+            for (int i = 0; i < 4; i++) {
+                segments.add(new Point2D[] {p[i], p[(i + 1) % 4]});
+            }
+            // The sides of a rectangle that the page does not turn, or turns by 90 degrees, are vertical or horizontal
+            if ((p[0].getX() == p[1].getX() || p[0].getY() == p[1].getY())
+                    && (p[1].getX() == p[2].getX() || p[1].getY() == p[2].getY())) {
+                Rectangle2D r = new Rectangle2D.Float();
+                r.setFrameFromDiagonal(p[0], p[2]);
+                rectangles.add(r);
+            }
         }
 
         @Override
         public void strokePath() {
+            addStrokedLines();
+            endPath();
+        }
+
+        @Override
+        public void fillAndStrokePath(int windingRule) throws IOException {
+            addFills();
+            addStrokedLines();
+            endPath();
+        }
+
+        @Override
+        public void fillPath(int windingRule) throws IOException {
+            addFills();
+            endPath();
+        }
+
+        private void addStrokedLines() {
             float width = transformWidth(getGraphicsState().getLineWidth());
-            for (float[] s : segments) {
-                lines.add(new VerticalLine(s[0] - crop.getLowerLeftX(), crop.getUpperRightY() - Math.max(s[1], s[2]),
-                        crop.getUpperRightY() - Math.min(s[1], s[2]), width));
+            for (Point2D[] s : segments) {
+                float x0 = (float) Math.min(s[0].getX(), s[1].getX());
+                float x1 = (float) Math.max(s[0].getX(), s[1].getX());
+                float y0 = (float) Math.min(s[0].getY(), s[1].getY());
+                float y1 = (float) Math.max(s[0].getY(), s[1].getY());
+                if (x0 == x1 && y0 != y1) {
+                    lines.add(new Line(true, true, x0, y0, y1, width));
+                } else if (y0 == y1 && x0 != x1) {
+                    lines.add(new Line(false, true, y0, x0, x1, width));
+                }
             }
-            segments.clear();
         }
 
-        @Override
-        public void fillAndStrokePath(int windingRule) {
-            strokePath();
+        private void addFills() throws IOException {
+            int color = getGraphicsState().getNonStrokingColor().toRGB();
+            for (Rectangle2D r : rectangles) {
+                if (!r.isEmpty()) {
+                    fills.add(r);
+                    fillColors.add(color);
+                }
+            }
         }
 
-        @Override
-        public void fillPath(int windingRule) {
-            segments.clear();
+        /** Adds the thin parts of the fills that stay visible. Call it after processPage. */
+        void addFilledLines() {
+            for (int i = 0; i < fills.size(); i++) {
+                if (fillColors.get(i) == WHITE) {
+                    continue;
+                }
+                List<Rectangle2D> visible = List.of(fills.get(i));
+                for (int j = i + 1; j < fills.size(); j++) {
+                    if (!fillColors.get(j).equals(fillColors.get(i))) {
+                        visible = cut(visible, fills.get(j));
+                    }
+                }
+                for (Rectangle2D p : visible) {
+                    if (p.getWidth() <= THIN_FILL_PT && p.getHeight() > p.getWidth()) {
+                        lines.add(new Line(true, false, (float) p.getCenterX(), (float) p.getMinY(),
+                                (float) p.getMaxY(), (float) p.getWidth()));
+                    } else if (p.getHeight() <= THIN_FILL_PT) {
+                        lines.add(new Line(false, false, (float) p.getCenterY(), (float) p.getMinX(),
+                                (float) p.getMaxX(), (float) p.getHeight()));
+                    }
+                }
+            }
+        }
+
+        /** The parts of the rectangles that are not in the cut: the parts left, right, above and below the cut. */
+        private static List<Rectangle2D> cut(List<Rectangle2D> parts, Rectangle2D cut) {
+            List<Rectangle2D> out = new ArrayList<>();
+            for (Rectangle2D p : parts) {
+                if (!p.intersects(cut)) {
+                    out.add(p);
+                    continue;
+                }
+                double left = Math.max(p.getMinX(), cut.getMinX());
+                double right = Math.min(p.getMaxX(), cut.getMaxX());
+                addPart(out, p.getMinX(), p.getMinY(), left, p.getMaxY());
+                addPart(out, right, p.getMinY(), p.getMaxX(), p.getMaxY());
+                addPart(out, left, p.getMinY(), right, Math.max(p.getMinY(), cut.getMinY()));
+                addPart(out, left, Math.min(p.getMaxY(), cut.getMaxY()), right, p.getMaxY());
+            }
+            return out;
+        }
+
+        private static void addPart(List<Rectangle2D> out, double x0, double y0, double x1, double y1) {
+            if (x1 > x0 && y1 > y0) {
+                out.add(new Rectangle2D.Double(x0, y0, x1 - x0, y1 - y0));
+            }
         }
 
         @Override
         public void endPath() {
             segments.clear();
+            rectangles.clear();
         }
 
         @Override
@@ -589,8 +705,9 @@ final class OutputValidator {
             StringBuilder text = new StringBuilder();
             StringBuilder word = new StringBuilder();
             TextPosition first = null;
-            // the box of the word: left, right, top, bottom
+            // the box and the ink box of the word: left, right, top, bottom
             float[] box = null;
+            float[] ink = null;
             int run = -1;
             for (int i = 0; i <= collector.glyphs.size(); i++) {
                 TextPosition g = i < collector.glyphs.size() ? collector.glyphs.get(i) : null;
@@ -599,8 +716,9 @@ final class OutputValidator {
                 if ((newRun || space) && first != null) {
                     boolean vertical = first.getDir() == 90 || first.getDir() == 270;
                     Point2D.Float origin = first.getTextMatrix().transformPoint(0, 0);
-                    d.pdfWords.add(new PdfWord(word.toString(), box[0], box[1], box[2], box[3], vertical,
-                            vertical ? origin.x : pageHeight - origin.y));
+                    d.pdfWords.computeIfAbsent(word.toString(), t -> new ArrayList<>()).add(new PdfWord(box[0],
+                            box[1], box[2], box[3], vertical, vertical ? origin.x : pageHeight - origin.y, ink[0],
+                            ink[1], ink[2], ink[3]));
                     word.setLength(0);
                     first = null;
                 }
@@ -616,28 +734,35 @@ final class OutputValidator {
                     if (first == null) {
                         first = g;
                         box = new float[] {Float.MAX_VALUE, -Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE};
+                        ink = box.clone();
                     }
-                    addGlyphBox(g, pageHeight, box);
+                    PDRectangle fontBox = g.getFont().getFontDescriptor().getFontBoundingBox();
+                    addArea(g, pageHeight, new float[] {0, g.getFont().getWidth(g.getCharacterCodes()[0]),
+                            fontBox.getLowerLeftY(), fontBox.getUpperRightY()}, box);
+                    float[] outline = outline(g);
+                    if (outline != null) {
+                        addArea(g, pageHeight, outline, ink);
+                    }
                     word.append(g.getUnicode());
                 }
             }
             d.pageText = text.toString();
             LineCollector lines = new LineCollector(document.getPage(0));
             lines.processPage(document.getPage(0));
+            lines.addFilledLines();
             d.lines.addAll(lines.lines);
         }
     }
 
     /**
-     * Adds the page area of a glyph to the box (left, right, top, bottom). The area is the advance and the font box of
-     * the glyph, placed with the text matrix of the glyph. Thus the area is correct for text in each direction, for
-     * example the rotated words of the Darty layout.
+     * Adds an area of a glyph to the box (left, right, top, bottom). The area (x0, x1, y0, y1) is in 1/1000 of the font
+     * size, from the origin of the glyph. The box of a word holds the advance and the font box of each glyph. The text
+     * matrix of the glyph places the area on the page, thus the box is correct for text in each direction, for example
+     * the rotated words of the Darty layout.
      */
-    private static void addGlyphBox(TextPosition g, float pageHeight, float[] box) throws IOException {
-        PDRectangle fontBox = g.getFont().getFontDescriptor().getFontBoundingBox();
-        float advance = g.getFont().getWidth(g.getCharacterCodes()[0]) / 1000;
-        for (float u : new float[] {0, advance}) {
-            for (float v : new float[] {fontBox.getLowerLeftY() / 1000, fontBox.getUpperRightY() / 1000}) {
+    private static void addArea(TextPosition g, float pageHeight, float[] area, float[] box) {
+        for (float u : new float[] {area[0] / 1000, area[1] / 1000}) {
+            for (float v : new float[] {area[2] / 1000, area[3] / 1000}) {
                 Point2D.Float p = g.getTextMatrix().transformPoint(u, v);
                 box[0] = Math.min(box[0], p.x);
                 box[1] = Math.max(box[1], p.x);
@@ -645,6 +770,26 @@ final class OutputValidator {
                 box[3] = Math.max(box[3], pageHeight - p.y);
             }
         }
+    }
+
+    /**
+     * The box of the outline of a glyph (x0, x1, y0, y1 in 1/1000 of the font size), or null for a glyph without an
+     * outline. A standard 14 font gets the glyph box of its AFM file: the PDF does not hold the font, and PDFBox gives
+     * the outline of a substitute font, which can be of another family.
+     */
+    private static float[] outline(TextPosition g) throws IOException {
+        PDFont font = g.getFont();
+        int code = g.getCharacterCodes()[0];
+        if (font instanceof PDType1Font type1 && !type1.isEmbedded()) {
+            BoundingBox b = AFM_BOXES.computeIfAbsent(type1.getName(), name -> Standard14Fonts.getAFM(name)
+                    .getCharMetrics().stream().collect(Collectors.toMap(CharMetric::getName,
+                            CharMetric::getBoundingBox, (x, y) -> x))).get(type1.getEncoding().getName(code));
+            return b == null || b.getHeight() == 0 ? null
+                    : new float[] {b.getLowerLeftX(), b.getUpperRightX(), b.getLowerLeftY(), b.getUpperRightY()};
+        }
+        Rectangle2D r = ((PDVectorFont) font).getNormalizedPath(code).getBounds2D();
+        return r.isEmpty() ? null
+                : new float[] {(float) r.getMinX(), (float) r.getMaxX(), (float) r.getMinY(), (float) r.getMaxY()};
     }
 
     // Rule 2
@@ -671,32 +816,45 @@ final class OutputValidator {
     // top left corner of the crop box.
     private static void checkWordBoxes(Checker c) {
         Doc d = c.d();
-        float sx = d.pageWidth / d.cropBox.getWidth();
-        float sy = d.pageHeight / d.cropBox.getHeight();
-        Map<String, List<PdfWord>> byText = d.pdfWords.stream().collect(Collectors.groupingBy(PdfWord::text));
         for (Zone z : d.zones) {
             if (!z.isWord() || z.contents().isEmpty()) {
                 continue;
             }
-            // the PDF word with the same text, a baseline in the box, and the nearest box
-            List<float[]> diffs = byText.getOrDefault(z.contents(), List.of()).stream()
-                    .filter(p -> p.vertical() ? between(p.baseline() * sx, z.col(), z.right())
-                            : between(p.baseline() * sy, z.row(), z.bottom()))
-                    .map(p -> new float[] {z.col() - p.left() * sx, z.right() - p.right() * sx,
-                            z.row() - p.top() * sy, z.bottom() - p.bottom() * sy})
-                    .toList();
-            if (diffs.isEmpty()) {
+            PdfWord p = pdfWord(d, z);
+            if (p == null) {
                 c.add(Rule.WORD_BOXES, "no PDF text " + z.name() + " with a baseline in the box at col " + z.col()
                         + ", row " + z.row());
                 continue;
             }
-            float[] diff = diffs.stream().min(Comparator.comparingDouble(OutputValidator::largest)).orElseThrow();
+            float[] diff = diff(d, z, p);
             if (largest(diff) > BOX_TOLERANCE_PX) {
                 c.add(Rule.WORD_BOXES, String.format(Locale.ROOT, "box of %s at col %d, row %d is off by"
                         + " %.1f (left), %.1f (right), %.1f (top), %.1f (bottom) px", z.name(), z.col(), z.row(),
                         diff[0], diff[1], diff[2], diff[3]));
             }
         }
+    }
+
+    /**
+     * The PDF word of a word zone: the PDF word with the same text, a baseline in the zone, and the box that is nearest
+     * to the zone. Null if no PDF word has the text and a baseline in the zone.
+     */
+    private static PdfWord pdfWord(Doc d, Zone z) {
+        float sx = d.pageWidth / d.cropBox.getWidth();
+        float sy = d.pageHeight / d.cropBox.getHeight();
+        return d.pdfWords.getOrDefault(z.contents(), List.of()).stream()
+                .filter(p -> p.vertical() ? between(p.baseline() * sx, z.col(), z.right())
+                        : between(p.baseline() * sy, z.row(), z.bottom()))
+                .min(Comparator.comparingDouble(p -> largest(diff(d, z, p)))).orElse(null);
+    }
+
+    // The distances in pixels from the edges of the zone to the edges of the box of the PDF word: left, right, top,
+    // bottom
+    private static float[] diff(Doc d, Zone z, PdfWord p) {
+        float sx = d.pageWidth / d.cropBox.getWidth();
+        float sy = d.pageHeight / d.cropBox.getHeight();
+        return new float[] {z.col() - p.left() * sx, z.right() - p.right() * sx, z.row() - p.top() * sy,
+                z.bottom() - p.bottom() * sy};
     }
 
     /** True if the pixel value is in the range from start to end, with the tolerance of rule 3b. */
@@ -759,9 +917,19 @@ final class OutputValidator {
     }
 
     /**
-     * Rule 3e. A word touches a vertical line when its zone and the stroke of the line share a column of pixels, and
-     * the line passes more than OVERLAP_PART of the word height. OCR then reads the line as a part of the word, for
-     * example as the letter l (VAL-16, VAL-17, VAL-19). The scale is the scale of rule 3b.
+     * Rules 3e and 3f. A word touches a line when the line passes the word for more than OVERLAP_PART of the word
+     * height, and the line and the word share a column of pixels (vertical line) or a row of pixels (horizontal
+     * line). OCR then reads the line as a part of the word, for example as the letter l (VAL-16, VAL-17, VAL-19).
+     * <ul>
+     * <li>For a vertical line, the word is its XML zone. The zone starts and ends at the advance of the glyphs, thus
+     * near the glyphs.</li>
+     * <li>For a horizontal line, the word is the box of the glyph outlines of the PDF word of the zone (rule 3b). The
+     * zone has the height of the font box, and the glyphs use about 80 % of that height. Thus a line on the top edge
+     * of a zone does not touch the glyphs, and a line on the bottom edge touches at most the descenders.</li>
+     * </ul>
+     * The rules check the words of the XML zones. Text without a zone, for example the watermark across the page, is
+     * not a word of the annotation. Rule 3e checks the vertical lines that the PDF strokes, and rule 3f checks the
+     * other lines (TEST-7). The scale is the scale of rule 3b.
      */
     private static void checkLines(Checker c) {
         Doc d = c.d();
@@ -771,18 +939,44 @@ final class OutputValidator {
             if (!z.isWord() || z.width() <= 0 || z.height() <= 0) {
                 continue;
             }
-            for (VerticalLine line : d.lines) {
-                float x = line.x() * sx;
-                float half = line.width() / 2 * sx;
-                float shared = Math.min(line.bottom() * sy, z.bottom()) - Math.max(line.top() * sy, z.row());
-                if (shared > OVERLAP_PART * z.height() && z.right() >= x - half && z.col() <= x + half) {
-                    c.add(Rule.ON_LINE, String.format(Locale.ROOT, "%s (col %d to %d, row %d) touches the line at"
-                            + " x = %.1f px, rows %.0f to %.0f", z.name(), z.col(), z.right(), z.row(), x,
-                            line.top() * sy, line.bottom() * sy));
+            for (boolean stroked : new boolean[] {true, false}) {
+                for (Line line : d.lines) {
+                    float x = line.at() * sx;
+                    float half = line.width() / 2 * sx;
+                    float shared = Math.min(line.to() * sy, z.bottom()) - Math.max(line.from() * sy, z.row());
+                    if (line.vertical() && line.stroked() == stroked && shared > OVERLAP_PART * z.height()
+                            && z.right() >= x - half && z.col() <= x + half) {
+                        c.add(stroked ? Rule.ON_LINE : Rule.ON_OTHER_LINE, String.format(Locale.ROOT, "%s (col %d to"
+                                + " %d, row %d) touches the %s at x = %.1f px, rows %.0f to %.0f", z.name(), z.col(),
+                                z.right(), z.row(), name(line), x, line.from() * sy, line.to() * sy));
+                        break;
+                    }
+                }
+            }
+            PdfWord w = pdfWord(d, z);
+            if (w == null) {
+                // Rule 3b gives a violation for the zone
+                continue;
+            }
+            for (Line line : d.lines) {
+                float y = line.at() * sy;
+                float half = line.width() / 2 * sy;
+                float passed = Math.min(line.to(), w.inkRight()) * sx - Math.max(line.from(), w.inkLeft()) * sx;
+                if (!line.vertical() && passed > OVERLAP_PART * (w.vertical() ? z.width() : z.height())
+                        && Math.floor(y - half) <= Math.floor(w.inkBottom() * sy)
+                        && Math.floor(y + half) >= Math.floor(w.inkTop() * sy)) {
+                    c.add(Rule.ON_OTHER_LINE, String.format(Locale.ROOT, "%s (col %d to %d, glyphs at row %.0f to"
+                            + " %.0f) touches the %s at y = %.1f px, cols %.0f to %.0f", z.name(), z.col(), z.right(),
+                            w.inkTop() * sy, w.inkBottom() * sy, name(line), y, line.from() * sx, line.to() * sx));
                     break;
                 }
             }
         }
+    }
+
+    // The name of a line in a violation of rule 3e or 3f
+    private static String name(Line line) {
+        return line.stroked() ? "line" : String.format(Locale.ROOT, "filled line of %.1f pt", line.width());
     }
 
     // Rule 4. The check ignores white space, because text can wrap.

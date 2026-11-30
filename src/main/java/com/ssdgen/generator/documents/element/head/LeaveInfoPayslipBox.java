@@ -300,7 +300,9 @@ public class LeaveInfoPayslipBox extends ElementBox {
     }
 
     public VerticalContainer getLeaveInformationTable4() throws Exception {
-        float[] configRow = { 50f, 30f, 30f, 30f };
+        // A line is at the left of the first cell of each row. A padding of 2 pt keeps the text apart (PAY-15). The
+        // first column is 2 pt wider for the padding, thus "CURRENT" (46.4 pt in Helvetica) does not break.
+        float[] configRow = { 52f, 30f, 30f, 30f };
         VerticalContainer idContainer = new VerticalContainer(0, 0, 0);
         HorizontalContainer titleContainer = new HorizontalContainer(0, 0);
         HorizontalContainer encours = new HorizontalContainer(0, 0);
@@ -309,7 +311,7 @@ public class LeaveInfoPayslipBox extends ElementBox {
         idContainer.addElement(new HorizontalLineBox(0, 0, 155f, 0));
 
         SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0, "Paid leave");
-        Label.setPadding(0, 0, 2, 0);
+        Label.setPadding(2, 0, 2, 0);
         Label.setWidth(configRow[0]);
         titleContainer.addElement(Label);
 
@@ -332,7 +334,7 @@ public class LeaveInfoPayslipBox extends ElementBox {
 
         // Ecquis
         SimpleTextBox Label4 = new SimpleTextBox(font, fontSize, 0, 0, "EARNED");
-        Label4.setPadding(0, 0, 2, 0);
+        Label4.setPadding(2, 0, 2, 0);
         Label4.setWidth(configRow[0]);
         acquis.addElement(Label4);
 
@@ -358,7 +360,7 @@ public class LeaveInfoPayslipBox extends ElementBox {
 
         // Encours
         SimpleTextBox Label5 = new SimpleTextBox(font, fontSize, 0, 0, "CURRENT");
-        Label5.setPadding(0, 0, 2, 0);
+        Label5.setPadding(2, 0, 2, 0);
         Label5.setWidth(configRow[0]);
         encours.addElement(Label5);
 

@@ -63,12 +63,13 @@ public class SumUpSalaryPayslipBox extends ElementBox {
 
         idContainer.addElement(new HorizontalLineBox(0, 0, configRow[0] + configRow[1] + 15, 0));
         SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0, model.getSumUpSalary().getNetAvantImpotLabel());
-        Label.setPadding(0, 0, 2, 0);
+        // A line is at the left of the label and of the value. The padding keeps the text apart (PAY-15).
+        Label.setPadding(2, 0, 2, 0);
         Label.setWidth(configRow[0]);
         container.addElement(Label);
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, netBeforeTax(), EntityTag.NSB);
         annot.getTotal().setSubtotalPrice(VerifCharEncoding.shownText(netBeforeTax(), font));
-        Value.setPadding(0, 0, 3, 0);
+        Value.setPadding(3, 0, 3, 0);
         Value.setWidth(configRow[1]);
         container.addElement(Value);
 
@@ -94,13 +95,14 @@ public class SumUpSalaryPayslipBox extends ElementBox {
         idContainer.addElement(new HorizontalLineBox(0, 0, configRow[0] + configRow[1] + 15, 0));
 
         SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0, model.getSumUpSalary().getNetApayerLabel());
-        Label.setPadding(0, 0, 2, 0);
+        // A line is at the left of the label and of the value. The padding keeps the text apart (PAY-15).
+        Label.setPadding(2, 0, 2, 0);
         Label.setWidth(configRow[0]);
         container.addElement(Label);
         String netPay = model.getSalaryTable().getNetPay().toPlainString();
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, netPay, EntityTag.NS);
         annot.getTotal().setTotalPrice(VerifCharEncoding.shownText(netPay, font));
-        Value.setPadding(0, 0, 3, 0);
+        Value.setPadding(3, 0, 3, 0);
         Value.setWidth(configRow[1]);
         container.addElement(Value);
         idContainer.addElement(container);
@@ -127,7 +129,8 @@ public class SumUpSalaryPayslipBox extends ElementBox {
         idContainer.addElement(new HorizontalLineBox(0, 0, getNetAvantImpotBlock().getBBox().getWidth() + 10, 0));
 
         SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0, "Income tax");
-        Label.setPadding(0, 0, 2, 0);
+        // A line is at the left of the first cell of each row. The padding keeps the text apart (PAY-15).
+        Label.setPadding(2, 0, 2, 0);
         Label.setWidth(configRow[0]);
         titleContainer.addElement(Label);
 
@@ -152,7 +155,7 @@ public class SumUpSalaryPayslipBox extends ElementBox {
 
         // Ecquis
         SimpleTextBox Label4 = new SimpleTextBox(font, fontSize, 0, 0, "Income tax withheld at source");
-        Label4.setPadding(0, 0, 2, 0);
+        Label4.setPadding(2, 0, 2, 0);
         Label4.setWidth(configRow[0]);
         acquis.addElement(Label4);
 
@@ -206,7 +209,8 @@ public class SumUpSalaryPayslipBox extends ElementBox {
         idContainer.addElement(new HorizontalLineBox(0, 0, 500, 0));
 
         SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0, "Income tax");
-        Label.setPadding(0, 0, 2, 0);
+        // A line is at the left of the first cell of each row. The padding keeps the text apart (PAY-15).
+        Label.setPadding(2, 0, 2, 0);
         Label.setWidth(configRow[0]);
         titleContainer.addElement(Label);
 
@@ -231,7 +235,7 @@ public class SumUpSalaryPayslipBox extends ElementBox {
 
         // Ecquis
         SimpleTextBox Label4 = new SimpleTextBox(font, fontSize, 0, 0, "Income tax withheld at source");
-        Label4.setPadding(0, 0, 2, 0);
+        Label4.setPadding(2, 0, 2, 0);
         Label4.setWidth(configRow[0]);
         acquis.addElement(Label4);
 

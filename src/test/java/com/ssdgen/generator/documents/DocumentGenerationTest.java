@@ -25,6 +25,12 @@ import com.ssdgen.generator.documents.data.model.ProductContainer;
 import com.ssdgen.generator.documents.data.model.ReceiptAnnotModel;
 import com.ssdgen.generator.documents.data.model.ReceiptModel;
 import com.ssdgen.generator.documents.data.model.SalaryCotisationTable;
+import com.ssdgen.generator.documents.element.ElementBox;
+import com.ssdgen.generator.documents.element.container.VerticalContainer;
+import com.ssdgen.generator.documents.element.footer.SumUpSalaryPayslipBox;
+import com.ssdgen.generator.documents.element.head.EmployeeInfoPayslipBox;
+import com.ssdgen.generator.documents.element.head.LeaveInfoPayslipBox;
+import com.ssdgen.generator.documents.element.textbox.SimpleTextBox;
 import com.ssdgen.generator.documents.layout.InvoiceLayout;
 import com.ssdgen.generator.documents.layout.InvoiceSSDGenerator;
 import com.ssdgen.generator.documents.layout.PayslipLayout;
@@ -117,6 +123,7 @@ import static org.junit.Assume.assumeTrue;
  * <li>the payslip totals are the sums of their printed lines (PAY-9),</li>
  * <li>the payslip zones are in the page and do not overlap (PAY-5), and the words of the salary table do not touch
  * (PAY-14),</li>
+ * <li>the text of the payslip tables does not touch the lines of the tables (PAY-15, TEST-7),</li>
  * <li>no head word of the salary table breaks (VAL-11),</li>
  * <li>the payslip hourly rate, monthly hours and reference salary have a JSON key and a tag (PAY-11),</li>
  * <li>the main methods of the generators write each evaluation XML file to the xmlEval folder, with the name of its
@@ -829,6 +836,45 @@ public class DocumentGenerationTest {
         // Before the fix, the cells of the salary table had no padding, and a value that filled its column touched
         // the value in the next column, for example a base of 2164.34 and the rate after it (PAY-14)
         assertEquals(List.of(), report.violations(OutputValidator.Rule.WORD_GAP, "payslip"));
+    }
+
+    @Test
+    public void payslipTableTextDoesNotTouchTheTableLines() throws Exception {
+        requireBundle();
+        // The case: each value of the employee information has descenders, in Helvetica, whose descenders go down to
+        // 0.05 pt above the bottom of the font box. The labels and the amounts of the seed do not change the case.
+        GenerationContext ctx = GenerationContext.generate(1, NOW);
+        PayslipModel model = new PayslipModel.Generator().generate(ctx);
+        String v = "gypsy";
+        model.setEmployeeInformation(new EmployeeInformation(v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v,
+                v, NOW.toLocalDate(), v, ctx.getRandom()));
+        PDFont font = StandardFonts.HELVETICA_OBLIQUE;
+        PDFont bold = StandardFonts.HELVETICA_BOLD;
+        PayslipAnnotModel annot = new PayslipAnnotModel();
+        EmployeeInfoPayslipBox employee = new EmployeeInfoPayslipBox(font, bold, 9.5f, model, annot);
+        SumUpSalaryPayslipBox sumUp = new SumUpSalaryPayslipBox(font, bold, 9.5f, model, annot);
+        LeaveInfoPayslipBox leave = new LeaveInfoPayslipBox(font, bold, 9.5f, model);
+        // The tables that draw lines. In the layout, the employee tables 7 and 8 are directly below a text, and the
+        // other tables are below a space.
+        List<ElementBox> tables = List.of(employee.getEmployeeInformationTable7(),
+                employee.getEmployeeInformationTable8(), sumUp.getSumUpSalaryTable1(), sumUp.getSumUpSalaryTable2(),
+                leave.getLeaveInformationTable4());
+        Path folder = folder("payslip_tables");
+        for (int i = 0; i < tables.size(); i++) {
+            VerticalContainer page = new VerticalContainer(0, 0, 0);
+            if (i < 2) {
+                page.addElement(new SimpleTextBox(font, 9.5f, 0, 0, v));
+            }
+            page.addElement(tables.get(i));
+            page.translate(30, 800);
+            OutputValidatorTest.writePage(folder.resolve("payslip_" + i), page::build);
+        }
+        OutputValidator.Report report = OutputValidator.validate(folder);
+        // Before the fix, the first letter of each cell was on the line at the left of its column (PAY-15)
+        assertEquals(List.of(), report.violations(OutputValidator.Rule.ON_LINE, "payslip"));
+        // Before the fix, the descenders of a row touched the line below the row, and the top line of the tables 7 and
+        // 8 touched the descenders of the text above the table (TEST-7)
+        assertEquals(List.of(), report.violations(OutputValidator.Rule.ON_OTHER_LINE, "payslip"));
     }
 
     @Test
