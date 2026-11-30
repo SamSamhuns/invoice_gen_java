@@ -327,7 +327,7 @@ public class ProductContainer {
                 "fr", List.of("Montant H.T.", "Montant HT"),
                 "en", List.of("Amount", "Total", "Gross", "Net Amount"));
         private static final Map<String, List<String>> snHeads = Map.of(
-                "fr", List.of("Non.", "S.Non.", "Numéro de série"),
+                "fr", List.of("N°", "N° de série", "Numéro de série"),
                 "en", List.of("#", "No.", "SN.", "S.No.", "SI No.", "Serial\n No."));
         // tax heads //
         private static final Map<String, List<String>> taxHeads = Map.of(
