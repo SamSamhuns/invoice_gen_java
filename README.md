@@ -75,6 +75,8 @@ Generate the desired SSD with the `Generate Content` button (1 to 10000 document
 
 The file names have the form `<type>[_<layout>]_<number>.<extension>`, for example `invoice_Amazon_12.pdf`, `payslip_3.xml` and `receipt_7.pdf`. The files of one document have the same name before the extension. The numbers continue after the highest number of the same type in the workspace. Thus, a new job does not overwrite the documents of an earlier job.
 
+Invoices and payslips are A4 pages. A receipt is a strip: the PDF has a crop box around the receipt, and the JPG shows only the crop box. The XML page size is the JPG size, and the XML zones are in pixels from the top left corner of the JPG.
+
 The documents are also saved on the host in `generated_data/<username>/` (e.g. `generated_data/admin/`), which is created in the directory `run_docker.sh` is run from. This folder is mounted into the container (at `/data/workspaces`), so the documents persist after the container stops. The files belong to your user. All documents can also be downloaded as a zip from the page with `Download All` > `Format zip`.
 
 Earlier images ran as root. On Linux, the files that they wrote to `generated_data/` belong to root, and the new container cannot write to these folders. Give them to your user with `sudo chown -R "$(id -u):$(id -g)" generated_data`.
@@ -202,14 +204,15 @@ Validator rule 6 has a copy of this list (`OutputValidator.README_TAGS`). If you
 
 #### JSON annotations
 
-Invoices and payslips also have a JSON file with the key values of the document. Receipts do not have a JSON file yet (`TODO.md` item DATA-1). Each value in the JSON file must be text that the page shows. Validator rule 4 checks this. For invoices, rule 4 still finds the known bug ANN-8.
+Invoices, payslips and receipts also have a JSON file with the key values of the document. Each value in the JSON file must be text that the page shows. Validator rule 4 checks this. For invoices, rule 4 still finds the known bug ANN-8.
 
 - Invoices: `InvoiceAnnotModel` makes the file. [sample_invoice_annotation.json](src/main/resources/invoices/sample_invoice_annotation.json) describes the fields.
 - Payslips: `PayslipAnnotModel` makes the file. [sample_payslip_annotation.json](src/main/resources/payslips/sample_payslip_annotation.json) describes the fields. The fields that invoices also have use the invoice keys: `title`, `invoice.invoice_date` (the payment date), `vendor` (the employer) and `total` (`subtotal_price` is the net pay before income tax, `tax_rate` and `tax_price` are the income tax, and `total_price` is the net pay). The other fields have payslip keys: `employee`, `payslip` (the pay period, the collective agreement and the taxable net pay) and `salary_lines` (one object for each line of the salary table).
+- Receipts: `ReceiptAnnotModel` makes the file. [sample_receipt_annotation.json](src/main/resources/receipts/sample_receipt_annotation.json) describes the fields. A receipt field that is also an invoice field has the key and the structure of the invoice JSON: `title`, `invoice` (`invoice_id`, `invoice_date`, `invoice_order_id`), `vendor` (`vendor_name`, `vendor_addr`, `vendor_trn`), `items` (`description`, `quantity`, `unit_price`, `sub_total`) and `total` (`subtotal_price`, `tax_price`, `discount_price`, `total_price`, `currency`). An amount has the number only, and `total.currency` has the currency. Only receipts have `total.rounding_price`, the rounding adjustment. `total.total_price` is the amount to pay. It is `subtotal_price` + `tax_price` - `discount_price` - `rounding_price` (validator rule 5). The JSON has a key only when the receipt shows its value.
 
 The payslip amounts are numbers without a currency, because a payslip shows no currency.
 
-`scripts/utility/convert_2_donut_fmt.py` makes Donut training data (`metadata.jsonl`) from the JSON and JPG files of a directory. To use only one document type, give `--doc_type invoice` or `--doc_type payslip`.
+`scripts/utility/convert_2_donut_fmt.py` makes Donut training data (`metadata.jsonl`) from the JSON and JPG files of a directory. To use only one document type, give `--doc_type invoice`, `--doc_type payslip` or `--doc_type receipt`.
 
 #### Development Support
 

@@ -13,7 +13,7 @@ import java.nio.file.Path;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-/** Writes the files receipt_<number> (.pdf, .xml). The generator does not write the .jpg file yet (RCPT-2). */
+/** Writes the files receipt_<number> (.pdf, .xml, .jpg, .json). */
 @Dependent
 public class ReceiptGenerationHandler extends GenerationJobHandler {
 
@@ -63,7 +63,7 @@ public class ReceiptGenerationHandler extends GenerationJobHandler {
         GenerationContext ctx = GenerationContext.generate();
         ReceiptModel model = new ReceiptModel.Generator().generate(ctx);
         ReceiptGenerator.getInstance().generateReceipt(new GenericReceiptLayout(), model, dir.resolve(stem + ".pdf"),
-                dir.resolve(stem + ".xml"), dir.resolve(stem + ".jpg"), null);
+                dir.resolve(stem + ".xml"), dir.resolve(stem + ".jpg"), dir.resolve(stem + ".json"), null);
     }
 
 }

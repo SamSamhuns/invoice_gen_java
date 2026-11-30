@@ -98,7 +98,7 @@ public class ProductReceiptContainer {
     }
 
     public String getFmtTotalWithTax() {
-        return String.format("%.2f", this.getTotalWithTax()) + " " + currency;
+        return String.format("%.2f", this.getTotalWithTax());
     }
 
     // The amount to pay before the rounding: the total with tax minus the discount
@@ -107,7 +107,7 @@ public class ProductReceiptContainer {
     }
 
     public String getFmtTotalWithTaxAndDiscount() {
-        return String.format("%.2f", this.getTotalWithTaxAndDiscount()) + " " + currency;
+        return String.format("%.2f", this.getTotalWithTaxAndDiscount());
     }
 
     public BigDecimal getTotal() {
@@ -115,7 +115,7 @@ public class ProductReceiptContainer {
     }
 
     public String getFmtTotal() {
-        return String.format("%.2f", this.getTotal()) + " " + currency;
+        return String.format("%.2f", this.getTotal());
     }
 
     public String getCurrency() {
@@ -131,7 +131,7 @@ public class ProductReceiptContainer {
     }
 
     public String getFmtTotalTax() {
-        return String.format("%.2f", this.getTotalTax()) + " " + currency;
+        return String.format("%.2f", this.getTotalTax());
     }
 
     public String getNameHead() {
@@ -379,7 +379,6 @@ public class ProductReceiptContainer {
         }
 
         static {
-            unitPriceHeads.put("UP", "fr");
             unitPriceHeads.put("Prix Unitaire", "fr");
             unitPriceHeads.put("P.U. HT", "fr");
             unitPriceHeads.put("P.U.", "fr");
@@ -465,7 +464,7 @@ public class ProductReceiptContainer {
         }
 
         static {
-            roundedHeads.put("Total", "fr");
+            roundedHeads.put("Total arrondi", "fr");
 
             roundedHeads.put("Rounded total", "en");
             roundedHeads.put("Total Rounded", "en");
@@ -491,7 +490,7 @@ public class ProductReceiptContainer {
         }
 
         static {
-            qtyTotalHeads.put("Qty(s)", "fr");
+            qtyTotalHeads.put("Qté(s)", "fr");
 
             qtyTotalHeads.put("Total Qty", "en");
             qtyTotalHeads.put("Qty(s)", "en");
@@ -601,7 +600,7 @@ public class ProductReceiptContainer {
             int idxGST = ctx.getRandom().nextInt(localGSTHeads.size());
 
             int maxProduct = 6;
-            List<Product> products = ProductContainer.Generator.productsOf("en");
+            List<Product> products = ProductContainer.Generator.productsOf(ctx.getLanguage());
             ProductReceiptContainer productContainer = new ProductReceiptContainer(ctx.getCurrency(),
                     localNameHeads.get(idxL), localQtyHeads.get(idxL),
                     localUPHeads.get(idxL), localTaxRateHeads.get(idxL), localTaxHeads.get(idxL),

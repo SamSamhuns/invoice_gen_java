@@ -37,7 +37,7 @@ class ConvertToDonutTest(unittest.TestCase):
     def test_accepts_a_directory_of_payslips(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            # The file names of the web API. Receipts have no JSON file (DATA-1), thus the type filter ignores them.
+            # The file names of the web API. The receipt has no JSON file, but the type filter ignores it.
             for name in ["payslip_1.json", "payslip_1.jpg", "payslip_2.json", "payslip_2.jpg",
                          "invoice_Amazon_3.json", "invoice_Amazon_3.jpg", "receipt_4.jpg"]:
                 path = root / name

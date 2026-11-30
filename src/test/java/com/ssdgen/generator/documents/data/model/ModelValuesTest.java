@@ -26,13 +26,15 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeNotNull;
 
 /**
  * Regression tests for values that the model makes: the number of products (VAL-6), the SWIFT codes (VAL-9), the date
- * formats (VAL-3), the client names (ANN-2), the amounts of invoices (VAL-1) and receipts (RCPT-1), and the payslip
- * salary (PAY-2). The tests that use the resource bundle are skipped without it.
+ * formats (VAL-3), the client names (ANN-2), the amounts of invoices (VAL-1) and receipts (RCPT-1), the payslip
+ * salary (PAY-2), and the language of the receipt labels and products (DATA-4). The tests that use the resource
+ * bundle are skipped without it.
  */
 public class ModelValuesTest {
 
@@ -181,6 +183,48 @@ public class ModelValuesTest {
             assertTrue(message + ": " + paid, paid.signum() > 0);
             assertEquals(message, paid, amount(receipt.getCash()).subtract(amount(receipt.getChange())));
         }
+    }
+
+    @Test
+    public void frenchReceiptsHaveFrenchLabelsAndFrenchProducts() {
+        requireBundle();
+        // Before the fix, these English labels had the language fr. French receipts failed with "bound must be
+        // positive", because no rounded-total label and no quantity-total label was French. All receipts had
+        // English products (DATA-4).
+        Set<String> english = new TreeSet<>(Set.of("Receipt", "Invoice", "CASH RECEIPT", "UP", "Qty(s)"));
+        for (int seed = 0; seed < 200; seed++) {
+            english.addAll(receiptLabels(receipt(seed, "en")));
+        }
+        for (int seed = 0; seed < 200; seed++) {
+            ReceiptModel receipt = receipt(seed, "fr");
+            for (String label : receiptLabels(receipt)) {
+                assertFalse("seed " + seed + ": " + label, english.contains(label));
+            }
+            for (Product product : receipt.getProductReceiptContainer().getProducts()) {
+                assertEquals("seed " + seed + ": " + product.getName(), "fr", product.getLanguage());
+            }
+        }
+    }
+
+    private static ReceiptModel receipt(long seed, String language) {
+        GenerationContext ctx = GenerationContext.generate(seed, NOW);
+        ctx.setLanguage(language);
+        return new ReceiptModel.Generator().generate(ctx);
+    }
+
+    // The labels of a receipt model that the receipt layout draws
+    private static List<String> receiptLabels(ReceiptModel receipt) {
+        ProductReceiptContainer products = receipt.getProductReceiptContainer();
+        List<String> labels = new ArrayList<>(List.of(receipt.getHeadTitle(), receipt.getCashierLabel(),
+                receipt.getDate().getLabel(), receipt.getDate().getTimeLabel(),
+                receipt.getDate().getprintedDateLabel(), products.getNameHead(), products.getQtyHead(),
+                products.getUPHead(), products.getTaxRateHead(), products.getLineTotalHead(), products.getTotalHead(),
+                products.getTaxTotalHead(), products.getWithTaxTotalHead(), products.getDiscountHead(),
+                products.getRoundedHead(), products.getRoundingHead(), products.getCashHead(),
+                products.getChangeHead(), products.getQtyTotalHead(), products.getItemsTotalHead(),
+                products.getGSTHead()));
+        labels.addAll(receipt.getFootnotes());
+        return labels;
     }
 
     // The amount in a formatted value, for example 12.50 in "12.50" or in "12.50 EUR"

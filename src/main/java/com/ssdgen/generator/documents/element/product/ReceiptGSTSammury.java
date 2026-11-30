@@ -79,13 +79,13 @@ public class ReceiptGSTSammury extends ElementBox {
                 tableElement = String.format("%.2f", productContainer.getTotalTaxRate().movePointRight(2)) + "%";
                 break;
             case "TTC":
-                tableElement = productContainer.getFmtTotalWithTax();
+                tableElement = productContainer.getFmtTotalWithTax() + " " + productContainer.getCurrency();
                 break;
             case "VAT":
-                tableElement = productContainer.getFmtTotalTax();
+                tableElement = productContainer.getFmtTotalTax() + " " + productContainer.getCurrency();
                 break;
             case "HT":
-                tableElement = productContainer.getFmtTotal();
+                tableElement = productContainer.getFmtTotal() + " " + productContainer.getCurrency();
                 break;
             default:
                 return "Invalid element name Name";

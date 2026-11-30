@@ -11,7 +11,6 @@ public abstract class ElementBox {
     private static final float srcDpi = 72;
     private static final float destDpi = 300;
     private static final float maxX = 595;
-    private static final float maxY = 842;
 
     /**
      * Text fits in a width when it is not more than this much wider, in points. A width can come from a sum of floats,
@@ -19,14 +18,27 @@ public abstract class ElementBox {
      */
     protected static final float FIT_TOLERANCE = 0.01f;
 
+    /**
+     * Gives the box in pixels of the page image, from the top left corner of the page area that the image shows (see
+     * GenerationContext.setImageOrigin).
+     */
     protected BoundingBox convertBox(BoundingBox box) {
+        GenerationContext ctx = GenerationContext.current();
         float scale = destDpi / srcDpi;
         BoundingBox newbox = new BoundingBox(
-                box.getPosX() * scale,
-                (maxY - box.getPosY() - box.getHeight()) * scale,
+                (box.getPosX() - ctx.getImageLeft()) * scale,
+                (ctx.getImageTop() - box.getPosY() - box.getHeight()) * scale,
                 box.getWidth() * scale,
                 box.getHeight() * scale);
         return newbox;
+    }
+
+    /**
+     * Gives the number of pixels of a page length in the 300 DPI image. The calculation is the same as in PDFBox
+     * (PDFRenderer.renderImage), thus the XML page size is the size of the image.
+     */
+    public static int pixels(float points) {
+        return (int) Math.floor(points * (destDpi / srcDpi));
     }
 
     public String writeXMLZone(XMLStreamWriter writer, String type, String content, BoundingBox box, String cclass) throws XMLStreamException {

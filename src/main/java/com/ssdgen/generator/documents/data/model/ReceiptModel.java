@@ -96,9 +96,13 @@ public class ReceiptModel extends Model {
         private static final Map<String, String> headerLabels = new HashMap<>();
         static {
             headerLabels.put("CASH BILL", "en");
-            headerLabels.put("Receipt", "fr");
-            headerLabels.put("Invoice", "fr");
-            headerLabels.put("CASH RECEIPT", "fr");
+            headerLabels.put("Receipt", "en");
+            headerLabels.put("Invoice", "en");
+            headerLabels.put("CASH RECEIPT", "en");
+
+            headerLabels.put("Reçu", "fr");
+            headerLabels.put("Facture", "fr");
+            headerLabels.put("TICKET DE CAISSE", "fr");
         }
         private static final Map<String, String> cashierLabels = new HashMap<>();
         static {

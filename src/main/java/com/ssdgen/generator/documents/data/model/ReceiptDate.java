@@ -80,12 +80,13 @@ public class ReceiptDate {
         private static final Map<String, String> labelsTime = new LinkedHashMap<>();
         private static final Map<String, String> labelsPrintedDate = new LinkedHashMap<>();
         static {
+            // No pattern ends with a space, because the JSON has the date text (DATA-1)
             formatsDate.put(DateTimeFormatter.ofPattern("dd/MM/yy", Locale.FRENCH), "fr");
-            formatsDate.put(DateTimeFormatter.ofPattern("d MMM yyyy ", Locale.FRENCH), "fr");
+            formatsDate.put(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.FRENCH), "fr");
 
-            formatsDate.put(DateTimeFormatter.ofPattern("MMM d, yyyy ", Locale.ENGLISH), "en");
+            formatsDate.put(DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ENGLISH), "en");
             formatsDate.put(DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.ENGLISH), "en");
-            formatsDate.put(DateTimeFormatter.ofPattern("d MMM, yyyy ", Locale.ENGLISH), "en");
+            formatsDate.put(DateTimeFormatter.ofPattern("d MMM, yyyy", Locale.ENGLISH), "en");
         }
         static {
             formatsTime.put(DateTimeFormatter.ofPattern("HH:mm:ss", Locale.FRENCH), "fr");

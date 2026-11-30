@@ -1,19 +1,23 @@
 package com.ssdgen.generator.documents;
 
+import com.google.gson.GsonBuilder;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
+import com.ssdgen.generator.documents.data.model.ReceiptAnnotModel;
 import com.ssdgen.generator.documents.data.model.ReceiptModel;
+import com.ssdgen.generator.documents.layout.ReceiptLayout;
+import com.ssdgen.generator.documents.layout.receipt.GenericReceiptLayout;
 import org.apache.pdfbox.pdmodel.PDDocument;
-import org.apache.pdfbox.pdmodel.PDPage;
-import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.rendering.ImageType;
 import org.apache.pdfbox.rendering.PDFRenderer;
+import org.apache.pdfbox.tools.imageio.ImageIOUtil;
 
-import javax.imageio.ImageIO;
 import javax.xml.stream.XMLOutputFactory;
 import javax.xml.stream.XMLStreamWriter;
 import java.awt.image.BufferedImage;
-import java.io.File;
+import java.io.IOException;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
+import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -36,8 +40,8 @@ public class ReceiptGenerator {
     private ReceiptGenerator() {
     }
 
-    public void generateReceipt(com.ssdgen.generator.documents.layout.receipt.GenericReceiptLayout layout,
-            ReceiptModel model, Path pdf, Path xml, Path img, Path xmlForEvaluation) throws Exception {
+    public void generateReceipt(ReceiptLayout layout, ReceiptModel model, Path pdf, Path xml, Path img, Path json,
+            Path xmlForEvaluation) throws Exception {
 
         GenerationContext ctx = model.getContext();
         Boolean modeEval = true;
@@ -82,27 +86,25 @@ public class ReceiptGenerator {
             xmloutEval.writeAttribute("docTag", "xml");
         }
 
+        // The layout sets the crop box of the page before the save. The PDF and the image show the crop box only.
         PDDocument document = new PDDocument();
         XMLStreamWriter evalWriter = xmloutEval;
-        ctx.runLayout(() -> layout.builtSSD(model, document, xmlout, evalWriter));
+        ReceiptAnnotModel annot = new ReceiptAnnotModel();
+        ctx.runLayout(() -> layout.builtReceipt(model, document, xmlout, evalWriter, annot));
         document.save(pdf.toFile());
 
+        // Export the annotation to the JSON file
+        try (Writer jsonWriter = Files.newBufferedWriter(json, StandardCharsets.UTF_8)) {
+            new GsonBuilder().setPrettyPrinting().create().toJson(annot, jsonWriter);
+        }
+
         // Export as img
-        // PDFRenderer pdfRenderer = new PDFRenderer(document);
-        // BufferedImage bim = pdfRenderer.renderImageWithDPI(0, 300, ImageType.RGB);
-        /////
-
-        PDPage page = document.getPage(0);
-        page.setCropBox(new PDRectangle(0f, 100f, 400f, 1000f)); // Here you draw a rectangle around the area you want
-                                                                 // to specify
-        PDFRenderer renderer = new PDFRenderer(document);
-        BufferedImage image = renderer.renderImageWithDPI(0, 150);
-        ImageIO.write(image, "img", new File(img.toString()));
+        PDFRenderer pdfRenderer = new PDFRenderer(document);
+        BufferedImage bim = pdfRenderer.renderImageWithDPI(0, 300, ImageType.RGB);
+        if (!ImageIOUtil.writeImage(bim, img.toString(), 300)) {
+            throw new IOException("The image " + img + " was not written");
+        }
         document.close();
-
-        /////
-        // ImageIOUtil.writeImage(bim, img.toString(), 300);
-        // document.close();
 
         xmlout.writeEndElement();
         xmlout.writeEndElement();
@@ -134,10 +136,10 @@ public class ReceiptGenerator {
             Path xml = Paths.get("target/generated/" + args[0] + "/basic-" + i + ".xml");
             Path xmlForEval = Paths.get("target/generated/" + args[0] + "/basic-2" + i + ".xml");
             Path img = Paths.get("target/generated/" + args[0] + "/basic-" + i + ".jpg");
+            Path json = Paths.get("target/generated/" + args[0] + "/basic-" + i + ".json");
             GenerationContext ctx = GenerationContext.generate();
             ReceiptModel model = new ReceiptModel.Generator().generate(ctx);
-            ReceiptGenerator.getInstance().generateReceipt(
-                    new com.ssdgen.generator.documents.layout.receipt.GenericReceiptLayout(), model, pdf, xml, img,
+            ReceiptGenerator.getInstance().generateReceipt(new GenericReceiptLayout(), model, pdf, xml, img, json,
                     xmlForEval);
             System.out.println("current: " + i);
         }

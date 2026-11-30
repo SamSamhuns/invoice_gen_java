@@ -61,7 +61,7 @@ public class OutputValidatorTest {
             ReceiptModel receipt = new ReceiptModel.Generator().generate(GenerationContext.generate(200 + i, NOW));
             ReceiptGenerator.getInstance().generateReceipt(new GenericReceiptLayout(), receipt,
                     dir.resolve("receipt_" + i + ".pdf"), dir.resolve("receipt_" + i + ".xml"),
-                    dir.resolve("receipt_" + i + ".jpg"), null);
+                    dir.resolve("receipt_" + i + ".jpg"), dir.resolve("receipt_" + i + ".json"), null);
         }
         assertEnforcedRulesPass(dir);
     }

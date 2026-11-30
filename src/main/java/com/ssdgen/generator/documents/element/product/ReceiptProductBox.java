@@ -1,7 +1,10 @@
 package com.ssdgen.generator.documents.element.product;
 
+import com.ssdgen.generator.documents.common.VerifCharEncoding;
+import com.ssdgen.generator.documents.data.model.InvoiceAnnotModel;
 import com.ssdgen.generator.documents.data.model.Product;
 import com.ssdgen.generator.documents.data.model.ProductReceiptContainer;
+import com.ssdgen.generator.documents.data.model.ReceiptAnnotModel;
 import com.ssdgen.generator.documents.element.BoundingBox;
 import com.ssdgen.generator.documents.element.ElementBox;
 import com.ssdgen.generator.documents.element.HAlign;
@@ -34,6 +37,7 @@ public class ReceiptProductBox extends ElementBox {
     private final VerticalContainer container;
     private final ProductReceiptContainer productContainer;
     private final Random rnd;
+    private final ReceiptAnnotModel annot;
     private boolean qtyTotalAvailabel;
     private boolean headersAvailable;
     private boolean itemsTotalAvailable;
@@ -60,13 +64,14 @@ public class ReceiptProductBox extends ElementBox {
     }
 
     public ReceiptProductBox(float posX, float posY, ProductReceiptContainer productContainer, PDFont font,
-            PDFont fontB, float fontSize, Random rnd) throws Exception {
+            PDFont fontB, float fontSize, Random rnd, ReceiptAnnotModel annot) throws Exception {
         container = new VerticalContainer(posX, posY, 0);
         this.productContainer = productContainer;
         this.font = font;
         this.fontB = fontB;
         this.fontSize = fontSize;
         this.rnd = rnd;
+        this.annot = annot;
         this.init();
     }
 
@@ -126,8 +131,16 @@ public class ReceiptProductBox extends ElementBox {
             HAlign halign;
             productNum++;
             String productElement;
+            // The JSON item has the values of the columns that the table shows. The line amount has no tax.
+            InvoiceAnnotModel.Item item = new InvoiceAnnotModel.Item();
             for (String colname : chosenFormat) {
                 productElement = getProductElement(product, colname);
+                switch (colname) {
+                    case "PD" -> item.setDescription(VerifCharEncoding.shownText(productElement, font));
+                    case "QTY" -> item.setQuantity(productElement);
+                    case "UP" -> item.setUnitPrice(productElement);
+                    case "PTWTX" -> item.setSubTotal(productElement);
+                }
                 /*
                  * if(colname.equals("SNO"))
                  * productElement = Integer.toString(productNum);
@@ -140,6 +153,7 @@ public class ReceiptProductBox extends ElementBox {
                         new SimpleTextBox(font, fontSize, 0, 0, productElement, Color.BLACK, null, halign), false);// colname),
                                                                                                                    // false);
             }
+            annot.getItems().add(item);
             container.addElement(new BorderBox(Color.WHITE, Color.WHITE, 0, 0, 0, 0, 5));
             container.addElement(productLine);
             container.addElement(new BorderBox(Color.WHITE, Color.WHITE, 0, 0, 0, 0, 5));

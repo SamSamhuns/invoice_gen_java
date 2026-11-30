@@ -18,6 +18,7 @@ public void test() throws Exception {
                 "target/SSDReceipt/pdf",
                 "target/SSDReceipt/xml",
                 "target/SSDReceipt/img",
+                "target/SSDReceipt/json",
                 "target/SSDReceipt/xmlEval");
 
         for (String dirs : artefact_dirs) {
@@ -35,12 +36,13 @@ public void test() throws Exception {
                 Path pdf = Paths.get("target/SSDReceipt/pdf/receipt-"+ i + ".pdf");
                 Path xml = Paths.get("target/SSDReceipt/xml/receipt-"+ i + ".xml");
                 Path img = Paths.get("target/SSDReceipt/img/receipt-"+ i + ".jpg");
+                Path json = Paths.get("target/SSDReceipt/json/receipt-"+ i + ".json");
                 Path xmlForEval = Paths.get("target/SSDReceipt/xmlEval/receipt-"+ i + ".xml");
 
                 GenerationContext ctx = GenerationContext.generate();
                 ReceiptModel model = new ReceiptModel.Generator().generate(ctx);
                 GenericReceiptLayout layout = new GenericReceiptLayout();
-                ReceiptGenerator.getInstance().generateReceipt(layout, model, pdf, xml, img, xmlForEval);
+                ReceiptGenerator.getInstance().generateReceipt(layout, model, pdf, xml, img, json, xmlForEval);
         }
 }
 }

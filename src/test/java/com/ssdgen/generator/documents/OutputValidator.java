@@ -43,6 +43,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -70,7 +71,7 @@ final class OutputValidator {
      */
     enum Rule {
         // id, title, status for invoices, status for payslips, status for receipts
-        FILES("1", "pdf, jpg, xml and json exist and can be read", "STAB-6", ENFORCED, "RCPT-2 DATA-1"),
+        FILES("1", "pdf, jpg, xml and json exist and can be read", "STAB-6", ENFORCED, ENFORCED),
         IMAGE_SIZE("2", "the JPG size is the XML page size", "ANN-7", "ANN-7", ENFORCED),
         IN_PAGE("3a", "each XML zone is in the page", "VAL-7 VAL-10", "PAY-5", ENFORCED),
         WORD_BOXES("3b", "each word box is at the position of its PDF text", ENFORCED, ENFORCED, ENFORCED),
@@ -78,7 +79,7 @@ final class OutputValidator {
         JSON_ON_PAGE("4", "each JSON string is on the page", "ANN-8", ENFORCED, ENFORCED),
         MONEY("5", "amounts agree to the cent, and the total in words is the total", ENFORCED, ENFORCED, ENFORCED),
         TAGS("6", "each word tag is in the README list", "ANN-3", "ANN-3", "ANN-3"),
-        DATES("7", "dates parse and are in order", ENFORCED, ENFORCED, "RCPT-3"),
+        DATES("7", "dates parse and are in order", ENFORCED, ENFORCED, ENFORCED),
         BARCODE("8", "the barcode annotation is the value that ZXing reads from the image", ENFORCED, ENFORCED,
                 ENFORCED);
 
@@ -196,7 +197,8 @@ final class OutputValidator {
         String headerDate;
         final List<Zone> zones = new ArrayList<>();
         JsonObject json;
-        PDRectangle mediaBox;
+        // The page area that the image shows: the crop box, or the media box when the page has no crop box
+        PDRectangle cropBox;
         final List<PdfWord> pdfWords = new ArrayList<>();
         String pageText;
 
@@ -287,8 +289,6 @@ final class OutputValidator {
         if (json && pdf) {
             checkJsonOnPage(c);
             checkMoney(c);
-        } else if (xml && d.type.equals("receipt")) {
-            checkAmountToPay(c);
         }
         return out;
     }
@@ -353,7 +353,7 @@ final class OutputValidator {
 
     private static void readPdf(Doc d) throws IOException {
         try (PDDocument document = Loader.loadPDF(d.files.get("pdf").toFile())) {
-            d.mediaBox = document.getPage(0).getMediaBox();
+            d.cropBox = document.getPage(0).getCropBox();
             GlyphCollector collector = new GlyphCollector();
             collector.getText(document);
             StringBuilder text = new StringBuilder();
@@ -414,11 +414,12 @@ final class OutputValidator {
         }
     }
 
-    // Rule 3b. The scale comes from the XML page size and the PDF media box.
+    // Rule 3b. The scale comes from the XML page size and the PDF crop box. PDFBox gives the text positions from the
+    // top left corner of the crop box.
     private static void checkWordBoxes(Checker c) {
         Doc d = c.d();
-        float sx = d.pageWidth / d.mediaBox.getWidth();
-        float sy = d.pageHeight / d.mediaBox.getHeight();
+        float sx = d.pageWidth / d.cropBox.getWidth();
+        float sy = d.pageHeight / d.cropBox.getHeight();
         Map<String, List<PdfWord>> byText = d.pdfWords.stream().collect(Collectors.groupingBy(PdfWord::text));
         for (Zone z : d.zones) {
             if (!z.isWord() || z.contents().isEmpty()) {
@@ -508,7 +509,11 @@ final class OutputValidator {
         return b.toString();
     }
 
-    // Rule 5 for documents with JSON. The rule checks a sum only when the JSON has all of its values.
+    /**
+     * Rule 5 for documents with JSON. The rule checks a sum only when the JSON has all of its values. The total is the
+     * subtotal plus the tax, minus the discount and the rounding adjustment of a receipt. A discount or a rounding
+     * that the JSON does not have is zero.
+     */
     private static void checkMoney(Checker c) {
         JsonObject total = c.d().json.getAsJsonObject("total");
         JsonArray items = c.d().json.getAsJsonArray("items");
@@ -523,14 +528,23 @@ final class OutputValidator {
         }
         BigDecimal subtotal = amount(c, total, "subtotal_price");
         BigDecimal tax = amount(c, total, "tax_price");
+        BigDecimal discount = Objects.requireNonNullElse(amount(c, total, "discount_price"), BigDecimal.ZERO);
+        BigDecimal rounding = Objects.requireNonNullElse(amount(c, total, "rounding_price"), BigDecimal.ZERO);
         BigDecimal sum = amount(c, total, "total_price");
         // The employer keeps the income tax of a payslip back: the net pay is the net pay before tax minus the tax
         if (tax != null && c.d().type.equals("payslip")) {
             tax = tax.negate();
         }
-        if (subtotal != null && tax != null && sum != null && subtotal.add(tax).compareTo(sum) != 0) {
-            c.add(Rule.MONEY, "subtotal " + subtotal + " + tax " + tax + " = " + subtotal.add(tax) + ", but total is "
-                    + sum);
+        if (subtotal != null && tax != null && sum != null) {
+            BigDecimal expected = subtotal.add(tax).subtract(discount).subtract(rounding);
+            if (expected.compareTo(sum) != 0) {
+                c.add(Rule.MONEY, "subtotal " + subtotal + " + tax " + tax + " - discount " + discount
+                        + " - rounding " + rounding + " = " + expected + ", but total is " + sum);
+            }
+        }
+        // Before RCPT-1, the receipt totals were 0.00, and the tax was minus the subtotal
+        if (sum != null && sum.signum() <= 0) {
+            c.add(Rule.MONEY, "the total is " + sum);
         }
         checkTotalInWords(c, total, sum);
     }
@@ -584,20 +598,6 @@ final class OutputValidator {
         String expected = compact("total in words: " + words + " " + currency).toLowerCase(Locale.ROOT);
         if (!compact(page).toLowerCase(Locale.ROOT).contains(expected)) {
             c.add(Rule.MONEY, "the total " + sum + " is '" + words + "', but the page has '" + printed + "'");
-        }
-    }
-
-    // Rule 5 for receipts with no JSON (DATA-1): the amount to pay (tag TA) is more than zero.
-    private static void checkAmountToPay(Checker c) {
-        List<String> amounts = c.d().zones.stream().filter(z -> z.tag().equals("TA"))
-                .map(Zone::contents).filter(s -> AMOUNT.matcher(s).matches()).toList();
-        if (amounts.isEmpty()) {
-            c.add(Rule.MONEY, "no amount to pay (tag TA)");
-        }
-        for (String a : amounts) {
-            if (new BigDecimal(a).signum() <= 0) {
-                c.add(Rule.MONEY, "the amount to pay (tag TA) is " + a);
-            }
         }
     }
 

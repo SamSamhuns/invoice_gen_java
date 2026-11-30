@@ -158,7 +158,7 @@ public class ReferenceDataTest {
                 dir.resolve("p.pdf"), dir.resolve("p.xml"), dir.resolve("p.jpg"), dir.resolve("p.json"), null);
         ReceiptGenerator.getInstance().generateReceipt(new GenericReceiptLayout(),
                 new ReceiptModel.Generator().generate(GenerationContext.generate()),
-                dir.resolve("r.pdf"), dir.resolve("r.xml"), dir.resolve("r.jpg"), null);
+                dir.resolve("r.pdf"), dir.resolve("r.xml"), dir.resolve("r.jpg"), dir.resolve("r.json"), null);
     }
 
     // The size of each static collection in the model, generator, element and layout classes. The helper classes

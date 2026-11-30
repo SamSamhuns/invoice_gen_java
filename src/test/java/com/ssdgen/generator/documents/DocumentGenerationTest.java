@@ -66,7 +66,10 @@ import static org.junit.Assume.assumeNotNull;
  * <li>the JSON has the text that the page shows (ANN-2),</li>
  * <li>the barcode annotation is the barcode on the page image (ANN-6),</li>
  * <li>the total in words spells the total that the page shows (VAL-2),</li>
- * <li>the LDLC totals show cents and are the JSON values (VAL-8).</li>
+ * <li>the LDLC totals show cents and are the JSON values (VAL-8),</li>
+ * <li>the receipt image shows the receipt and has the XML page size (RCPT-2),</li>
+ * <li>each receipt shows its date, its title and each info item (RCPT-3),</li>
+ * <li>the receipt JSON has the values that the page shows (DATA-1).</li>
  * </ul>
  * The tests that make documents use the resource bundle. Without the bundle, JUnit skips them.
  */
@@ -86,11 +89,14 @@ public class DocumentGenerationTest {
     private static final Pattern ZONE_ID = Pattern.compile("<DL_ZONE gedi_type=\"[^\"]*\" id=\"(\\d+)\"");
     private static final Pattern BARCODE_ZONE = Pattern.compile("<DL_ZONE gedi_type=\"ocr_carea\" id=\"\\d+\" "
             + "col=\"(\\d+)\" row=\"(\\d+)\" width=\"(\\d+)\" height=\"(\\d+)\" contents=\"barcode:(\\d+)\"");
+    private static final Pattern PAGE_SIZE = Pattern.compile("<DL_PAGE [^>]*width=\"(\\d+)\" height=\"(\\d+)\"");
+    // An element in the evaluation XML file of a receipt
+    private static final Pattern EVAL_ITEM = Pattern.compile("optionalclass=\"([^\"]*)\"");
 
     @Rule
     public TemporaryFolder tmp = new TemporaryFolder();
 
-    /** The text of the XML file and of the JSON file of a document. Receipts have no JSON file. */
+    /** The text of the XML file and of the JSON file of a document. */
     private record Output(String xml, String json) {
     }
 
@@ -262,6 +268,112 @@ public class DocumentGenerationTest {
         assertEquals(List.of(), OutputValidator.validate(folder).violations(OutputValidator.Rule.MONEY, "invoice"));
     }
 
+    @Test
+    public void receiptImageShowsTheReceiptAndHasTheXmlPageSize() throws Exception {
+        requireBundle();
+        // Before the fix, the generator wrote no JPG file. It set a crop box after the save, and the XML had the page
+        // size and the coordinates of the A4 page (RCPT-2).
+        Path folder = folder("receipt_image");
+        generateReceipts(10, folder, null);
+        for (int seed = 1; seed <= 10; seed++) {
+            String stem = "receipt_" + seed;
+            BufferedImage image = ImageIO.read(folder.resolve(stem + ".jpg").toFile());
+            Matcher page = PAGE_SIZE.matcher(Files.readString(folder.resolve(stem + ".xml")));
+            assertTrue(stem, page.find());
+            assertEquals(stem, Integer.parseInt(page.group(1)), image.getWidth());
+            assertEquals(stem, Integer.parseInt(page.group(2)), image.getHeight());
+            // The image shows the receipt, not the A4 page (2480 x 3507 pixels)
+            assertTrue(stem + " " + image.getWidth() + "x" + image.getHeight(),
+                    image.getWidth() < 2480 && image.getHeight() < 3507);
+        }
+        // The word boxes are at the PDF text in the crop
+        assertEquals(List.of(), OutputValidator.validate(folder).violations(OutputValidator.Rule.WORD_BOXES,
+                "receipt"));
+    }
+
+    @Test
+    public void receiptShowsItsDateItsTitleAndEachInfoItem() throws Exception {
+        requireBundle();
+        // Before the fix, about 1 receipt in 3 had no date and 1 in 2 had no title. Only the receipts with the date in
+        // the info block had the info block. In two columns, the info block lost one item. The cashier value was the
+        // cashier label and a digit (RCPT-3).
+        int count = 40;
+        Path folder = folder("receipt_info");
+        Path eval = folder("receipt_info_eval");
+        generateReceipts(count, folder, eval);
+        // Rule 7 needs a date with the tag IDATE on each receipt
+        assertEquals(List.of(), OutputValidator.validate(folder).violations(OutputValidator.Rule.DATES, "receipt"));
+        int withReceiptNumber = 0;
+        for (int seed = 1; seed <= count; seed++) {
+            String stem = "receipt_" + seed;
+            ReceiptModel model = new ReceiptModel.Generator().generate(GenerationContext.generate(seed, NOW));
+            String text;
+            try (PDDocument pdf = Loader.loadPDF(folder.resolve(stem + ".pdf").toFile())) {
+                text = new PDFTextStripper().getText(pdf);
+            }
+            // The title is on a line of its own
+            assertTrue(stem + ": " + model.getHeadTitle(), text.lines().map(String::strip).toList()
+                    .contains(model.getHeadTitle()));
+            // The evaluation file names each item of the info block. These items show their labels.
+            Map<String, String> labels = Map.of("reference", model.getReference().getLabelInvoice(),
+                    "clientRef", model.getReference().getLabelClient(),
+                    "printedDate", model.getDate().getprintedDateLabel(),
+                    "cashier", model.getCashierLabel());
+            String page = text.replaceAll("\\s", "");
+            Matcher item = EVAL_ITEM.matcher(Files.readString(eval.resolve(stem + ".xml")));
+            while (item.find()) {
+                String label = labels.get(item.group(1));
+                if (label != null) {
+                    assertTrue(stem + ": " + label, page.contains((label + ":").replaceAll("\\s", "")));
+                }
+            }
+            String cashier = model.getCashierLabel().replaceAll("\\s", "");
+            assertFalse(stem, page.contains(cashier + ":" + cashier));
+            withReceiptNumber += page.contains((model.getReference().getLabelInvoice() + ":").replaceAll("\\s", ""))
+                    ? 1 : 0;
+        }
+        // The receipt number has its own random choice: about 1 receipt in 2 shows it. Before, about 1 in 8 did.
+        assertTrue("receipts with a receipt number: " + withReceiptNumber, withReceiptNumber > count / 3);
+    }
+
+    @Test
+    public void receiptJsonHasTheValuesThatThePageShows() throws Exception {
+        requireBundle();
+        // Before the fix, the receipts had no JSON file (DATA-1)
+        Path folder = folder("receipt_json");
+        generateReceipts(20, folder, null);
+        // The JSON files exist, their strings are on the page, and their amounts add up (rules 1, 4 and 5)
+        OutputValidator.Report report = OutputValidator.validate(folder);
+        for (OutputValidator.Rule rule : List.of(OutputValidator.Rule.FILES, OutputValidator.Rule.JSON_ON_PAGE,
+                OutputValidator.Rule.MONEY)) {
+            assertEquals(rule.toString(), List.of(), report.violations(rule, "receipt"));
+        }
+        for (int seed = 1; seed <= 20; seed++) {
+            String stem = "receipt_" + seed;
+            JsonObject json = JsonParser.parseString(Files.readString(folder.resolve(stem + ".json")))
+                    .getAsJsonObject();
+            // The keys of the invoice JSON. An amount is the number only, and total.currency has the currency.
+            assertTrue(stem, json.getAsJsonObject("vendor").has("vendor_name"));
+            assertTrue(stem, json.getAsJsonObject("invoice").has("invoice_date"));
+            assertTrue(stem, json.getAsJsonArray("items").get(0).getAsJsonObject().has("sub_total"));
+            JsonObject total = json.getAsJsonObject("total");
+            assertTrue(stem, total.get("total_price").getAsString().matches("\\d+\\.\\d{2}"));
+            assertTrue(stem, total.has("currency"));
+        }
+    }
+
+    // Makes receipts with the seeds 1 to count, with the file names of the web API. With an eval folder, it also
+    // writes the evaluation XML files there.
+    private static void generateReceipts(int count, Path folder, Path eval) throws Exception {
+        for (int seed = 1; seed <= count; seed++) {
+            String stem = "receipt_" + seed;
+            ReceiptModel model = new ReceiptModel.Generator().generate(GenerationContext.generate(seed, NOW));
+            ReceiptGenerator.getInstance().generateReceipt(new GenericReceiptLayout(), model,
+                    folder.resolve(stem + ".pdf"), folder.resolve(stem + ".xml"), folder.resolve(stem + ".jpg"),
+                    folder.resolve(stem + ".json"), eval == null ? null : eval.resolve(stem + ".xml"));
+        }
+    }
+
     // Makes invoices with the seeds 1 to count. The files have the names of the web API, which the validator needs.
     private static void generateInvoices(InvoiceLayout layout, int count, Path folder) throws Exception {
         for (int seed = 1; seed <= count; seed++) {
@@ -289,7 +401,7 @@ public class DocumentGenerationTest {
             case PAYSLIP -> PayslipGenerator.getInstance().generatePayslip(new GenericPayslipLayout(),
                     new PayslipModel.Generator().generate(ctx), pdf, xml, jpg, json, null);
             case RECEIPT -> ReceiptGenerator.getInstance().generateReceipt(new GenericReceiptLayout(),
-                    new ReceiptModel.Generator().generate(ctx), pdf, xml, jpg, null);
+                    new ReceiptModel.Generator().generate(ctx), pdf, xml, jpg, json, null);
             default -> InvoiceGenerator.getInstance().generateInvoice(INVOICE_LAYOUTS.get(type),
                     new InvoiceModel.Generator().generate(ctx), pdf, xml, jpg, json);
         }

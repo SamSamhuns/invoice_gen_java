@@ -273,7 +273,7 @@ public class TextMeasurementTest {
             String stem = "receipt_" + seed;
             ReceiptGenerator.getInstance().generateReceipt(new GenericReceiptLayout(), model,
                     folder.resolve(stem + ".pdf"), folder.resolve(stem + ".xml"), folder.resolve(stem + ".jpg"),
-                    null);
+                    folder.resolve(stem + ".json"), null);
         }
         OutputValidator.Report report = OutputValidator.validate(folder);
         // Before the fix, the footnotes started left of the page, and a long reference went into the next column
