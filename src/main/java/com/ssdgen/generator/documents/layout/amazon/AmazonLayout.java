@@ -12,6 +12,7 @@ import com.ssdgen.generator.documents.data.model.Client;
 import com.ssdgen.generator.documents.data.model.Company;
 import com.ssdgen.generator.documents.data.model.ProductContainer;
 
+import com.ssdgen.generator.documents.element.BoundingBox;
 import com.ssdgen.generator.documents.element.ElementBox;
 import com.ssdgen.generator.documents.element.product.ProductTableBox;
 import com.ssdgen.generator.documents.element.payment.PaymentInfoBox;
@@ -318,6 +319,7 @@ public class AmazonLayout implements InvoiceLayout {
 
         float footerHLineY = 110;
         float footerBottom = footerHLineY; // the bottom of the footer text
+        List<SimpleTextBox> footerLines = List.of(); // the lines of the footer text
         // Add footer line and info if footer_info to be used and number of items less than 5
         if (proba.get("footer_info") && pc.getProducts().size() < 5) {
             new HorizontalLineBox(leftPageMargin, footerHLineY, pageWidth-rightPageMargin, footerHLineY, lineStrokeColor).build(stream,writer);
@@ -327,10 +329,12 @@ public class AmazonLayout implements InvoiceLayout {
             String footerLine1 = (rnd.nextBoolean()) ? String.format("To return an item, visit %s/returns", compEmail) : String.format("For feedback, visit %s/feedback", compEmail);
             String footerLine2 = (rnd.nextBoolean()) ? "For more information on orders, visit http://" : "For queries on orders, visit http://";
             String footerLine3 = (rnd.nextBoolean()) ? String.format("%s/account-name", compEmail) : String.format("%s/orders", compEmail);
-            verticalFooterCont.addElement(new SimpleTextBox(fontB, 9, 0, 0, footerLine1));
-            verticalFooterCont.addElement(new SimpleTextBox(fontB, 9, 0, 0, footerLine2));
-            verticalFooterCont.addElement(new SimpleTextBox(fontB, 9, 0, 0, footerLine3));
-            verticalFooterCont.addElement(new SimpleTextBox(((rnd.nextInt(100) < 40) ? fontN : fontB), 9, 0, 0, barcodeNum));
+            footerLines = List.of(new SimpleTextBox(fontB, 9, 0, 0, footerLine1), new SimpleTextBox(fontB, 9, 0, 0, footerLine2),
+                    new SimpleTextBox(fontB, 9, 0, 0, footerLine3),
+                    new SimpleTextBox(((rnd.nextInt(100) < 40) ? fontN : fontB), 9, 0, 0, barcodeNum));
+            for (SimpleTextBox line : footerLines) {
+                verticalFooterCont.addElement(line);
+            }
 
             if (proba.get("footer_info_center")) {
                 verticalFooterCont.alignElements(HAlign.CENTER, verticalFooterCont.getBBox().getWidth());
@@ -340,7 +344,8 @@ public class AmazonLayout implements InvoiceLayout {
             footerBottom = verticalFooterCont.getBBox().getPosY() - verticalFooterCont.getBBox().getHeight();
         }
 
-        // Logo Bottom if logo is not at top or barcode at top, below the body
+        // Logo Bottom if logo is not at top or barcode at top, below the body, and only where it does not meet a line of
+        // the footer text. A long website makes a long footer line (VAL-27).
         if (!proba.get("logo_top") | proba.get("barcode_top")) {
             maxLogoWidth = 120;
             maxLogoHeight = 80;
@@ -349,7 +354,13 @@ public class AmazonLayout implements InvoiceLayout {
             logoHeight = logoImg.getHeight() * logoScale;
             posLogoX = pageWidth-logoWidth-rightPageMargin;
             posLogoY = bottomPageMargin+logoHeight+footerHLineY/2-logoHeight/2;
-            if (posLogoY <= bodyBottom - 3) {
+            boolean apart = true;
+            for (SimpleTextBox line : footerLines) {
+                BoundingBox box = line.getBBox();
+                apart &= box.getPosX() + box.getWidth() <= posLogoX - 2 || box.getPosY() <= posLogoY - logoHeight
+                        || box.getPosY() - box.getHeight() >= posLogoY;
+            }
+            if (posLogoY <= bodyBottom - 3 && apart) {
                 new ImageBox(logoImg, posLogoX, posLogoY, logoWidth, logoHeight, "logo").build(stream,writer);
             }
         }

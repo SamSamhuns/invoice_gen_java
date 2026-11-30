@@ -5,9 +5,11 @@ import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.helper.HelperCommon;
 import com.ssdgen.generator.documents.data.model.Address;
 import com.ssdgen.generator.documents.data.model.Company;
+import com.ssdgen.generator.documents.data.model.IDNumbers;
 import com.ssdgen.generator.documents.data.model.InvoiceAnnotModel;
 import com.ssdgen.generator.documents.data.model.InvoiceModel;
 import com.ssdgen.generator.documents.data.model.Logo;
+import com.ssdgen.generator.documents.data.model.Product;
 import com.ssdgen.generator.documents.data.model.ProductContainer;
 import com.ssdgen.generator.documents.data.model.ReceiptModel;
 import com.ssdgen.generator.documents.element.ElementBox;
@@ -15,6 +17,7 @@ import com.ssdgen.generator.documents.element.EntityTag;
 import com.ssdgen.generator.documents.element.HAlign;
 import com.ssdgen.generator.documents.element.container.HorizontalContainer;
 import com.ssdgen.generator.documents.element.container.VerticalContainer;
+import com.ssdgen.generator.documents.element.head.CompanyInfoBox;
 import com.ssdgen.generator.documents.element.payment.PaymentInfoBox;
 import com.ssdgen.generator.documents.element.product.ProductTableBox;
 import com.ssdgen.generator.documents.element.table.TableRowBox;
@@ -80,10 +83,12 @@ import static org.junit.Assume.assumeNotNull;
  * (STAB-5, VAL-10), receipt columns (RCPT-4, RCPT-6), the receipt name and order number (RCPT-7), product table header
  * words (VAL-11, VAL-13), product table item words (VAL-17), the Nature&Decouvertes totals (VAL-16), line breaks
  * (VAL-12), the Cdiscount payment box at the top (VAL-15), the BDMobilier left column (VAL-19), the Cdiscount vendor
- * box (VAL-20), the LDLC title (VAL-21), the Amazon vendor box (VAL-23), the Darty invoice reference (VAL-28) and the
- * borders of containers. The tests that need a layout form find their seeds (TEST-3). The tests of a rare case set the
- * values that make the case, for example a long name or a flat logo, thus the case does not depend on the random draws.
- * The tests that use the fonts or the data of the resource bundle need the bundle. Without it, JUnit skips them.
+ * box (VAL-20), the LDLC title (VAL-21), the Amazon vendor box (VAL-23), the LDLC note (VAL-24) and totals (VAL-25),
+ * the BDMobilier title (VAL-26), the Amazon bottom logo (VAL-27), the Darty invoice reference (VAL-28), the
+ * Nature&Decouvertes right info lines (VAL-29), the ID numbers of the SSD layout (VAL-22) and the borders of
+ * containers. The tests that need a layout form find their seeds (TEST-3). The tests of a rare case set the values that
+ * make the case, for example a long name or a flat logo, thus the case does not depend on the random draws. The tests
+ * that use the fonts or the data of the resource bundle need the bundle. Without it, JUnit skips them.
  */
 public class TextMeasurementTest {
 
@@ -97,9 +102,15 @@ public class TextMeasurementTest {
     private static final Set<String> RIGHT_INFO_TAGS = Set.of("CUR", "PTERM", "DDATE", "IN");
     // The tags of the values of a vendor box: name, address, phone, fax and tax number
     private static final Set<String> VENDOR_TAGS = Set.of("SN", "SA", "SCN", "SFAX", "SVAT");
-    // The logo zone of an XML file: its height in pixels
+    // The tags of the values of a payment box: bank name, account name and number, branch name, IBAN, routing number and
+    // SWIFT code
+    private static final Set<String> PAYMENT_TAGS = Set.of("PBN", "PAName", "PANum", "PBName", "PBNum", "PRNum",
+            "PSNum");
+    // The tags of the values of the LDLC totals: discount, subtotal, tax rate, tax and total
+    private static final Set<String> TOTAL_TAGS = Set.of("TD", "TWTX", "TXR", "TTX", "TA");
+    // A logo zone of an XML file: its column, row, width and height in pixels
     private static final Pattern LOGO_ZONE = Pattern.compile("<DL_ZONE gedi_type=\"ocr_carea\" id=\"\\d+\" "
-            + "col=\"\\d+\" row=\"\\d+\" width=\"\\d+\" height=\"(\\d+)\" contents=\"logo\"");
+            + "col=\"(\\d+)\" row=\"(\\d+)\" width=\"(\\d+)\" height=\"(\\d+)\" contents=\"logo\"");
     private static final Pattern WORD_ZONE = Pattern.compile("<DL_ZONE gedi_type=\"ocrx_word\" id=\"\\d+\" "
             + "col=\"(-?\\d+)\" row=\"(-?\\d+)\" width=\"(\\d+)\" height=\"(\\d+)\" contents=\"([^\"]*)\" "
             + "correctclass=\"([^\"]*)\"");
@@ -686,7 +697,7 @@ public class TextMeasurementTest {
             String xml = DocumentGenerationTest.layOutInvoice(new LDLCLayout(), model);
             Matcher logo = LOGO_ZONE.matcher(xml);
             assertTrue("seed " + seed + ": no flat logo",
-                    logo.find() && Integer.parseInt(logo.group(1)) < 20 * PX_PER_PT);
+                    logo.find() && Integer.parseInt(logo.group(4)) < 20 * PX_PER_PT);
             List<Zone> zones = zones(xml);
             Zone title = zones.stream().filter(z -> z.tag().equals("TITLE")).findFirst().orElseThrow();
             // the name in the vendor lines at the top; the signature at the bottom also has the name
@@ -717,6 +728,182 @@ public class TextMeasurementTest {
             for (Zone z : line) {
                 assertTrue("seed " + seed + ": " + z + " is not in the gray box",
                         z.col() >= 18 * PX_PER_PT && z.right() <= 288 * PX_PER_PT);
+            }
+        }
+    }
+
+    @Test
+    public void ldlcNoteIsBelowThePaymentBox() throws Exception {
+        requireBundle();
+        // A long bank name and account name wrap in the payment box at the bottom left, which goes down from y = 140.
+        // Thus the box goes down to the note at y = 45 (row 3320). LDLC draws the note on a page without a signature and
+        // without a stamp. Before the fix, the last lines of the box were on the note (VAL-24).
+        int pages = 0;
+        for (long seed = 1; pages < 3; seed++) {
+            assertTrue("fewer than 3 pages without a signature and a stamp in " + seed + " seeds", seed <= 100);
+            InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
+            model.getPaymentInfo().setValueBankName("Al ".repeat(80).trim());
+            model.getPaymentInfo().setValueAccountName("Al ".repeat(80).trim());
+            String xml = DocumentGenerationTest.layOutInvoice(new LDLCLayout(), model);
+            // the images of a signature and a stamp; the note has the words "signature" and "stamp"
+            if (xml.contains("contents=\"signature\" correctclass=\"img\"")
+                    || xml.contains("contents=\"stamp\" correctclass=\"img\"")) {
+                continue;
+            }
+            pages++;
+            List<Zone> zones = zones(xml);
+            int boxBottom = zones.stream().filter(z -> PAYMENT_TAGS.contains(z.tag()))
+                    .mapToInt(z -> z.row() + z.height()).max().orElseThrow();
+            assertTrue("seed " + seed + ": the payment box ends above the note, at row " + boxBottom, boxBottom > 3320);
+            // the first word of the note
+            for (Zone z : zones.stream().filter(z -> z.contents().equals("*This")).toList()) {
+                assertTrue("seed " + seed + ": the note at row " + z.row() + " is not below the payment box, row "
+                        + boxBottom, z.row() > boxBottom);
+            }
+        }
+    }
+
+    @Test
+    public void ldlcTotalsStartBelowTheTable() throws Exception {
+        requireBundle();
+        // Long product names make the product table longer. The totals have their places from y = 260 down: the tax
+        // table at the left and the totals box at the right start at y = 250 (row 2466). The test uses the pages where
+        // the product rows go below y = 250. Before the fix, the end of the table was on the totals (VAL-25).
+        int pages = 0;
+        for (long seed = 1; pages < 3; seed++) {
+            assertTrue("fewer than 3 long tables in " + seed + " seeds", seed <= 30);
+            InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
+            for (Product product : model.getProductContainer().getProducts()) {
+                product.setName("Al ".repeat(200).trim());
+            }
+            List<Zone> zones = zones(DocumentGenerationTest.layOutInvoice(new LDLCLayout(), model));
+            int tableBottom = zones.stream().filter(z -> z.tag().startsWith("Item"))
+                    .mapToInt(z -> z.row() + z.height()).max().orElseThrow();
+            if (tableBottom <= 2466) {
+                continue;
+            }
+            pages++;
+            int totalsTop = zones.stream().filter(z -> TOTAL_TAGS.contains(z.tag())).mapToInt(Zone::row).min()
+                    .orElseThrow();
+            assertTrue("seed " + seed + ": the totals at row " + totalsTop + " start above the end of the table, row "
+                    + tableBottom, totalsTop >= tableBottom);
+        }
+    }
+
+    @Test
+    public void bdmobilierTitleStartsBelowTheHeader() throws Exception {
+        requireBundle();
+        // A long company name wraps in the header at the top right, which is 250 pt wide. Thus the header goes down to
+        // the centred title, 80 pt from the top (row 333). Before the fix, the last line of the header, with the invoice
+        // number, was on the title (VAL-26).
+        int titles = 0;
+        for (long seed = 1; titles < 3; seed++) {
+            assertTrue("fewer than 3 centred titles in " + seed + " seeds", seed <= 50);
+            InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
+            model.getCompany().setName("Al ".repeat(100).trim());
+            List<Zone> zones = zones(DocumentGenerationTest.layOutInvoice(new BDmobilierLayout(), model));
+            // a title at the top right is the first line of the header, at row 41
+            List<Zone> title = zones.stream().filter(z -> z.tag().equals("TITLE") && z.row() > 100).toList();
+            if (title.isEmpty()) {
+                continue;
+            }
+            titles++;
+            int headerBottom = zones.stream().filter(z -> z.tag().equals("IN")).mapToInt(z -> z.row() + z.height())
+                    .max().orElseThrow();
+            assertTrue("seed " + seed + ": the header ends above row 333, at row " + headerBottom, headerBottom > 333);
+            Zone first = title.getFirst();
+            assertTrue("seed " + seed + ": the title at row " + first.row() + " is not below the header, row "
+                    + headerBottom, first.row() >= headerBottom);
+            int addressTop = zones.stream().filter(z -> z.tag().equals("BN") || z.tag().equals("SHN"))
+                    .mapToInt(Zone::row).min().orElseThrow();
+            assertTrue("seed " + seed + ": the addresses at row " + addressTop + " are not below the title",
+                    addressTop >= first.row() + first.height());
+        }
+    }
+
+    @Test
+    public void amazonBottomLogoIsNotOnTheFooterText() throws Exception {
+        requireBundle();
+        // A long website makes long lines of the footer text, from y = 100 down (row 3091), 450 pt wide. The logo of this
+        // company is 120 pt wide and 66 pt high at the bottom, thus it starts at x = 450 and goes along all the footer
+        // lines. Amazon draws the footer text on a page with fewer than 5 products. The test uses the pages with the
+        // footer text and without a logo at the top. Before the fix, the logo was on the end of the long lines (VAL-27).
+        int pages = 0;
+        for (long seed = 1; pages < 3; seed++) {
+            assertTrue("fewer than 3 pages with the footer text and no logo at the top in " + seed + " seeds",
+                    seed <= 100);
+            InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
+            if (model.getProductContainer().getProducts().size() >= 5) {
+                continue;
+            }
+            model.getCompany().setWebsite("www." + "al".repeat(75) + ".com");
+            model.getCompany().setLogo(new Logo(model.getContext(), "Automotive Management Services"));
+            String xml = DocumentGenerationTest.layOutInvoice(new AmazonLayout(), model);
+            List<Zone> footer = zones(xml).stream().filter(z -> z.row() >= 3090).toList();
+            List<int[]> logos = new ArrayList<>();
+            Matcher logo = LOGO_ZONE.matcher(xml);
+            while (logo.find()) {
+                logos.add(new int[] {Integer.parseInt(logo.group(1)), Integer.parseInt(logo.group(2)),
+                        Integer.parseInt(logo.group(3)), Integer.parseInt(logo.group(4))});
+            }
+            if (footer.isEmpty() || logos.stream().anyMatch(l -> l[1] < 1000)) {
+                continue;
+            }
+            pages++;
+            assertTrue("seed " + seed + ": no footer line goes right of x = 450",
+                    footer.stream().anyMatch(z -> z.right() > 450 * PX_PER_PT));
+            for (int[] l : logos) {
+                for (Zone z : footer) {
+                    assertTrue("seed " + seed + ": " + z + " is on the logo at col " + l[0] + ", row " + l[1],
+                            z.right() <= l[0] || z.col() >= l[0] + l[2] || z.row() + z.height() <= l[1]
+                                    || z.row() >= l[1] + l[3]);
+                }
+            }
+        }
+    }
+
+    @Test
+    public void natureDecouvertesRightInfoLinesEndInThePage() throws Exception {
+        requireBundle();
+        // A long label and number make the line "label: number" of the right info lines (bold, 12 pt, from x = 307)
+        // wider than the space to the right margin at x = 565. Before the fix, the line had no width limit, and it went
+        // past the page edge (VAL-29).
+        int words = 0;
+        for (long seed = 1; seed <= 10; seed++) {
+            InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
+            model.getReference().setLabelInvoice("Tax Invoice Reference Number");
+            model.getReference().setValueInvoice("AH-BC-123456-12-CD-654321-21");
+            List<Zone> zones = zones(DocumentGenerationTest.layOutInvoice(new NatureDecouvertesLayout(), model));
+            for (Zone z : zones.stream().filter(z -> z.tag().equals("IN")).toList()) {
+                assertTrue("seed " + seed + ": " + z + " ends right of the right margin",
+                        z.right() <= (PDRectangle.A4.getWidth() - 30) * PX_PER_PT);
+                words++;
+            }
+        }
+        assertTrue("no invoice number in the right info lines", words > 0);
+    }
+
+    @Test
+    public void ssdCompanyIdsShowOnlyTheNumbersThatTheCompanyHas() throws Exception {
+        requireBundle();
+        // The company has a VAT number, and no Siren (Cid), Siret and NAF (Toa) number, as the companies of the UAE. The
+        // RCS line shows the Siren number. Before the fix, the ID block and the ID lines of the SSD layout (tests only)
+        // showed the labels of the numbers without a value, for example "Siren" before "VAT No. 100123456789012", and
+        // getIdNames() gave their names to the evaluation file (VAL-22).
+        for (long seed = 1; seed <= 20; seed++) {
+            InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
+            model.getCompany().setIdNumbers(new IDNumbers("100123456789012", "VAT No.", "", "Siren", "", "Siret", "",
+                    "NAF"));
+            try (PDDocument document = new PDDocument()) {
+                CompanyInfoBox box = new CompanyInfoBox(StandardFonts.HELVETICA, StandardFonts.HELVETICA_BOLD, 9, model,
+                        document);
+                // the block, and the line with each of the two sizes of the SSD layout
+                for (int size : new int[] {-1, 0, 3}) {
+                    ElementBox ids = size < 0 ? box.getCompanyIdBlock() : box.getCompanyIdLine(size);
+                    assertEquals("seed " + seed + ", size " + size, List.of("Vat"), List.of(box.getIdNames()));
+                    assertEquals("seed " + seed + ", size " + size, List.of("VAT", "No.", "100123456789012"),
+                            build(ids).zones().stream().map(Zone::contents).toList());
+                }
             }
         }
     }

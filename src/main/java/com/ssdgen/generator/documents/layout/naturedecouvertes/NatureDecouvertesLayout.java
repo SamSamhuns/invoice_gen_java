@@ -194,11 +194,12 @@ public class NatureDecouvertesLayout implements InvoiceLayout {
         shippingInfoBox.build(stream,writer);
 
         // table top order num, order id, invoice id, inv date and due date info, below the taller address box. A
-        // container puts each line one line height below the line above it (VAL-7).
+        // container puts each line one line height below the line above it (VAL-7). The right lines end at the right
+        // margin, thus a long line wraps (VAL-29).
         float tableTopY = Math.min(billingInfoBox.getBBox().getPosY() - billingInfoBox.getBBox().getHeight(),
                 shippingInfoBox.getBBox().getPosY() - shippingInfoBox.getBBox().getHeight()) - 25;
         VerticalContainer leftInfo = new VerticalContainer(leftPageMargin, tableTopY, 0);
-        VerticalContainer rightInfo = new VerticalContainer(topAddrX, tableTopY, 0);
+        VerticalContainer rightInfo = new VerticalContainer(topAddrX, tableTopY, pageWidth - rightPageMargin - topAddrX);
 
         if (proba.get("currency_top")) {
             leftInfo.addElement(new SimpleTextBox(fontB,12,0,0, List.of(new Part(payment.getLabelAccountCurrency()+": "),

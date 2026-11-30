@@ -288,7 +288,10 @@ public class LDLCLayout implements InvoiceLayout {
                 12, fontN, fontB, fontI, 8, 8, 600, lineStrokeColor, tableTopPosX, tableTopPosY, tableWidth, model, annot, proba);
         productTableBox.build(stream,writer);
 
-        new HorizontalLineBox(leftPageMargin,260, pageWidth-rightPageMargin, 0, lineStrokeColor).build(stream,writer);
+        // The totals and the payment boxes have their places from y = 260 down. A long table ends below y = 260, thus
+        // they move down by the difference (VAL-25).
+        float down = Math.max(0, 260 - (productTableBox.getBBox().getPosY() - productTableBox.getBBox().getHeight()));
+        new HorizontalLineBox(leftPageMargin,260-down, pageWidth-rightPageMargin, 0, lineStrokeColor).build(stream,writer);
 
         // table footer left side tax info
         float[] configRowVAT = {60f, 90f};
@@ -302,7 +305,7 @@ public class LDLCLayout implements InvoiceLayout {
         annot.getTotal().setTaxRate(pc.getFmtTotalTaxRate());
         annot.getTotal().setTaxPrice(pc.getFmtTotalTax());
 
-        VerticalContainer vertInvoiceVATCont = new VerticalContainer(leftPageMargin, 250, 600);
+        VerticalContainer vertInvoiceVATCont = new VerticalContainer(leftPageMargin, 250-down, 600);
 
         vertInvoiceVATCont.addElement(new HorizontalLineBox(0,0, headerLineVAT.getBBox().getWidth(), 0, lineStrokeColor));
         vertInvoiceVATCont.addElement(new BorderBox(white,white, 0,0, 0, 0, 5));
@@ -316,14 +319,14 @@ public class LDLCLayout implements InvoiceLayout {
 
         vertInvoiceVATCont.build(stream,writer);
 
-        new SimpleTextBox(fontB,9,leftPageMargin, 182, List.of(new Part(rnd.nextBoolean() ? "Our invoices are denominated in " : "Currency used: "),
+        new SimpleTextBox(fontB,9,leftPageMargin, 182-down, List.of(new Part(rnd.nextBoolean() ? "Our invoices are denominated in " : "Currency used: "),
                 new Part(cur, EntityTag.CUR), new Part("."))).build(stream,writer);
         annot.getTotal().setCurrency(cur);
-        new SimpleTextBox(fontB,9,leftPageMargin, 162, (rnd.nextBoolean() ? "No discount for early payment." : "Discounts not applicable")).build(stream,writer);
+        new SimpleTextBox(fontB,9,leftPageMargin, 162-down, (rnd.nextBoolean() ? "No discount for early payment." : "Discounts not applicable")).build(stream,writer);
 
         // table footer right side totals
         float posTotalX = 340;
-        float posTotalY = 175;
+        float posTotalY = 175-down;
         new BorderBox(lineStrokeColor,white,1, posTotalX,posTotalY, 235,75).build(stream,writer);
         VerticalContainer vertTotal1 = new VerticalContainer(posTotalX+2, posTotalY+75-2, 250 );
         vertTotal1.addElement(new SimpleTextBox(fontB, 9, 0, 0, pc.getDiscountHead()));
@@ -360,7 +363,7 @@ public class LDLCLayout implements InvoiceLayout {
         verticalNet2.build(stream,writer);
 
         // bottom left payment address
-        float pAW = 300, pAX = leftPageMargin, pAY = 140;
+        float pAW = 300, pAX = leftPageMargin, pAY = 140-down;
         proba.put("addresses_bordered", true);
         PaymentInfoBox paymentBox = new PaymentInfoBox(fontN,fontB,fontI,8,9,pAW,lineStrokeColor,model,annot,proba);
         paymentBox.translate(pAX, pAY);
@@ -429,8 +432,10 @@ public class LDLCLayout implements InvoiceLayout {
             stampBox.translate(xPosStamp, yPosStamp + stampBox.getBBox().getHeight());
             stampBox.build(stream,writer);
         }
-        // if no signature and no stamp, then add a footer note
-        else if (!proba.get("signature_bottom")) {
+        // if no signature and no stamp, then add a footer note, 3 pt or more below the payment box (its border is 1.75 pt
+        // outside the box). A tall payment box goes down to the note, thus the page then has no note (VAL-24).
+        else if (!proba.get("signature_bottom")
+                && 45 <= paymentBox.getBBox().getPosY() - paymentBox.getBBox().getHeight() - 3) {
             String noStampMsg = "*This document is computer generated and does not require a signature or \nthe Company's stamp in order to be considered valid";
             SimpleTextBox noteBox = new SimpleTextBox(fontN, 7, leftPageMargin, 45, noStampMsg);
             if (noteBox.getBBox().getWidth() > noteWidth) {

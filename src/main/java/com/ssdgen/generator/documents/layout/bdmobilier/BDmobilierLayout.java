@@ -132,13 +132,6 @@ public class BDmobilierLayout implements InvoiceLayout {
         new ImageBox(logoImg, posLogoX, posLogoY, logoWidth, logoHeight, "logo").build(stream,writer);
 
         String docTitle = (rnd.nextBoolean() ? "Tax Invoice": "Invoice");
-        // Top center document title
-        if (proba.get("doc_title_top_center")) {
-            SimpleTextBox docTitleBox = new SimpleTextBox(fontB,16,0,0,docTitle,EntityTag.TITLE);
-            docTitleBox.translate(pageMiddleX-(docTitleBox.getBBox().getWidth()/2), pageHeight-80);
-            docTitleBox.build(stream,writer);
-            annot.setTitle(docTitle);
-        }
         // Top right company header info
         // top right document title, if the page has no title at the top center (VAL-5)
         VerticalContainer headerCont = new VerticalContainer(0, pageHeight-topPageMargin, 250);  // PosX is reset later for alignment
@@ -175,6 +168,18 @@ public class BDmobilierLayout implements InvoiceLayout {
         headerCont.addElement(invNumCont);
 
         headerCont.translate(pageWidth - headerCont.getBBox().getWidth() - rightPageMargin, 0);  // align top right header to fit properly
+        float headerBottom = headerCont.getBBox().getPosY() - headerCont.getBBox().getHeight();
+
+        // Top center document title, 80 pt from the top, or 3 pt below the header at the top right. The header is 250 pt
+        // wide when a line wraps, and then a header with many lines goes down to the title (VAL-26).
+        float titleBottom = pageHeight;
+        if (proba.get("doc_title_top_center")) {
+            SimpleTextBox docTitleBox = new SimpleTextBox(fontB,16,0,0,docTitle,EntityTag.TITLE);
+            docTitleBox.translate(pageMiddleX-(docTitleBox.getBBox().getWidth()/2), Math.min(pageHeight-80, headerBottom-3));
+            docTitleBox.build(stream,writer);
+            annot.setTitle(docTitle);
+            titleBottom = docTitleBox.getBBox().getPosY() - docTitleBox.getBBox().getHeight();
+        }
         headerCont.build(stream,writer);
 
         // check if billing and shipping addresses should be switched
@@ -183,9 +188,10 @@ public class BDmobilierLayout implements InvoiceLayout {
         if (proba.get("switch_bill_ship_addresses")) {
             float tmp = leftAddrX; leftAddrX=rightAddrX; rightAddrX=tmp;
         }
-        // the addresses start below the header at the top right (VAL-7)
+        // the addresses start below the header at the top right (VAL-7), and 3 pt below the title (VAL-26). A title at
+        // its usual place ends 3.6 pt or more above y = pageHeight-110.
         float billX = leftAddrX;
-        float billY = Math.min(pageHeight-110, headerCont.getBBox().getPosY() - headerCont.getBBox().getHeight() - 5);
+        float billY = Math.min(pageHeight-110, Math.min(headerBottom-5, titleBottom-3));
         float shipX = rightAddrX; float shipY = billY;
 
         // Billing Address

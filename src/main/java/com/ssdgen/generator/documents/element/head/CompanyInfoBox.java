@@ -63,7 +63,6 @@ public class CompanyInfoBox extends ElementBox {
         this.hcontainer = new HorizontalContainer(0, 0);
         this.idnumObj = model.getCompany().getIdNumbers();
         this.logo = HelperCommon.loadImage(document, "common/logo/" + model.getCompany().getLogo().getFullPath());
-        this.idNames = idNumbersOrder.get(model.getRandom().nextInt(idNumbersOrder.size()));
         this.init();
     }
 
@@ -300,11 +299,21 @@ public class CompanyInfoBox extends ElementBox {
         return contactContainer;
     }
 
+    /**
+     * The ID numbers of the company, one on each line. The block shows only the numbers that the company has: the
+     * Siret, NAF (Toa), Siren (Cid) and RCS numbers are only for French companies (VAL-22). After this call,
+     * getIdNames() gives the names of the numbers that the block shows.
+     */
     public VerticalContainer getCompanyIdBlock() throws Exception {
         VerticalContainer idContainer = new VerticalContainer(0, 0, 0);
-        this.idNames = idNumbersOrder.get(model.getRandom().nextInt(idNumbersOrder.size()));
+        List<String> shownIdNames = new ArrayList<>();
 
-        for (String idName : idNames) {
+        for (String idName : idNumbersOrder.get(model.getRandom().nextInt(idNumbersOrder.size()))) {
+            String value = idValue(idName);
+            if (value.isEmpty()) {
+                continue;
+            }
+            shownIdNames.add(idName);
             HorizontalContainer companyIDContainer = new HorizontalContainer(0, 0);
             if (idName.equals("Rcs")) // Special because not available in IDNumbers
             {
@@ -315,37 +324,47 @@ public class CompanyInfoBox extends ElementBox {
                         model.getCompany().getAddress().getCity(), EntityTag.SA);
                 RCSValue1.setPadding(0, 0, 2, 0);
                 companyIDContainer.addElement(RCSValue1);
-                SimpleTextBox RCSValue2 = new SimpleTextBox(font, fontSize, 0, 0,
-                        idnumObj.getCidValue(), EntityTag.SRCS);
+                SimpleTextBox RCSValue2 = new SimpleTextBox(font, fontSize, 0, 0, value, EntityTag.SRCS);
                 RCSValue2.setPadding(0, 0, 2, 0);
                 companyIDContainer.addElement(RCSValue2);
             } else {
                 String labelName = "get" + idName + "Label";
-                String valueName = "get" + idName + "Value";
                 SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0,
                         model.callviaName(idnumObj, labelName).toString());
                 Label.setPadding(0, 0, 2, 0);
                 companyIDContainer.addElement(Label);
-                SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0,
-                        model.callviaName(idnumObj, valueName).toString(), CompanyInfoBoxPayslip.idTag(idName));
+                SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, value,
+                        CompanyInfoBoxPayslip.idTag(idName));
                 Value.setPadding(0, 0, 3, 0);
                 companyIDContainer.addElement(Value);
             }
 
             idContainer.addElement(companyIDContainer);
         }
+        this.idNames = shownIdNames.toArray(new String[0]);
 
         return idContainer;
     }
 
+    /**
+     * The ID numbers of the company on one line. As the block, the line shows only the numbers that the company has
+     * (VAL-22). After this call, getIdNames() gives the names of the numbers that the line shows.
+     */
     public HorizontalContainer getCompanyIdLine(int size) throws Exception {
+        String[] order;
         if (size == 0)
-            this.idNames = idNumbersOrder.get(model.getRandom().nextInt(6 - 3 + 1) + 3);
+            order = idNumbersOrder.get(model.getRandom().nextInt(6 - 3 + 1) + 3);
         else
-            this.idNames = idNumbersOrder.get(model.getRandom().nextInt(size)); // not more than 3 fields
+            order = idNumbersOrder.get(model.getRandom().nextInt(size)); // not more than 3 fields
+        List<String> shownIdNames = new ArrayList<>();
         HorizontalContainer companyIDContainer = new HorizontalContainer(0, 0);
-        for (int i = 0; i < idNames.length; i++) {
-            if (idNames[i].equals("Rcs")) // Special because not available in IDNumbers
+        for (String idName : order) {
+            String value = idValue(idName);
+            if (value.isEmpty()) {
+                continue;
+            }
+            shownIdNames.add(idName);
+            if (idName.equals("Rcs")) // Special because not available in IDNumbers
             {
                 SimpleTextBox RCSLabel = new SimpleTextBox(font, fontSize, 0, 0, "RCS ");
                 RCSLabel.setPadding(0, 0, 2, 0);
@@ -354,25 +373,29 @@ public class CompanyInfoBox extends ElementBox {
                         model.getCompany().getAddress().getCity(), EntityTag.SA);
                 RCSValue1.setPadding(0, 0, 2, 0);
                 companyIDContainer.addElement(RCSValue1);
-                SimpleTextBox RCSValue = new SimpleTextBox(font, fontSize, 0, 0,
-                        idnumObj.getCidValue(), EntityTag.SRCS);
+                SimpleTextBox RCSValue = new SimpleTextBox(font, fontSize, 0, 0, value, EntityTag.SRCS);
                 RCSValue.setPadding(0, 0, 2, 0);
                 companyIDContainer.addElement(RCSValue);
             } else {
-                String labelName = "get" + idNames[i] + "Label";
-                String valueName = "get" + idNames[i] + "Value";
+                String labelName = "get" + idName + "Label";
                 SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0,
                         model.callviaName(idnumObj, labelName).toString());
                 Label.setPadding(0, 0, 2, 0);
                 companyIDContainer.addElement(Label);
-                SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0,
-                        model.callviaName(idnumObj, valueName).toString(), CompanyInfoBoxPayslip.idTag(idNames[i]));
+                SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, value,
+                        CompanyInfoBoxPayslip.idTag(idName));
                 Value.setPadding(0, 0, 3, 0);
                 companyIDContainer.addElement(Value);
             }
         }
+        this.idNames = shownIdNames.toArray(new String[0]);
 
         return companyIDContainer;
+    }
+
+    // The value of an ID number. The RCS line shows the Siren number (Cid).
+    private String idValue(String idName) throws Exception {
+        return model.callviaName(idnumObj, "get" + (idName.equals("Rcs") ? "Cid" : idName) + "Value").toString();
     }
 
     public VerticalContainer concatContainersVertically(ElementBox[] parts) throws Exception {
