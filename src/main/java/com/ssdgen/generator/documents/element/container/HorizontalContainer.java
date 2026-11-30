@@ -8,11 +8,8 @@ import javax.xml.stream.XMLStreamWriter;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.logging.Logger;
 
 public class HorizontalContainer extends ElementBox {
-
-    private static final Logger LOGGER = Logger.getLogger(HorizontalContainer.class.getName());
 
     private final List<ElementBox> elements;
     private final BoundingBox box;

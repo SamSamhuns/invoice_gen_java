@@ -84,15 +84,6 @@ public class ReceiptDate {
         private static final Map<String, List<String>> labels = Map.of(
                 "fr", List.of("Date de la facture", "Du"),
                 "en", List.of("Receipt Date", "Date", "Dated"));
-        private static final Map<String, List<String>> labelsOrder = Map.of(
-                "fr", List.of("Commandé le", "Date de commande"),
-                "en", List.of("Order date"));
-        private static final Map<String, List<String>> labelsShipping = Map.of(
-                "fr", List.of("Expédié le", "Date d'expédition"),
-                "en", List.of("Expedition date"));
-        private static final Map<String, List<String>> labelsPayment = Map.of(
-                "fr", List.of("Payé le", "Date de paiement"),
-                "en", List.of("Purchase date"));
         private static final Map<String, List<String>> labelsTime = Map.of(
                 "fr", List.of("Heure"),
                 "en", List.of("Time"));
@@ -103,14 +94,10 @@ public class ReceiptDate {
         @Override
         public ReceiptDate generate(GenerationContext ctx) {
             long seconds = ctx.getRandom().nextInt((int) (ctx.getNow().toEpochSecond() - from)) + from;
-            ctx.setDate(seconds * 1000);
             String language = ctx.getLanguage();
             DateTimeFormatter format = ctx.pick(formatsDate.get(language));
             DateTimeFormatter formatTime = ctx.pick(formatsTime.get(language));
             String label = ctx.pick(labels.get(language));
-            int idxLC = ctx.getRandom().nextInt(labelsOrder.get(language).size());
-            int idxLE = ctx.getRandom().nextInt(labelsShipping.get(language).size());
-            int idxLP = ctx.getRandom().nextInt(labelsPayment.get(language).size());
             String labelTime = ctx.pick(labelsTime.get(language));
             String labelPrintedDate = ctx.pick(labelsPrintedDate.get(language));
             ZonedDateTime invoiceDate = Instant.ofEpochSecond(seconds).atZone(ctx.getNow().getZone());

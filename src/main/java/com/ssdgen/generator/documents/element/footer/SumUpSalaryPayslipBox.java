@@ -2,7 +2,6 @@ package com.ssdgen.generator.documents.element.footer;
 
 import com.ssdgen.generator.documents.common.StandardFonts;
 import com.ssdgen.generator.documents.common.VerifCharEncoding;
-import com.ssdgen.generator.documents.data.model.IDNumbers;
 import com.ssdgen.generator.documents.data.model.PayslipAnnotModel;
 import com.ssdgen.generator.documents.data.model.PayslipModel;
 import com.ssdgen.generator.documents.element.BoundingBox;
@@ -14,7 +13,6 @@ import com.ssdgen.generator.documents.element.container.VerticalContainer;
 import com.ssdgen.generator.documents.element.line.HorizontalLineBox;
 import com.ssdgen.generator.documents.element.line.VerticalLineBox;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBox;
-import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.font.PDFont;
 
@@ -29,9 +27,6 @@ public class SumUpSalaryPayslipBox extends ElementBox {
     private PayslipModel model;
     private VerticalContainer container;
     private HorizontalContainer hcontainer;
-    private PDDocument document;
-    private IDNumbers idnumObj;
-    private String[] idNames;
     private PayslipAnnotModel annot;
 
     public SumUpSalaryPayslipBox(HorizontalContainer hcontainer) {
@@ -43,17 +38,15 @@ public class SumUpSalaryPayslipBox extends ElementBox {
     }
 
     /** The annotation gets the text of each block that the page shows. Call a block method only for such a block. */
-    public SumUpSalaryPayslipBox(PDFont font, PDFont fontB, float fontSize, PayslipModel model, PDDocument document,
+    public SumUpSalaryPayslipBox(PDFont font, PDFont fontB, float fontSize, PayslipModel model,
             PayslipAnnotModel annot) {
         this.font = font;
         this.fontB = fontB;
         this.fontSize = fontSize;
         this.model = model;
-        this.document = document;
         this.annot = annot;
         this.container = new VerticalContainer(0, 0, 0);
         this.hcontainer = new HorizontalContainer(0, 0);
-        this.idnumObj = model.getCompany().getIdNumbers();
     }
 
     // The net pay before income tax, as the page shows it

@@ -9,7 +9,6 @@ import com.ssdgen.generator.documents.element.EntityTag;
 import com.ssdgen.generator.documents.element.container.HorizontalContainer;
 import com.ssdgen.generator.documents.element.container.VerticalContainer;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBox;
-import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.font.PDFont;
 
@@ -24,7 +23,6 @@ public class EmployeeInfoBox extends ElementBox {
     private PayslipModel model;
     private VerticalContainer container;
     private HorizontalContainer hcontainer;
-    private PDDocument document;
     private PayslipAnnotModel annot;
 
     public EmployeeInfoBox(HorizontalContainer hcontainer) {
@@ -36,13 +34,11 @@ public class EmployeeInfoBox extends ElementBox {
     }
 
     /** The annotation gets the text of each block that the page shows. Call a block method only for such a block. */
-    public EmployeeInfoBox(PDFont font, PDFont fontB, float fontSize, PayslipModel model, PDDocument document,
-            PayslipAnnotModel annot) {
+    public EmployeeInfoBox(PDFont font, PDFont fontB, float fontSize, PayslipModel model, PayslipAnnotModel annot) {
         this.font = font;
         this.fontB = fontB;
         this.fontSize = fontSize;
         this.model = model;
-        this.document = document;
         this.annot = annot;
         this.container = new VerticalContainer(0, 0, 0);
         this.hcontainer = new HorizontalContainer(0, 0);

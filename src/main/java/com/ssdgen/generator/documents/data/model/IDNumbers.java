@@ -119,7 +119,6 @@ public class IDNumbers {
         private static final Map<String, List<String>> vatValues = Map.of(
                 "AE_en", List.of("[0-9]{15}", "[0-9]{10}", "100[0-9]{13}", "UAE[0-9]{14}"),
                 "US", List.of("[0-9]{10}"),
-                "FR", List.of("FR[0-9]{8}"),
                 "LU", List.of("LU[0-9]{8}"),
                 "UK", List.of("GB[0-9]{9}", "GB[0-9]{9} [0-9]{3}", "GB[0-9]{3} [0-9]{4} [0-9]{2}"),
                 "BE", List.of("BE[0-9]{10}"));

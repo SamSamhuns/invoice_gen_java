@@ -4,9 +4,7 @@ import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.generator.ModelGenerator;
 import net.datafaker.Faker;
 
-import java.util.LinkedHashMap;
 import java.util.Locale;
-import java.util.Map;
 import java.util.logging.Logger;
 
 public class Employee {
@@ -159,40 +157,6 @@ public class Employee {
 
     public static class Generator implements ModelGenerator<Employee> {
         // TODO HEADS AND CONTENT LISTS
-        private static final Map<String, String> billingHeads = new LinkedHashMap<>();
-        private static final Map<String, String> shippingHeads = new LinkedHashMap<>();
-
-        static {
-            billingHeads.put("Destinataire", "fr");
-            billingHeads.put("Adresse Facturation", "fr");
-            billingHeads.put("Adresse de Facturation", "fr");
-
-            billingHeads.put("Invoice To", "en");
-            billingHeads.put("Invoiced To", "en");
-            billingHeads.put("Invoice Address", "en");
-            billingHeads.put("Bill To", "en");
-            billingHeads.put("Billed To", "en");
-            billingHeads.put("Billing Address", "en");
-            billingHeads.put("Sold To", "en");
-            billingHeads.put("To", "en");
-
-        }
-
-        static {
-            shippingHeads.put("Livraison à", "fr");
-            shippingHeads.put("Adresse Livraison", "fr");
-            shippingHeads.put("Adresse de Livraison", "fr");
-
-            shippingHeads.put("Delivery To", "en");
-            shippingHeads.put("Deliver To", "en");
-            shippingHeads.put("Delivery Address", "en");
-            shippingHeads.put("Ship To", "en");
-            shippingHeads.put("Shipped To", "en");
-            shippingHeads.put("Shipping Address", "en");
-            shippingHeads.put("Send To", "en");
-            shippingHeads.put("To", "en");
-
-        }
 
         @Override
         public Employee generate(GenerationContext ctx) {

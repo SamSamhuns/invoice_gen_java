@@ -68,22 +68,6 @@ public class ProductTableBox extends ElementBox {
             return footerTag;
         }
 
-        public void setWidthWeight(float widthWeight) {
-            this.widthWeight = widthWeight;
-        }
-
-        public void setLabelHeader(String labelHeader) {
-            this.labelHeader = labelHeader;
-        }
-
-        public void setLabelFooter(String labelFooter) {
-            this.labelFooter = labelFooter;
-        }
-
-        public void setValueFooter(String ValueFooter) {
-            this.ValueFooter = ValueFooter;
-        }
-
         public ColItem(float widthWeight, String labelHeader, String labelFooter, String ValueFooter,
                 EntityTag footerTag) {
             this.widthWeight = widthWeight;
@@ -198,24 +182,8 @@ public class ProductTableBox extends ElementBox {
                 ""));
     }
 
-    public String getTableTopInfo() {
-        return tableTopInfo;
-    }
-
-    public List<String> getTableHeaders() {
-        return tableHeaders;
-    }
-
     public float[] getConfigRow() {
         return configRow;
-    }
-
-    public Map<String, ColItem> getItemMap() {
-        return itemMap;
-    }
-
-    public Collection<String> getNumericalHdrs() {
-        return numericalHdrs;
     }
 
     @Override

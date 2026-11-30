@@ -126,7 +126,7 @@ public class ReceiptGSTSummary extends ElementBox {
             if (colname.equals("CODE"))
                 halign = HAlign.LEFT;
             productLine.addElement(new SimpleTextBox(font, fontSize, 0, 0, tabelElement, Color.BLACK, null, halign),
-                    false);// colname), false);
+                    false);
         }
         container.addElement(new BorderBox(Color.WHITE, Color.WHITE, 0, 0, 0, 0, 5));
         container.addElement(productLine);

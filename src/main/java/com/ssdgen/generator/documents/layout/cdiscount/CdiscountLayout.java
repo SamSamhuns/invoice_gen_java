@@ -323,7 +323,6 @@ public class CdiscountLayout implements InvoiceLayout {
             amtSuffix = " "+cur;
             annot.getTotal().setCurrency(cur);
         }
-        HAlign tableHdrAlign = proba.get("table_center_align_items") ? HAlign.CENTER : HAlign.LEFT;
 
         float tableTopPosX = leftPageMargin+2;
         float tableTopPosY = labelInfo1.getBBox().getPosY() - labelInfo1.getBBox().getHeight() - 30;
@@ -334,7 +333,6 @@ public class CdiscountLayout implements InvoiceLayout {
         productTableBox.build(stream,writer);
 
         // tabel footer returns information
-        float msgSize = 320;
         float posMsgX = leftPageMargin+2;
         float posMsgY = productTableBox.getBBox().getPosY()-productTableBox.getBBox().getHeight()-10;
 

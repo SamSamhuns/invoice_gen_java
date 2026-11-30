@@ -118,15 +118,13 @@ public class PayslipElementsTest {
     public void table7NamesEachOfItsBlocks() throws Exception {
         requireBundle();
         PayslipModel model = new PayslipModel.Generator().generate(GenerationContext.generate(1, NOW));
-        try (PDDocument document = new PDDocument()) {
-            EmployeeInfoPayslipBox box = new EmployeeInfoPayslipBox(StandardFonts.HELVETICA,
-                    StandardFonts.HELVETICA_BOLD, 9, model, document, new PayslipAnnotModel());
-            box.getEmployeeInformationTable7();
-            // The evaluation file names the blocks of the table in their order. Before the fix, the list had
-            // "Assignement" two times and no "Coeff", and it had "Hourlyrate".
-            assertEquals(List.of("Assignement", "Job", "Coeff", "Classification", "CoeffMin", "MonthlyPay", "TimeTable",
-                    "HourlyRate", "MonthlyPayRef"), box.getListOptClasses());
-        }
+        EmployeeInfoPayslipBox box = new EmployeeInfoPayslipBox(StandardFonts.HELVETICA, StandardFonts.HELVETICA_BOLD,
+                9, model, new PayslipAnnotModel());
+        box.getEmployeeInformationTable7();
+        // The evaluation file names the blocks of the table in their order. Before the fix, the list had
+        // "Assignement" two times and no "Coeff", and it had "Hourlyrate".
+        assertEquals(List.of("Assignement", "Job", "Coeff", "Classification", "CoeffMin", "MonthlyPay", "TimeTable",
+                "HourlyRate", "MonthlyPayRef"), box.getListOptClasses());
     }
 
     @Test
@@ -136,7 +134,7 @@ public class PayslipElementsTest {
         PayslipModel model = new PayslipModel.Generator().generate(ctx);
         try (PDDocument document = new PDDocument()) {
             LeaveInfoPayslipBox box = new LeaveInfoPayslipBox(StandardFonts.HELVETICA, StandardFonts.HELVETICA_BOLD,
-                    9, model, document);
+                    9, model);
             String text = shownText(ctx, document, box.getLeaveDateBlock());
             // Before the fix, the block showed Date.toString(), for example "Mon Dec 30 15:04:05 UTC 2019"
             assertTrue(text, EmployeeInformation.Generator.dateFormats.stream()
@@ -151,8 +149,8 @@ public class PayslipElementsTest {
             PayslipModel model = new PayslipModel.Generator().generate(GenerationContext.generate(seed, NOW));
             PayslipAnnotModel annot = new PayslipAnnotModel();
             try (PDDocument document = new PDDocument()) {
-                new SumUpSalaryPayslipBox(StandardFonts.HELVETICA, StandardFonts.HELVETICA_BOLD, 9, model, document,
-                        annot).getSumUpSalaryTable1();
+                new SumUpSalaryPayslipBox(StandardFonts.HELVETICA, StandardFonts.HELVETICA_BOLD, 9, model, annot)
+                        .getSumUpSalaryTable1();
             }
             InvoiceAnnotModel.Total total = annot.getTotal();
             BigDecimal expected = new BigDecimal(total.getSubtotalPrice()).subtract(new BigDecimal(total.getTaxPrice()));
@@ -203,7 +201,7 @@ public class PayslipElementsTest {
     private static String employeeInfoText(GenerationContext ctx, PayslipModel model, Block block) throws Exception {
         try (PDDocument document = new PDDocument()) {
             EmployeeInfoPayslipBox box = new EmployeeInfoPayslipBox(StandardFonts.HELVETICA,
-                    StandardFonts.HELVETICA_BOLD, 9, model, document, new PayslipAnnotModel());
+                    StandardFonts.HELVETICA_BOLD, 9, model, new PayslipAnnotModel());
             return shownText(ctx, document, block.of(box));
         }
     }

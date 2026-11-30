@@ -1,7 +1,6 @@
 package com.ssdgen.generator.documents.element.head;
 
 import com.ssdgen.generator.documents.data.model.EmployeeInformation;
-import com.ssdgen.generator.documents.data.model.IDNumbers;
 import com.ssdgen.generator.documents.data.model.PayslipModel;
 import com.ssdgen.generator.documents.element.BoundingBox;
 import com.ssdgen.generator.documents.element.ElementBox;
@@ -11,7 +10,6 @@ import com.ssdgen.generator.documents.element.container.VerticalContainer;
 import com.ssdgen.generator.documents.element.line.HorizontalLineBox;
 import com.ssdgen.generator.documents.element.line.VerticalLineBox;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBox;
-import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.font.PDFont;
 
@@ -27,9 +25,6 @@ public class LeaveInfoPayslipBox extends ElementBox {
     private PayslipModel model;
     private VerticalContainer container;
     private HorizontalContainer hcontainer;
-    private PDDocument document;
-    private IDNumbers idnumObj;
-    private String[] idNames;
 
     public LeaveInfoPayslipBox(HorizontalContainer hcontainer) {
         this.hcontainer = hcontainer;
@@ -39,23 +34,13 @@ public class LeaveInfoPayslipBox extends ElementBox {
         this.container = container;
     }
 
-    public LeaveInfoPayslipBox(PDFont font, PDFont fontB, float fontSize, PayslipModel model, PDDocument document)
-            throws Exception {
+    public LeaveInfoPayslipBox(PDFont font, PDFont fontB, float fontSize, PayslipModel model) {
         this.font = font;
         this.fontB = fontB;
         this.fontSize = fontSize;
         this.model = model;
-        this.document = document;
         this.container = new VerticalContainer(0, 0, 0);
         this.hcontainer = new HorizontalContainer(0, 0);
-        this.idnumObj = model.getCompany().getIdNumbers();
-
-        this.init();
-    }
-
-    private void init() throws Exception {
-        container.addElement(concatContainersVertically(new ElementBox[] {
-                getAMountLeaveBlock(), getLeaveDateBlock() }));
     }
 
     public VerticalContainer getLeaveDateBlock() throws Exception {
@@ -74,32 +59,6 @@ public class LeaveInfoPayslipBox extends ElementBox {
         idContainer.addElement(companyIDContainer);
 
         return idContainer;
-    }
-
-    public VerticalContainer getAMountLeaveBlock() throws Exception {
-        VerticalContainer idContainer = new VerticalContainer(0, 0, 0);
-        HorizontalContainer companyIDContainer = new HorizontalContainer(0, 0);
-
-        SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0, model.getLeaveInformation().getMntLabel());
-        Label.setPadding(0, 0, 2, 0);
-        companyIDContainer.addElement(Label);
-        SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0,
-                Double.toString(model.getLeaveInformation().getAmount()));
-        Value.setPadding(0, 0, 3, 0);
-        companyIDContainer.addElement(Value);
-
-        idContainer.addElement(companyIDContainer);
-
-        return idContainer;
-    }
-
-    public VerticalContainer concatContainersVertically(ElementBox[] parts) throws Exception {
-        int x = 1;
-        VerticalContainer result = new VerticalContainer(0, 0, 0);
-        for (ElementBox part : parts) {
-            result.addElement(part);
-        }
-        return result;
     }
 
     public VerticalContainer getLeaveInformationTable1() throws Exception {

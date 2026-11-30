@@ -1,6 +1,5 @@
 package com.ssdgen.generator.workspace.entity;
 
-import java.util.Comparator;
 import java.util.Date;
 
 public class FileItem {
@@ -66,35 +65,5 @@ public class FileItem {
                 ", creationDate=" + creationDate +
                 ", modificationDate=" + modificationDate +
                 '}';
-    }
-
-    public static class NameComparatorAsc implements Comparator<FileItem> {
-        @Override
-        public int compare(FileItem o1, FileItem o2) {
-            /*
-             * if ( o1.isFolder() && !o2.isFolder() ) {
-             * return -1;
-             * }
-             * if ( !o1.isFolder() && o2.isFolder() ) {
-             * return 1;
-             * }
-             */
-            return o1.getName().compareTo(o2.getName());
-        }
-    }
-
-    public static class NameComparatorDesc implements Comparator<FileItem> {
-        @Override
-        public int compare(FileItem o1, FileItem o2) {
-            /*
-             * if ( o1.isFolder() && !o2.isFolder() ) {
-             * return -1;
-             * }
-             * if ( !o1.isFolder() && o2.isFolder() ) {
-             * return 1;
-             * }
-             */
-            return o2.getName().compareTo(o1.getName());
-        }
     }
 }

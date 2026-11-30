@@ -6,8 +6,6 @@ import java.util.Map;
 
 public interface JobHandler extends Runnable {
 
-    String PARAM_ROOT = "root";
-
     boolean canHandle(Job job);
 
     void setJobId(Long id);

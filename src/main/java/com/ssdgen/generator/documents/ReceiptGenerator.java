@@ -23,12 +23,12 @@ public class ReceiptGenerator {
     private static final String DATE_FORMAT = "MM/dd/yyyy HH:mm";
     private static final DateTimeFormatter HEADER_DATE = DateTimeFormatter.ofPattern(DATE_FORMAT, Locale.ROOT);
 
-    private static class PayslipGeneratorHolder {
+    private static class ReceiptGeneratorHolder {
         private final static ReceiptGenerator instance = new ReceiptGenerator();
     }
 
     public static ReceiptGenerator getInstance() {
-        return PayslipGeneratorHolder.instance;
+        return ReceiptGeneratorHolder.instance;
     }
 
     private ReceiptGenerator() {
@@ -95,9 +95,8 @@ public class ReceiptGenerator {
     public static void main(String[] args) throws Exception {
 
         Path generated = Paths.get("target/generated/" + args[0]);
-        if (!Files.exists(generated)) {
-            Files.createDirectories(generated);
-        }
+        // The evaluation XML file goes to the xmlEval folder, with the name of the XML file
+        Files.createDirectories(generated.resolve("xmlEval"));
 
         int start = Integer.parseInt(args[1]);
         int stop = Integer.parseInt(args[2]);
@@ -106,7 +105,7 @@ public class ReceiptGenerator {
 
             Path pdf = Paths.get("target/generated/" + args[0] + "/basic-" + i + ".pdf");
             Path xml = Paths.get("target/generated/" + args[0] + "/basic-" + i + ".xml");
-            Path xmlForEval = Paths.get("target/generated/" + args[0] + "/basic-2" + i + ".xml");
+            Path xmlForEval = Paths.get("target/generated/" + args[0] + "/xmlEval/basic-" + i + ".xml");
             Path img = Paths.get("target/generated/" + args[0] + "/basic-" + i + ".jpg");
             Path json = Paths.get("target/generated/" + args[0] + "/basic-" + i + ".json");
             GenerationContext ctx = GenerationContext.generate();

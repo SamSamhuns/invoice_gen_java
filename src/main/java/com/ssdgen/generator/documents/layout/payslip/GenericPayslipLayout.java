@@ -19,7 +19,6 @@ import com.ssdgen.generator.documents.element.table.TableRowBox;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBox;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBoxForEvaluation;
 import com.ssdgen.generator.documents.layout.PayslipLayout;
-import com.ssdgen.generator.documents.data.helper.HelperRegex;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
@@ -32,7 +31,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 @ApplicationScoped
 public class GenericPayslipLayout implements PayslipLayout {
@@ -46,8 +44,6 @@ public class GenericPayslipLayout implements PayslipLayout {
     // 1 available, 0 not available, -1 used
     private int LeaveInfosAvailable;
     private int employeeInfoAvailable;
-    private int ciDAvailable;
-    private int compContactAvailable;
     private int pos_element;
 
     @Override
@@ -110,27 +106,20 @@ public class GenericPayslipLayout implements PayslipLayout {
         boolean employeUnderCmp = model.getRandom().nextBoolean();
         //companyInfo
         CompanyInfoBoxPayslip companyInfoBox = new CompanyInfoBoxPayslip(fonts[2], fonts[1], fontSize, model, document);
-        EmployeeInfoBox employeeInfoBox = new EmployeeInfoBox(fonts[2], fonts[1], fontSize, this.model , document, annot);
+        EmployeeInfoBox employeeInfoBox = new EmployeeInfoBox(fonts[2], fonts[1], fontSize, this.model , annot);
         EmployeeInfoBox employeeAddress = new EmployeeInfoBox(employeeInfoBox.getEmployeeAddressBlock());
         ImageBox companyLogo =  companyInfoBox.getLogoBox(12, Color.WHITE); // 42
         // Employee Information Payslip
-        EmployeeInfoPayslipBox employeeInfoPayslipBox = new EmployeeInfoPayslipBox(fonts[2],fonts[1], fontSize, this.model , document, annot);
+        EmployeeInfoPayslipBox employeeInfoPayslipBox = new EmployeeInfoPayslipBox(fonts[2],fonts[1], fontSize, this.model , annot);
         // Leave Information
-        LeaveInfoPayslipBox leaveInfoPayslipBox = new LeaveInfoPayslipBox(fonts[2],fonts[1], fontSize, this.model , document);
+        LeaveInfoPayslipBox leaveInfoPayslipBox = new LeaveInfoPayslipBox(fonts[2],fonts[1], fontSize, this.model);
         // SumUp Information
-        SumUpSalaryPayslipBox sumUpSalaryPayslipBox = new SumUpSalaryPayslipBox(fonts[2],fonts[1], fontSize, this.model , document, annot);
+        SumUpSalaryPayslipBox sumUpSalaryPayslipBox = new SumUpSalaryPayslipBox(fonts[2],fonts[1], fontSize, this.model , annot);
         Boolean leaveInformationInTop = model.getRandom().nextBoolean();
         // Title and date
         SimpleTextBox title = new SimpleTextBox(fonts[1], fontSize, 0, 0, this.model .getHeadTitle(), EntityTag.TITLE);
         annot.setTitle(VerifCharEncoding.shownText(this.model.getHeadTitle(), fonts[1]));
-        SimpleTextBox period = new SimpleTextBox(fonts[0], fontSize, 0, 0, this.model .getDate().getLabel() + ": " + this.model .getDate().getValue());
         VerticalContainer title_period = new VerticalContainer(0,0,0);
-        Map<Integer, ElementBox> titleElements = new HashMap<>();
-        {
-            titleElements.put(1, title);
-            titleElements.put(2, period);
-            titleElements.put(3, emptyBox());
-        }
         firstPart = new TableRowBox(configRow3, 0, 0);
         if(titleSeparate){
             firstPart.addElement(emptyBox(),true);
@@ -266,7 +255,6 @@ public class GenericPayslipLayout implements PayslipLayout {
             compElements.put(1, companyInfoEmplFinal); //companyAddIDCont);
             compElements.put(2, iInfor); // title
         }
-        int[] list = getRandomList(compElements.size());
         secondPart = new TableRowBox(configRow2v2, 0, 0);
         for(int i =0; i < compElements.size(); i++)
             secondPart.addElement(compElements.get(i+1), false);
@@ -300,8 +288,6 @@ public class GenericPayslipLayout implements PayslipLayout {
                 }
             }
         }
-        this.compContactAvailable = -1;
-        this.ciDAvailable = -1;
         // The parts below the salary table come first, because the table gets the height that the other parts leave
         // on the page (PAY-5). The evaluation file keeps the order of the page.
         List<String> evalBelowTable = new ArrayList<>();
@@ -353,7 +339,7 @@ public class GenericPayslipLayout implements PayslipLayout {
         float tableHeight = CONTENT_HEIGHT - payslipPage.getBBox().getHeight() - 2 * emptyBox().getBBox().getHeight()
                 - fourthPart.getBBox().getHeight() - (fifthPart == null ? 0 : fifthPart.getBBox().getHeight());
         thirdPart =  new TableRowBox(configRow1v1,0,0);
-        SalaryBox salaryTable = new SalaryBox(0, 0, this.model .getSalaryTable(),fonts[2], fonts[1], fontSize, model.getRandom(), annot, tableHeight);
+        SalaryBox salaryTable = new SalaryBox(0, 0, this.model .getSalaryTable(), fonts[1], fontSize, model.getRandom(), annot, tableHeight);
         CompanyInfoBoxPayslip employeeInfotry = new CompanyInfoBoxPayslip(companyInfoBox.concatContainersVertically
                 (new ElementBox[]{emptyBox(), emptyBox(), salaryTable }));
 
@@ -378,32 +364,9 @@ public class GenericPayslipLayout implements PayslipLayout {
             writerEval.writeEndElement();
         }
     }
-    private String getHeaderLabel(String lang){
-        Map<String, String> headerLabels = new HashMap<>();
-        {
-            headerLabels.put("Payslip", "en");
-            headerLabels.put("Bulletin de paie", "fr");
-            headerLabels.put("Fiche de paie", "fr");
-            headerLabels.put("Bulletin de salaire", "fr");
-        }
-        List<String> localizedHeaderLabel = headerLabels.entrySet().stream().filter(entry -> entry.getValue().equals(lang)).map(Map.Entry::getKey).collect(Collectors.toList());
-        int idxvL = model.getRandom().nextInt(localizedHeaderLabel.size());
-        return HelperRegex.generate(localizedHeaderLabel.get(idxvL), model.getRandom());
-    }
-
     // A text box with no text: a space of one line. Each place gets a box of its own, because a container moves the
     // boxes that it holds.
     private SimpleTextBox emptyBox() throws Exception {
         return new SimpleTextBox(fonts[0], fontSize, 0, 0, "", Color.BLACK, null, HAlign.CENTER);
-    }
-
-    private int[] getRandomList(int n){
-        List<Integer> list = new ArrayList<Integer>();
-        for (int i= 1; i<= n; i++)
-        {
-            list.add(i);
-        }
-        java.util.Collections.shuffle(list, model.getRandom());
-        return list.stream().mapToInt(i->i).toArray();
     }
  }

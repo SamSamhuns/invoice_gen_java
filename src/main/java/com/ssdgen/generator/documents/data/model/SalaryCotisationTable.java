@@ -82,38 +82,6 @@ public class SalaryCotisationTable {
         return employerContrHead;
     }
 
-    public void setSalaryTableLines(List<SalaryLine> salaryTableLines) {
-        this.salaryTableLines = salaryTableLines;
-    }
-
-    public void setCodeElementHead(String codeElementHead) {
-        this.codeElementHead = codeElementHead;
-    }
-
-    public void setHeadingHead(String headingHead) {
-        this.headingHead = headingHead;
-    }
-
-    public void setBaseHead(String baseHead) {
-        this.baseHead = baseHead;
-    }
-
-    public void setSalaryRateHead(String salaryRateHead) {
-        this.salaryRateHead = salaryRateHead;
-    }
-
-    public void setEmployeeContrHead(String employeeContrHead) {
-        this.employeeContrHead = employeeContrHead;
-    }
-
-    public void setEmployerRateHead(String employerRateHead) {
-        this.employerRateHead = employerRateHead;
-    }
-
-    public void setEmployerContrHead(String employerContrHead) {
-        this.employerContrHead = employerContrHead;
-    }
-
     /** The gross salary minus the total of the employee contributions. */
     public BigDecimal getNetTaxable() {
         return netTaxable;

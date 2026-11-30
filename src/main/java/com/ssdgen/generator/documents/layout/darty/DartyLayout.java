@@ -115,7 +115,6 @@ public class DartyLayout implements InvoiceLayout {
         Color white = Color.WHITE;
         Color black = Color.BLACK;
         Color lgray = new Color(220,220,220);
-        Color grayish = HelperCommon.getRandomGrayishColor(rnd);
         List<Integer> themeRGB = company.getLogo().getThemeRGB();
         Color themeColor = new Color(themeRGB.get(0), themeRGB.get(1), themeRGB.get(2));
         Color lineStrokeColor = proba.get("line_stroke_black") ? black: themeColor;

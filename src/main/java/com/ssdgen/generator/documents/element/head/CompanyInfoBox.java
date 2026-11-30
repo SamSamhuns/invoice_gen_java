@@ -29,7 +29,6 @@ public class CompanyInfoBox extends ElementBox {
     private VerticalContainer container;
     private HorizontalContainer hcontainer;
     private PDDocument document;
-    private String logoFile;
     private PDImageXObject logo;
     private IDNumbers idnumObj;
     private String[] idNames;

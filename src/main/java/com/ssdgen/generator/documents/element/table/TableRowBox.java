@@ -9,11 +9,8 @@ import javax.xml.stream.XMLStreamWriter;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.logging.Logger;
 
 public class TableRowBox extends ElementBox {
-
-    private static final Logger LOGGER = Logger.getLogger(TableRowBox.class.getName());
 
     private final List<ElementBox> elements;
     private final float[] config;
@@ -71,7 +68,6 @@ public class TableRowBox extends ElementBox {
     }
 
     private void realignElements() {
-        int cpt = 0;
         for (ElementBox element : elements) {
             float posY = box.getPosY();
             switch (valign) {
@@ -84,7 +80,6 @@ public class TableRowBox extends ElementBox {
             }
             float transY = posY - element.getBBox().getPosY();
             element.translate(0, transY);
-            cpt++;
         }
     }
 

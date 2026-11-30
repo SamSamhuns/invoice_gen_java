@@ -106,7 +106,6 @@ public class WorkspaceManager {
             workspace.previousPage = workspace.page - 1;
             workspace.nextPage = workspace.page < workspace.pageCount ? workspace.page + 1 : 0;
             int from = (workspace.page - 1) * size;
-            workspace.size = Files.size(wsroot);
             workspace.content = names.subList(from, Math.min(names.size(), from + size)).stream()
                     .map(name -> toFileItem(wsroot.resolve(name))).collect(Collectors.toList());
             workspace.activeJobs = jobs.countActiveForOwner(workspace.owner);

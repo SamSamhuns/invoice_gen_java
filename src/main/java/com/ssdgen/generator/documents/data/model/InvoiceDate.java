@@ -169,7 +169,6 @@ public class InvoiceDate {
         @Override
         public InvoiceDate generate(GenerationContext ctx) {
             long seconds = ctx.getRandom().nextInt((int) (ctx.getNow().toEpochSecond() - from)) + from;
-            ctx.setDate(seconds * 1000);
             String language = ctx.getLanguage();
             List<DateTimeFormatter> formats = dataFormats.get(language);
 

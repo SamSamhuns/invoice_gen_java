@@ -1,7 +1,6 @@
 package com.ssdgen.generator.documents.element.head;
 
 import com.ssdgen.generator.documents.common.VerifCharEncoding;
-import com.ssdgen.generator.documents.data.model.IDNumbers;
 import com.ssdgen.generator.documents.data.model.PayslipAnnotModel;
 import com.ssdgen.generator.documents.data.model.PayslipModel;
 import com.ssdgen.generator.documents.element.BoundingBox;
@@ -14,7 +13,6 @@ import com.ssdgen.generator.documents.element.line.HorizontalLineBox;
 import com.ssdgen.generator.documents.element.line.VerticalLineBox;
 import com.ssdgen.generator.documents.element.table.TableRowBox;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBox;
-import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.font.PDFont;
 
@@ -36,9 +34,6 @@ public class EmployeeInfoPayslipBox extends ElementBox {
     private PayslipModel model;
     private VerticalContainer container;
     private HorizontalContainer hcontainer;
-    private PDDocument document;
-    private IDNumbers idnumObj;
-    private String[] idNames;
     private List<String> listOptClasses;
     private PayslipAnnotModel annot;
     // The formats of the pay period, and of the first and the last day of the period
@@ -46,18 +41,6 @@ public class EmployeeInfoPayslipBox extends ElementBox {
             DateTimeFormatter.ofPattern("MMM yyyy", Locale.ENGLISH),
             DateTimeFormatter.ofPattern("MM/yyyy", Locale.ENGLISH));
     private static final DateTimeFormatter periodDayFormat = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
-    private static final List<String[]> idNumbersOrder = new ArrayList<>();
-    static {
-        // idNumbersOrder.add(new String[] {"Siret", "Toa", "Vat"} );
-
-        idNumbersOrder.add(new String[] { "Toa", "Cid", "Siret", "Vat" });
-        idNumbersOrder.add(new String[] { "Siret", "Toa", "Vat" });
-        idNumbersOrder.add(new String[] { "Toa", "Rcs", "Siret", "Vat" });
-        idNumbersOrder.add(new String[] { "Toa", "Rcs", "Siret", "Vat" });
-        idNumbersOrder.add(new String[] { "Toa", "Siret", "Vat" });
-        idNumbersOrder.add(new String[] { "Siret", "Toa", "Cid", "Vat" });
-        idNumbersOrder.add(new String[] { "Toa", "Rcs", "Siret", "Vat" });
-    }
 
     public EmployeeInfoPayslipBox(HorizontalContainer hcontainer) {
         this.hcontainer = hcontainer;
@@ -68,19 +51,15 @@ public class EmployeeInfoPayslipBox extends ElementBox {
     }
 
     /** The annotation gets the text of each block that the page shows. Call a block method only for such a block. */
-    public EmployeeInfoPayslipBox(PDFont font, PDFont fontB, float fontSize, PayslipModel model, PDDocument document,
+    public EmployeeInfoPayslipBox(PDFont font, PDFont fontB, float fontSize, PayslipModel model,
             PayslipAnnotModel annot) {
         this.font = font;
         this.fontB = fontB;
         this.fontSize = fontSize;
         this.model = model;
-        this.document = document;
         this.annot = annot;
         this.container = new VerticalContainer(0, 0, 0);
         this.hcontainer = new HorizontalContainer(0, 0);
-        this.idnumObj = model.getCompany().getIdNumbers();
-
-        this.idNames = idNumbersOrder.get(model.getRandom().nextInt(idNumbersOrder.size()));
     }
 
     // The text that the page shows for a value in the font of the values

@@ -218,8 +218,7 @@ public class ReferenceDataTest {
                 dir.resolve("i.pdf"), dir.resolve("i.xml"), dir.resolve("i.jpg"), dir.resolve("i.json"));
         InvoiceSSDGenerator.getInstance().generateInvoice(new InvoiceSSDLayout(),
                 new InvoiceModel.Generator().generate(GenerationContext.generate()),
-                dir.resolve("s.pdf"), dir.resolve("s.xml"), dir.resolve("s.jpg"), dir.resolve("s.json"),
-                dir.resolve("s-eval.xml"));
+                dir.resolve("s.pdf"), dir.resolve("s.xml"), dir.resolve("s.jpg"), dir.resolve("s-eval.xml"));
         PayslipGenerator.getInstance().generatePayslip(new GenericPayslipLayout(),
                 new PayslipModel.Generator().generate(GenerationContext.generate()),
                 dir.resolve("p.pdf"), dir.resolve("p.xml"), dir.resolve("p.jpg"), dir.resolve("p.json"), null);

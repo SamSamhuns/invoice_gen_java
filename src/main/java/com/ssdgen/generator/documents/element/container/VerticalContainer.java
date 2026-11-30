@@ -9,11 +9,8 @@ import javax.xml.stream.XMLStreamWriter;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.logging.Logger;
 
 public class VerticalContainer extends ElementBox {
-
-    private static final Logger LOGGER = Logger.getLogger(VerticalContainer.class.getName());
 
     private final List<ElementBox> elements;
     private final BoundingBox box;

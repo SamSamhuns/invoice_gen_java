@@ -12,7 +12,6 @@ public class ReceiptModel extends Model {
     private ProductReceiptContainer productReceiptContainer;
     private String headTitle;
     private InvoiceNumber reference;
-    private Client client;
     private String cashierLabel;
     private List<String> footnotes;
 
@@ -50,16 +49,6 @@ public class ReceiptModel extends Model {
 
     public InvoiceNumber getReference() {
         return reference;
-    }
-
-    @Override
-    public Client getClient() {
-        return client;
-    }
-
-    @Override
-    public void setClient(Client client) {
-        this.client = client;
     }
 
     public String getCashierLabel() {
@@ -120,7 +109,6 @@ public class ReceiptModel extends Model {
             model.setCompany(new Company.Generator().generate(ctx));
             model.setProductReceiptContainer(new ProductReceiptContainer.Generator().generate(ctx));
             model.setReference(new InvoiceNumber.Generator().generate(ctx));
-            model.setClient(new Client.Generator().generate(ctx));
             String language = ctx.getLanguage();
             model.setHeadTitle(HelperRegex.generate(ctx.pick(headerLabels.get(language)), ctx.getRandom()));
             model.setCashierLabel(HelperRegex.generate(ctx.pick(cashierLabels.get(language)), ctx.getRandom()));

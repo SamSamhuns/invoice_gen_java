@@ -43,7 +43,6 @@ public class GenericReceiptLayout implements ReceiptLayout {
     private PDFont[] fonts;
     ReceiptModel model;
     private boolean timeAvailable;
-    private int receiptNumberPos;
     private boolean logo_available;
     private boolean referenceWithName;
     private boolean faxAvailable;
@@ -51,10 +50,8 @@ public class GenericReceiptLayout implements ReceiptLayout {
     private int titlePos;
     private boolean receiptNumberAvailable;
     private boolean printedDateAvailable;
-    private boolean NameAvailable;
     private boolean orderNumAvailable;
     private boolean cashierAvailable;
-    private boolean billToAddrAvailable;
     private boolean refAvailable;
     private boolean receiptInfoOneColumn;
     private boolean sumUpAvailable;
@@ -111,7 +108,6 @@ public class GenericReceiptLayout implements ReceiptLayout {
             XMLStreamWriter writer, XMLStreamWriter writerEval, ReceiptAnnotModel annot) throws Exception {
         this.model = model;
         this.timeAvailable = model.getRandom().nextBoolean();
-        this.receiptNumberPos = model.getRandom().nextInt(4);
         // Each receipt shows its date and its title. These are the positions that the layout has (RCPT-3).
         this.datePos = model.getRandom().nextInt(3);
         this.titlePos = model.getRandom().nextInt(2);
@@ -120,10 +116,8 @@ public class GenericReceiptLayout implements ReceiptLayout {
         this.faxAvailable = model.getRandom().nextBoolean();
         this.receiptNumberAvailable = model.getRandom().nextBoolean();
         this. printedDateAvailable = model.getRandom().nextBoolean();
-        this.NameAvailable = model.getRandom().nextBoolean();
         this.orderNumAvailable = model.getRandom().nextBoolean();
         this.cashierAvailable = model.getRandom().nextBoolean();
-        this.billToAddrAvailable = model.getRandom().nextBoolean();
         this.refAvailable = model.getRandom().nextBoolean();
         this.receiptInfoOneColumn = model.getRandom().nextBoolean();
         this.sumUpAvailable = model.getRandom().nextBoolean();
@@ -168,7 +162,6 @@ public class GenericReceiptLayout implements ReceiptLayout {
         String name = model.getCompany().getName().toUpperCase();
         SimpleTextBox companyName = new SimpleTextBox(font, fontSize, 0, 0, name, Color.BLACK, null, HAlign.CENTER, EntityTag.SN);
         annot.getVendor().setVendorName(VerifCharEncoding.shownText(name, font));
-        SimpleTextBox emptyBox= new SimpleTextBox(fonts[0], fontSize, 0, 0, "", Color.BLACK, null, HAlign.CENTER);
         String addressLine1 = model.getCompany().getAddress().getLine1();
         String addressLine2 = model.getCompany().getAddress().getZip() + " " + model.getCompany().getAddress().getCity();
         String addressLine3 = model.getCompany().getAddress().getCountry();
@@ -224,8 +217,6 @@ public class GenericReceiptLayout implements ReceiptLayout {
             }
         }
         a.alignElements(HAlign.CENTER,300f);
-        HorizontalContainer b = new HorizontalContainer(0,0);
-        b.addElement(a);
         firstPart.addElement(a,true);
         receiptPage.addElement(firstPart);
         secondPart = new TableRowBox(configRow1v1, 0, 0);

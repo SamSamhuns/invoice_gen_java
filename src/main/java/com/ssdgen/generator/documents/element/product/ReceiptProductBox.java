@@ -213,39 +213,6 @@ public class ReceiptProductBox extends ElementBox {
 
             container.addElement(totalQtyItems);
         }
-
-        /*
-         * TableRowBox totalTax = new TableRowBox(configRow, 0, 0);
-         * totalTax.addElement(new SimpleTextBox(font, fontSize, 0, 0, "", Color.BLACK,
-         * null, HAlign.CENTER), false);
-         * totalTax.addElement(new SimpleTextBox(font, fontSize, 0, 0, "", Color.BLACK,
-         * null, HAlign.CENTER), false);
-         * totalTax.addElement(new SimpleTextBox(fontB, fontSize+1, 0, 0,
-         * productContainer.getTaxTotalHead(), Color.BLACK, null, HAlign.LEFT), false);
-         * totalTax.addElement(new SimpleTextBox(font, fontSize, 0, 0,
-         * productContainer.getFmtTotalTax(), Color.BLACK, null, HAlign.CENTER , "TTX"),
-         * false);
-         * 
-         * container.addElement(totalTax);
-         */
-
-        /*
-         * TableRowBox totalTTC = new TableRowBox(configRow, 0, 0);
-         * if (configRow.length == 4){
-         * totalTTC.addElement(new SimpleTextBox(font, fontSize, 0, 0, "", Color.BLACK,
-         * null, HAlign.CENTER), false);
-         * }
-         * totalTTC.addElement(new SimpleTextBox(font, fontSize, 0, 0, "", Color.BLACK,
-         * null, HAlign.CENTER), false);
-         * totalTTC.addElement(new SimpleTextBox(fontB, fontSize+1, 0, 0,
-         * productContainer.getWithTaxTotalHead(), Color.BLACK, null, HAlign.LEFT),
-         * false);
-         * totalTTC.addElement(new SimpleTextBox(font, fontSize, 0, 0,
-         * productContainer.getFmtTotalWithTax(), Color.BLACK, null, HAlign.CENTER,"TA"
-         * ), false);
-         * 
-         * container.addElement(totalTTC);
-         */
     }
 
     @Override

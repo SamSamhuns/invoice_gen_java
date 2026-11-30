@@ -1,6 +1,5 @@
 package com.ssdgen.generator.documents.data.model;
 
-import com.ssdgen.generator.documents.data.generator.ModelGenerator;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.helper.HelperCommon;
 import com.google.gson.reflect.TypeToken;
@@ -81,26 +80,6 @@ public class Stamp {
 
     public static List<Stamp> getStampList() {
         return stampIndex.get().all();
-    }
-
-    public static class Generator implements ModelGenerator<Stamp> {
-
-        private static final List<Stamp> stamps = getStampList();
-
-        @Override
-        public Stamp generate(GenerationContext ctx) {
-            Stamp electibleStamp;
-            // filter by brandname, default is .* so use all stamps and then filter by
-            // country
-            List<Stamp> electibleStamps = stamps.stream().filter(stamp -> stamp.name.matches(ctx.getBrandName()) &&
-                    stamp.fullPath.matches(ctx.getCountry().toLowerCase() + "(.*)")).collect(Collectors.toList());
-            if (electibleStamps.size() > 0) {
-                electibleStamp = electibleStamps.get(ctx.getRandom().nextInt(electibleStamps.size()));
-            } else {
-                electibleStamp = stamps.get(ctx.getRandom().nextInt(stamps.size()));
-            }
-            return electibleStamp;
-        }
     }
 
     public Stamp(GenerationContext ctx, String companyName) {

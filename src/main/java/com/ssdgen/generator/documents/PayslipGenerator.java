@@ -94,9 +94,8 @@ public class PayslipGenerator {
     public static void main(String[] args) throws Exception {
 
         Path generated = Paths.get("target/generated/" + args[0]);
-        if (!Files.exists(generated)) {
-            Files.createDirectories(generated);
-        }
+        // The evaluation XML file goes to the xmlEval folder, with the name of the XML file
+        Files.createDirectories(generated.resolve("xmlEval"));
 
         int start = Integer.parseInt(args[1]);
         int stop = Integer.parseInt(args[2]);
@@ -104,7 +103,7 @@ public class PayslipGenerator {
             // String ts = "" + System.currentTimeMillis();
             Path pdf = Paths.get("target/generated/" + args[0] + "/basic-" + i + ".pdf");
             Path xml = Paths.get("target/generated/" + args[0] + "/basic-" + i + ".xml");
-            Path xmlEval = Paths.get("target/generated/" + args[0] + "/basic-" + i + ".xml");
+            Path xmlEval = Paths.get("target/generated/" + args[0] + "/xmlEval/basic-" + i + ".xml");
             Path img = Paths.get("target/generated/" + args[0] + "/basic-" + i + ".jpg");
             Path json = Paths.get("target/generated/" + args[0] + "/basic-" + i + ".json");
             GenerationContext ctx = GenerationContext.generate();

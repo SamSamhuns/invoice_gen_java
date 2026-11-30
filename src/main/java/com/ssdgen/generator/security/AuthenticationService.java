@@ -20,8 +20,4 @@ public class AuthenticationService {
         return name;
     }
 
-    public boolean isConnectedUserInRole(String role) {
-        return securityIdentity.hasRole(role);
-    }
-
 }

@@ -8,8 +8,6 @@ import java.util.List;
 import java.util.Map;
 
 public class PayslipModel extends Model {
-    private PayslipDate date;
-    private Company employer;
     private Employee employee;
     private SalaryCotisationTable salaryTable;
     private EmployeeInformation employeeInformation;
@@ -37,28 +35,12 @@ public class PayslipModel extends Model {
         this.employee = employee;
     }
 
-    public PayslipDate getDate() {
-        return date;
-    }
-
-    public void setDate(PayslipDate date) {
-        this.date = date;
-    }
-
-    public void setEmployer(Company employer) {
-        this.employer = employer;
-    }
-
     public void setSalaryTable(SalaryCotisationTable salaryTable) {
         this.salaryTable = salaryTable;
     }
 
     public void setEmployeeInformation(EmployeeInformation employeeInformation) {
         this.employeeInformation = employeeInformation;
-    }
-
-    public Company getEmployer() {
-        return employer;
     }
 
     public SalaryCotisationTable getSalaryTable() {
@@ -88,9 +70,7 @@ public class PayslipModel extends Model {
     @Override
     public String toString() {
         return "PayslipModel{" +
-                "date=" + getDate() +
-                ", employer=" + getEmployer() +
-                ", employee=" + getEmployee() +
+                "employee=" + getEmployee() +
                 ", salaryTable=" + getSalaryTable() +
                 ", employeeInformation=" + getEmployeeInformation() +
                 ", leaveInformation=" + getLeaveInformation() +
@@ -106,7 +86,6 @@ public class PayslipModel extends Model {
         @Override
         public PayslipModel generate(GenerationContext ctx) {
             PayslipModel model = new PayslipModel(ctx);
-            model.setDate(new PayslipDate.Generator().generate(ctx));
             model.setLang(ctx.getLanguagePayslip());
             model.setPaymentInfo(new PaymentInfo.Generator().generate(ctx));
             model.setCompany(new Company.Generator().generate(ctx));

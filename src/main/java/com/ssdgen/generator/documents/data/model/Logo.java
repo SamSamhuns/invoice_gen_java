@@ -1,6 +1,5 @@
 package com.ssdgen.generator.documents.data.model;
 
-import com.ssdgen.generator.documents.data.generator.ModelGenerator;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.helper.HelperCommon;
 import com.google.gson.reflect.TypeToken;
@@ -92,26 +91,6 @@ public class Logo {
 
     public static List<Logo> getLogoList() {
         return logoIndex.get().all();
-    }
-
-    public static class Generator implements ModelGenerator<Logo> {
-
-        private static final List<Logo> logos = getLogoList();
-
-        @Override
-        public Logo generate(GenerationContext ctx) {
-            Logo electibleLogo;
-            // filter by brandname, default is .* so use all logos and then filter by
-            // country
-            List<Logo> electibleLogos = logos.stream().filter(logo -> logo.name.matches(ctx.getBrandName()) &&
-                    logo.fullPath.matches(ctx.getCountry().toLowerCase() + "(.*)")).collect(Collectors.toList());
-            if (electibleLogos.size() > 0) {
-                electibleLogo = electibleLogos.get(ctx.getRandom().nextInt(electibleLogos.size()));
-            } else {
-                electibleLogo = logos.get(ctx.getRandom().nextInt(logos.size()));
-            }
-            return electibleLogo;
-        }
     }
 
     public Logo(String fullPath, String name, List<Integer> themeRGB) {

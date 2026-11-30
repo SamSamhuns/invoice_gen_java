@@ -117,7 +117,9 @@ import static org.junit.Assume.assumeTrue;
  * <li>the payslip totals are the sums of their printed lines (PAY-9),</li>
  * <li>the payslip zones are in the page and do not overlap (PAY-5),</li>
  * <li>no head word of the salary table breaks (VAL-11),</li>
- * <li>the payslip hourly rate, monthly hours and reference salary have a JSON key and a tag (PAY-11).</li>
+ * <li>the payslip hourly rate, monthly hours and reference salary have a JSON key and a tag (PAY-11),</li>
+ * <li>the main methods of the generators write each evaluation XML file to the xmlEval folder, with the name of its
+ * XML file.</li>
  * </ul>
  * The tests that make documents use the resource bundle. Without the bundle, JUnit skips them.
  */
@@ -737,7 +739,7 @@ public class DocumentGenerationTest {
                         folder.resolve("r.json"), folder.resolve("r_eval.xml")),
                 () -> InvoiceSSDGenerator.getInstance().generateInvoice(ssd, new InvoiceModel.Generator()
                         .generate(ctx), folder.resolve("s.pdf"), folder.resolve("s.xml"), folder.resolve("s.jpg"),
-                        folder.resolve("s.json"), folder.resolve("s_eval.xml")));
+                        folder.resolve("s_eval.xml")));
         for (ThrowingRunnable generation : generations) {
             assertSame(failure, assertThrows(Exception.class, generation));
         }
@@ -883,6 +885,33 @@ public class DocumentGenerationTest {
             }
         }
         assertEquals(tags.keySet(), shown);
+    }
+
+    @Test
+    public void mainMethodsWriteTheEvaluationXmlToTheXmlEvalFolder() throws Exception {
+        requireBundle();
+        // Before the fix, PayslipGenerator.main wrote the XML file and the evaluation XML file to one path.
+        // ReceiptGenerator.main wrote the evaluation XML file of document 1 to basic-21.xml, the XML path of document
+        // 21. InvoiceSSDGenerator.main wrote it to basicEval-1.jpg.
+        String run = "mainPaths" + System.nanoTime();
+        PayslipGenerator.main(new String[] {run + "/payslip", "1", "2"});
+        ReceiptGenerator.main(new String[] {run + "/receipt", "1", "2"});
+        InvoiceSSDGenerator.main(new String[] {run + "/ssd", "1", "2"});
+        Path generated = Path.of("target/generated", run);
+        Set<String> withJson = Set.of("basic-1.pdf", "basic-1.xml", "basic-1.jpg", "basic-1.json",
+                "xmlEval/basic-1.xml");
+        assertEquals(withJson, filesIn(generated.resolve("payslip")));
+        assertEquals(withJson, filesIn(generated.resolve("receipt")));
+        assertEquals(Set.of("basic-1.pdf", "basic-1.xml", "basic-1.jpg", "xmlEval/basic-1.xml"),
+                filesIn(generated.resolve("ssd")));
+    }
+
+    // The paths of the files in the folder and in its subfolders, from the folder
+    private static Set<String> filesIn(Path folder) throws Exception {
+        try (Stream<Path> files = Files.walk(folder)) {
+            return new HashSet<>(files.filter(Files::isRegularFile).map(file -> folder.relativize(file).toString())
+                    .toList());
+        }
     }
 
     // Makes the layout of the payslip of the seed, without the image

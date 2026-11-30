@@ -353,7 +353,6 @@ Generating your own invoices and other SSDs with custom data.
 
 - Payslip Specific
   - [Payment Info](src/main/java/com/ssdgen/generator/documents/data/model/PaymentInfo.java)
-    - [Payslip Date](src/main/java/com/ssdgen/generator/documents/data/model/PayslipDate.java)
 
 - Receipt Specific
   - [Product Receipt Fields](src/main/java/com/ssdgen/generator/documents/data/model/ProductReceiptContainer.java)

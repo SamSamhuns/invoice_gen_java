@@ -22,7 +22,6 @@ import java.util.function.Supplier;
 public class ProductContainer {
 
     private List<Product> products = new ArrayList<Product>();
-    private float totalShippingCost;
 
     private String currency;
     private Boolean discountAvailable;
@@ -93,10 +92,6 @@ public class ProductContainer {
 
     public List<Product> getProducts() {
         return products;
-    }
-
-    public void setProducts(List<Product> products) {
-        this.products = products;
     }
 
     public String getCurrency() {
@@ -175,20 +170,6 @@ public class ProductContainer {
 
     public String getFmtTotalWithTaxAndDiscount() {
         return String.format("%.2f", this.getTotalWithTaxAndDiscount());
-    }
-
-    // shipping cost
-
-    public float gettotalShippingCost() {
-        return totalShippingCost;
-    }
-
-    public String getFmttotalShippingCost() {
-        return String.format("%.2f", this.gettotalShippingCost());
-    }
-
-    public void settotalShippingCost(float totalShippingCost) {
-        this.totalShippingCost = totalShippingCost;
     }
 
     // tax calc from existing values

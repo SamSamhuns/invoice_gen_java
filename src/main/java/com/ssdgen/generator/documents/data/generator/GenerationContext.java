@@ -82,23 +82,12 @@ public class GenerationContext {
     private String language;
     private String locale;
     private String languagePayslip;
-    private String brandName;
     private String currency;
-    private long date;
     private int maxProductNum = 6;
 
     private GenerationContext(Random random, ZonedDateTime now) {
         this.random = random;
         this.now = now;
-        brandName = ".*";
-    }
-
-    public String getBrandName() {
-        return brandName;
-    }
-
-    public void setBrandName(String brandName) {
-        this.brandName = brandName;
     }
 
     public String getCountry() {
@@ -165,14 +154,6 @@ public class GenerationContext {
         this.imageTop = top;
     }
 
-    public long getDate() {
-        return date;
-    }
-
-    public void setDate(long date) {
-        this.date = date;
-    }
-
     public String getLanguagePayslip() {
         return languagePayslip;
     }
@@ -223,9 +204,7 @@ public class GenerationContext {
                 "country='" + country + '\'' +
                 ", language='" + language + '\'' +
                 ", locale='" + locale + '\'' +
-                ", brandName='" + brandName + '\'' +
                 ", currency='" + currency + '\'' +
-                ", date=" + date +
                 ", now=" + now +
                 '}';
     }

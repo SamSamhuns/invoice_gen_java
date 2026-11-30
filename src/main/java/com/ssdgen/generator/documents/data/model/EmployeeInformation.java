@@ -46,8 +46,6 @@ public class EmployeeInformation {
     private String monthlyPayRef; // the lowest monthly salary of the coefficient
     private String categoryLabel; // libCategorie
     private String dateSeniority; // dateEnciennte
-    private String localisation;
-    private String meansOfPayment; // moyenPaiement
     private String PaymentDate;
     private LocalDate periode;
     private String conv;
@@ -57,8 +55,7 @@ public class EmployeeInformation {
             String employment, String classification, String echelon, String contratType,
             String arrivalDate, String socialSecurityCeiling, String timetable, String hourlyRate,
             String mincoef, String coef, String monthlyPay, String monthlyPayRef, String categoryLabel,
-            String dateSeniority, String localisation, String meansOfPayment, String PaymentDate,
-            LocalDate periode, String conv, Random random) {
+            String dateSeniority, String PaymentDate, LocalDate periode, String conv, Random random) {
         this.employeCode = employeCode;
         this.registrationNumber = registrationNumber;
         this.socialSecurityNumber = socialSecurityNumber;
@@ -78,15 +75,9 @@ public class EmployeeInformation {
         this.monthlyPayRef = monthlyPayRef;
         this.categoryLabel = categoryLabel;
         this.dateSeniority = dateSeniority;
-        this.localisation = localisation;
-        this.meansOfPayment = meansOfPayment;
         this.PaymentDate = PaymentDate;
         this.periode = periode;
         this.conv = conv;
-        this.random = random;
-    }
-
-    public EmployeeInformation(Random random) {
         this.random = random;
     }
 
@@ -149,14 +140,6 @@ public class EmployeeInformation {
 
     public String getDateSeniority() {
         return dateSeniority;
-    }
-
-    public String getLocalisation() {
-        return localisation;
-    }
-
-    public String getMeansOfPayment() {
-        return meansOfPayment;
     }
 
     public String getPaymentDate() {
@@ -249,14 +232,6 @@ public class EmployeeInformation {
 
     public void setDateSeniority(String dateSeniority) {
         this.dateSeniority = dateSeniority;
-    }
-
-    public void setLocalisation(String localisation) {
-        this.localisation = localisation;
-    }
-
-    public void setMeansOfPayment(String meansOfPayment) {
-        this.meansOfPayment = meansOfPayment;
     }
 
     public void setPaymentDate(String paymentDate) {
@@ -405,8 +380,6 @@ public class EmployeeInformation {
                 ", monthlyPayRef='" + monthlyPayRef + '\'' +
                 ", categoryLabel='" + categoryLabel + '\'' +
                 ", dateSeniority='" + dateSeniority + '\'' +
-                ", localisation='" + localisation + '\'' +
-                ", meansOfPayment='" + meansOfPayment + '\'' +
                 ", PaymentDate='" + PaymentDate + '\'' +
                 '}';
     }
@@ -444,7 +417,6 @@ public class EmployeeInformation {
             List<ConventionCollec> ConvColl = convCollData.get();
             List<CoeffSalary> CoefSalary = coefSalaryData.get();
             Random rand = ctx.getRandom();
-            EmployeeInformation employeeInformation = new EmployeeInformation(rand);
 
             String registrationNumber = String.format("%03d", rand.nextInt(100) + 1);
 
@@ -521,17 +493,6 @@ public class EmployeeInformation {
             //////////////
             String PaymentDate = df.format(periode.with(TemporalAdjusters.lastDayOfMonth()));
 
-            String meansOfPayment = null;
-            int randPay = rand.nextInt(2);
-            switch (randPay) {
-                case 0:
-                    meansOfPayment = "By cheque";
-                    break;
-                case 1:
-                    meansOfPayment = "By transfer";
-                    break;
-            }
-
             int diff = Math.abs(CoefSalary.get(0).getCoefficient() - coefInt);
             int indexCloser = 0;
             for (int j = 1; j < CoefSalary.size(); j++) {
@@ -549,14 +510,13 @@ public class EmployeeInformation {
             String hourlyRate = rate.toPlainString();
             String timetable = new BigDecimal(monthlyPay).divide(rate, 2, RoundingMode.HALF_UP).toPlainString();
 
-            String localisation = " ";
             ConventionCollec conv = ConvColl.get(rand.nextInt(ConvColl.size()));
             String convColl = conv.getName();
 
             return new EmployeeInformation(employeCode, registrationNumber, socialSecurityNumber, assignment,
                     qualification, employment, classification, echelon, contratType, arrivalDate,
                     socialSecurityCeiling, timetable, hourlyRate, mincoef, coef, monthlyPay, monthlyPayRef,
-                    categoryLabel, dateSeniority, localisation, meansOfPayment, PaymentDate, periode, convColl, rand);
+                    categoryLabel, dateSeniority, PaymentDate, periode, convColl, rand);
         }
     }
 }

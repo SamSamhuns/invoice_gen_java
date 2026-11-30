@@ -14,11 +14,8 @@ import java.awt.Color;
 import java.awt.geom.Point2D;
 import java.io.IOException;
 import java.util.regex.Matcher;
-import java.util.logging.Logger;
 
 public class RotatedTextBox extends ElementBox {
-
-    private static final Logger LOGGER = Logger.getLogger(RotatedTextBox.class.getName());
 
     private final PDFont font;
     private final float fontSize;
@@ -30,50 +27,17 @@ public class RotatedTextBox extends ElementBox {
     private final float textHeight;
     private final float pageWidth;
     private Color textColor;
-    private Color backgroundColor;
 
     /*
      * (posX, posY) represent the top left corner of image
      */
-    public RotatedTextBox(PDFont font, float fontSize, float posX, float posY, float pageWidth, String text)
-            throws Exception {
-        this(font, fontSize, posX, posY, 90f, pageWidth, text, Color.BLACK, null, EntityTag.undefined, true);
-    }
-
-    public RotatedTextBox(PDFont font, float fontSize, float posX, float posY, float pageWidth, String text,
-            EntityTag entityName) throws Exception {
-        this(font, fontSize, posX, posY, 90f, pageWidth, text, Color.BLACK, null, entityName, true);
-    }
-
     public RotatedTextBox(PDFont font, float fontSize, float posX, float posY, float rotAngle, float pageWidth,
             String text) throws Exception {
-        this(font, fontSize, posX, posY, rotAngle, pageWidth, text, Color.BLACK, null, EntityTag.undefined, true);
+        this(font, fontSize, posX, posY, rotAngle, pageWidth, text, Color.BLACK, EntityTag.undefined, true);
     }
 
     public RotatedTextBox(PDFont font, float fontSize, float posX, float posY, float rotAngle, float pageWidth,
-            String text, EntityTag entityName) throws Exception {
-        this(font, fontSize, posX, posY, rotAngle, pageWidth, text, Color.BLACK, null, entityName, true);
-    }
-
-    public RotatedTextBox(PDFont font, float fontSize, float posX, float posY, float rotAngle, float pageWidth,
-            String text, EntityTag entityName, Boolean useANSIEncoding) throws Exception {
-        this(font, fontSize, posX, posY, rotAngle, pageWidth, text, Color.BLACK, null, entityName, useANSIEncoding);
-    }
-
-    public RotatedTextBox(PDFont font, float fontSize, float posX, float posY, float rotAngle, float pageWidth,
-            String text, Color textColor, Color backgroundColor) throws Exception {
-        this(font, fontSize, posX, posY, rotAngle, pageWidth, text, textColor, backgroundColor, EntityTag.undefined,
-                true);
-    }
-
-    public RotatedTextBox(PDFont font, float fontSize, float posX, float posY, float rotAngle, float pageWidth,
-            String text, Color textColor, Color backgroundColor, EntityTag entityName) throws Exception {
-        this(font, fontSize, posX, posY, rotAngle, pageWidth, text, textColor, backgroundColor, entityName, true);
-    }
-
-    public RotatedTextBox(PDFont font, float fontSize, float posX, float posY, float rotAngle, float pageWidth,
-            String text, Color textColor, Color backgroundColor, EntityTag entityName, Boolean useANSIEncoding)
-            throws Exception {
+            String text, Color textColor, EntityTag entityName, Boolean useANSIEncoding) throws Exception {
         this.font = font;
         this.fontSize = fontSize;
         this.rotAngle = rotAngle;
@@ -89,15 +53,6 @@ public class RotatedTextBox extends ElementBox {
         this.box = new BoundingBox(posX, posY, fontSize * this.textWidth, this.textHeight);
 
         this.textColor = textColor;
-        this.backgroundColor = backgroundColor;
-    }
-
-    public EntityTag getEntityName() {
-        return entityName;
-    }
-
-    public void setEntityName(EntityTag entityName) {
-        this.entityName = entityName;
     }
 
     @Override
@@ -115,10 +70,6 @@ public class RotatedTextBox extends ElementBox {
         throw new Exception("Not allowed");
     }
 
-    public void setBackgroundColor(Color color) {
-        this.backgroundColor = color;
-    }
-
     public void setTextColor(Color color) {
         this.textColor = color;
     }
@@ -129,12 +80,6 @@ public class RotatedTextBox extends ElementBox {
     }
 
     public void build(PDPageContentStream stream, XMLStreamWriter writer) throws Exception {
-        if (backgroundColor != null) {
-            stream.setNonStrokingColor(backgroundColor);
-            stream.addRect(box.getPosX(), box.getPosY() - box.getHeight(), box.getWidth(), box.getHeight());
-            stream.fill();
-        }
-
         float xPos = box.getPosX();
         float yPos = box.getPosY();
 

@@ -81,24 +81,12 @@ public class HelperCommon {
             return this.fontNormal;
         }
 
-        public void setfontNormal(PDFont font) {
-            this.fontNormal = font;
-        }
-
         public PDFont getFontBold() {
             return this.fontBold;
         }
 
-        public void setfontBold(PDFont font) {
-            this.fontBold = font;
-        }
-
         public PDFont getFontItalic() {
             return this.fontI;
-        }
-
-        public void setfontItalic(PDFont font) {
-            this.fontI = font;
         }
     }
 

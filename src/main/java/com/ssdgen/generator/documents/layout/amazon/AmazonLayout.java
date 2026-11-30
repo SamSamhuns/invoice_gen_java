@@ -114,8 +114,6 @@ public class AmazonLayout implements InvoiceLayout {
         // colors
         Color white = Color.WHITE;
         Color black = Color.BLACK;
-        Color lgray = new Color(239,239,239);
-        Color grayish = HelperCommon.getRandomGrayishColor(rnd);
         List<Integer> themeRGB = company.getLogo().getThemeRGB();
         themeRGB = themeRGB.stream().map(v -> Math.max((int)(v*0.7f), 0)).collect(Collectors.toList()); // darken colors
         Color themeColor = new Color(themeRGB.get(0), themeRGB.get(1), themeRGB.get(2));

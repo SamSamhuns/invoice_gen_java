@@ -106,8 +106,6 @@ public class NatureDecouvertesLayout implements InvoiceLayout {
         PDFont fontI = fontSet.getFontItalic();
         PDFont fontNB = (rnd.nextBoolean()) ? fontN: fontB;
 
-        boolean upperCap = rnd.nextBoolean();
-
         // Page coords
         float pageWidth = page.getMediaBox().getWidth();
         float pageHeight = page.getMediaBox().getHeight();
@@ -120,15 +118,11 @@ public class NatureDecouvertesLayout implements InvoiceLayout {
         // colors
         Color white = Color.WHITE;
         Color black = Color.BLACK;
-        Color lgray = new Color(239,239,239);
         Color grayish = HelperCommon.getRandomGrayishColor(rnd);
         List<Integer> themeRGB = company.getLogo().getThemeRGB();
         themeRGB = themeRGB.stream().map(v -> Math.max((int)(v*0.7f), 0)).collect(Collectors.toList()); // darken colors
         Color themeColor = new Color(themeRGB.get(0), themeRGB.get(1), themeRGB.get(2));
         Color lineStrokeColor = proba.get("line_stroke_black") ? black: themeColor;
-
-        // always set to false but individually change SimpleTextBox HAlign
-        float ratioPage = 0.24f; // pageWidth/2480;  pageHeight 841; pageWidth 595;
 
         // load logo img
         PDImageXObject logoImg = HelperCommon.loadImage(document, "common/logo/" + company.getLogo().getFullPath());

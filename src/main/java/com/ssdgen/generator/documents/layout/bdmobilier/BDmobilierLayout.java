@@ -238,13 +238,10 @@ public class BDmobilierLayout implements InvoiceLayout {
         }
         infoOrder.build(stream,writer);
 
-        // table top horizontal line, will be built after verticalTableItems. The table starts below the taller address
-        // box (VAL-7).
+        // The table starts below the taller address box (VAL-7)
         float ttx1 = 85;
         float tty1 = Math.min(billingInfoBox.getBBox().getPosY() - billingInfoBox.getBBox().getHeight(),
                 shippingInfoBox.getBBox().getPosY() - shippingInfoBox.getBBox().getHeight()) - 15;
-        float ttx2 = pageWidth-rightPageMargin; float tty2 = tty1;
-        HorizontalLineBox tableTopInfoLine = new HorizontalLineBox(ttx1, tty1, ttx2, tty2, lineStrokeColor);
 
         // Product table
         float tableWidth = pageWidth-rightPageMargin-ttx1;

@@ -17,8 +17,6 @@ public class Workspace extends PanacheEntity {
     @Transient
     public String root;
     @Transient
-    public long size;
-    @Transient
     public List<FileItem> content;
     @Transient
     public long activeJobs;
@@ -47,7 +45,6 @@ public class Workspace extends PanacheEntity {
                 ", version=" + version +
                 ", owner='" + owner + '\'' +
                 ", root='" + root + '\'' +
-                ", size=" + size +
                 ", content=" + content.size() + " items" +
                 ", jobs=" + jobs.size() + " jobs" +
                 '}';

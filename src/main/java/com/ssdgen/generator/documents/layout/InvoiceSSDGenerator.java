@@ -1,5 +1,6 @@
 package com.ssdgen.generator.documents.layout;
 
+import com.ssdgen.generator.documents.PageImage;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.model.InvoiceModel;
 import com.ssdgen.generator.documents.layout.amazon.AmazonLayout;
@@ -12,14 +13,10 @@ import com.ssdgen.generator.documents.layout.macomp.MACOMPLayout;
 import com.ssdgen.generator.documents.layout.materielnet.MaterielnetLayout;
 import com.ssdgen.generator.documents.layout.naturedecouvertes.NatureDecouvertesLayout;
 import org.apache.pdfbox.pdmodel.PDDocument;
-import org.apache.pdfbox.rendering.ImageType;
-import org.apache.pdfbox.rendering.PDFRenderer;
-import org.apache.pdfbox.tools.imageio.ImageIOUtil;
 
 import javax.xml.stream.XMLOutputFactory;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamWriter;
-import java.awt.image.BufferedImage;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -46,7 +43,8 @@ public class InvoiceSSDGenerator {
     private InvoiceSSDGenerator() {
     }
 
-    public void generateInvoice(InvoiceSSDLayout layout, InvoiceModel model, Path pdf, Path xml, Path img, Path json, Path xmlForEvaluation) throws Exception {
+    public void generateInvoice(InvoiceSSDLayout layout, InvoiceModel model, Path pdf, Path xml, Path img,
+            Path xmlForEvaluation) throws Exception {
 
         GenerationContext ctx = model.getContext();
         // The files and the document close also when a step fails (STAB-6)
@@ -57,11 +55,7 @@ public class InvoiceSSDGenerator {
             XMLStreamWriter xmloutEval = startXml(evalFile, ctx, img);
             ctx.runLayout(() -> layout.builtSSD(model, document, xmlout, xmloutEval));
             document.save(pdf.toFile());
-
-            //Export as img
-            PDFRenderer pdfRenderer = new PDFRenderer(document);
-            BufferedImage bim = pdfRenderer.renderImageWithDPI(0, 300, ImageType.RGB);
-            ImageIOUtil.writeImage(bim, img.toString(), 300);
+            PageImage.write(document, img);
 
             endXml(xmlout);
             endXml(xmloutEval);
@@ -107,9 +101,8 @@ public class InvoiceSSDGenerator {
         availablesLayout.add(new NatureDecouvertesLayout());
 
         Path generated = Paths.get("target/generated/" + args[0]);
-        if ( !Files.exists(generated) ) {
-            Files.createDirectories(generated);
-        }
+        // The evaluation XML file goes to the xmlEval folder, with the name of the XML file
+        Files.createDirectories(generated.resolve("xmlEval"));
 
         int start = Integer.parseInt(args[1]);
         int stop = Integer.parseInt(args[2]);
@@ -117,13 +110,12 @@ public class InvoiceSSDGenerator {
             Path pdf = Paths.get("target/generated/" + args[0] + "/basic-"+ i + ".pdf");
             Path xml = Paths.get("target/generated/" + args[0] + "/basic-"+ i + ".xml");
             Path img = Paths.get("target/generated/" + args[0] + "/basic-"+ i + ".jpg");
-            Path json = Paths.get("target/generated/" + args[0] + "/basic-"+ i + ".json");
-            Path xmlEval = Paths.get("target/generated/" + args[0] + "/basicEval-"+ i + ".jpg");
+            Path xmlEval = Paths.get("target/generated/" + args[0] + "/xmlEval/basic-"+ i + ".xml");
 
             GenerationContext ctx = GenerationContext.generate();
             InvoiceModel model = new InvoiceModel.Generator().generate(ctx);
             InvoiceSSDLayout layout = new InvoiceSSDLayout();
-            InvoiceSSDGenerator.getInstance().generateInvoice(layout, model, pdf, xml, img, json, xmlEval);
+            InvoiceSSDGenerator.getInstance().generateInvoice(layout, model, pdf, xml, img, xmlEval);
             System.out.println("current: " + i);
         }
     }

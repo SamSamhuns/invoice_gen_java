@@ -21,7 +21,6 @@ public void test() throws Exception {
                 "target/SSDInvoice/pdf",
                 "target/SSDInvoice/xml",
                 "target/SSDInvoice/img",
-                "target/SSDInvoice/json",
                 "target/SSDInvoice/xmlEval");
 
         for (String dirs : artefact_dirs) {
@@ -39,13 +38,12 @@ public void test() throws Exception {
                 Path pdf = Paths.get("target/SSDInvoice/pdf/invoice-"+ i + ".pdf");
                 Path xml = Paths.get("target/SSDInvoice/xml/invoice-"+ i + ".xml");
                 Path img = Paths.get("target/SSDInvoice/img/invoice-"+ i + ".jpg");
-                Path json = Paths.get("target/SSDInvoice/json/invoice-"+ i + ".json");
                 Path xmlEval = Paths.get("target/SSDInvoice/xmlEval/invoice-"+ i + ".xml");
                 try {
                         GenerationContext ctx = GenerationContext.generate();
                         InvoiceModel model = new InvoiceModel.Generator().generate(ctx);
                         InvoiceSSDLayout layout = new InvoiceSSDLayout();
-                        InvoiceSSDGenerator.getInstance().generateInvoice(layout, model, pdf, xml, img, json, xmlEval);
+                        InvoiceSSDGenerator.getInstance().generateInvoice(layout, model, pdf, xml, img, xmlEval);
                 } catch (Exception e) {
                         System.out.println("exception occured" + e);
                 }

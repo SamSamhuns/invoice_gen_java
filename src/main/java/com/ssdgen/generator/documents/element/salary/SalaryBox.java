@@ -26,19 +26,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
-import java.util.logging.Logger;
 
 public class SalaryBox extends ElementBox {
 
-    private static final Logger LOGGER = Logger.getLogger(SalaryBox.class.getName());
     // The space above each line of the table, and the smallest font size of the lines, in points (PAY-5)
     private static final float LINE_GAP = 5;
     private static final float MIN_FONT_SIZE = 5;
-    private final PDFont font;
     private final PDFont fontB;
     private final float fontSize;
-    private Color headBackgroundColor;
-    private Color bodyBackgroundColor;
     private final float posX;
     private final float posY;
     private VerticalContainer container;
@@ -72,12 +67,11 @@ public class SalaryBox extends ElementBox {
      * is not higher than maxHeight when the lines fit with a font size of at least 5 points: if the lines do not fit
      * with a gap of 5 points between them, the gap gets smaller, and then the font size (PAY-5).
      */
-    public SalaryBox(float posX, float posY, SalaryCotisationTable salaryContainer, PDFont font, PDFont fontB,
-            float fontSize, Random rnd, PayslipAnnotModel annot, float maxHeight) throws Exception {
+    public SalaryBox(float posX, float posY, SalaryCotisationTable salaryContainer, PDFont fontB, float fontSize,
+            Random rnd, PayslipAnnotModel annot, float maxHeight) throws Exception {
         this.posX = posX;
         this.posY = posY;
         this.salaryContainer = salaryContainer;
-        this.font = font;
         this.fontB = fontB;
         this.fontSize = fontSize;
         this.rnd = rnd;

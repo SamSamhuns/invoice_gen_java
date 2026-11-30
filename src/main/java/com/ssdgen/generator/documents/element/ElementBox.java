@@ -10,7 +10,6 @@ public abstract class ElementBox {
 
     private static final float srcDpi = 72;
     private static final float destDpi = 300;
-    private static final float maxX = 595;
 
     /**
      * Text fits in a width when it is not more than this much wider, in points. A width can come from a sum of floats,

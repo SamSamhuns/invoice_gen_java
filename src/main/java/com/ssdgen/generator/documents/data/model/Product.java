@@ -196,10 +196,6 @@ public class Product {
         return this.getTotalPrice().add(this.getTotalTax());
     }
 
-    public String getFmtTotalPriceWithTax() {
-        return String.format("%.2f", this.getTotalPriceWithTax());
-    }
-
     // Total Price with Discount
     public BigDecimal getTotalPriceWithDiscount() {
         return this.getTotalPrice().subtract(this.getTotalDiscount());

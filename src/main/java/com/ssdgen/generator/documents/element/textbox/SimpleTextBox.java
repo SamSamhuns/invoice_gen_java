@@ -16,13 +16,10 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
-import java.util.logging.Logger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class SimpleTextBox extends ElementBox {
-
-    private static final Logger LOGGER = Logger.getLogger(SimpleTextBox.class.getName());
 
     /** A word is a sequence of characters that are not white space. Two spaces give no empty word (ANN-9). */
     static final Pattern WORD = Pattern.compile("\\S+");

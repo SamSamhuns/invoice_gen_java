@@ -301,13 +301,9 @@ public class PaymentInfo {
         private static final Map<String, List<String>> labelsBankName = Map.of(
                 "fr", List.of("Nom de banque"),
                 "en", List.of("Bank", "Bank Name"));
-        // valueBankName is loaded from bank csv dataset
-        private static final Map<String, String> valuesBankName = new HashMap<>();
         private static final Map<String, List<String>> labelsAccountName = Map.of(
                 "fr", List.of("Nom du compte"),
                 "en", List.of("Account Name", "A/C Name"));
-        // valueAccountName is same as Vendor/Company Name
-        private static final Map<String, String> valuesAccountName = new HashMap<>();
         private static final Map<String, List<String>> labelsAccountNumber = Map.of(
                 "fr", List.of("Numéro de compte"),
                 "en", List.of("Account Num", "Account #", "A/C Num", "A/C No"));
@@ -318,8 +314,6 @@ public class PaymentInfo {
         private static final Map<String, List<String>> labelsBranchName = Map.of(
                 "fr", List.of("Nom de la filiale"),
                 "en", List.of("Branch", "Branch Name", "Branch Address"));
-        // valueBranchName is loaded from bank csv dataset
-        private static final Map<String, String> valuesBranchName = new HashMap<>();
         private static final Map<String, List<String>> labelsIBANNumber = Map.of(
                 "fr", List.of("IBAN", "IBAN No", "IBAN Num"),
                 "en", List.of("IBAN", "IBAN #", "IBAN No", "IBAN Num"));

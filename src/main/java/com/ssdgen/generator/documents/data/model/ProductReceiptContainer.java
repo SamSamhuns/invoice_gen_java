@@ -6,7 +6,6 @@ import com.ssdgen.generator.documents.data.generator.ModelGenerator;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -43,13 +42,11 @@ public class ProductReceiptContainer {
     private Boolean discountAvailable;
     private Boolean totaltaxAvailable;
     // Added
-    private float totalEcoParticipation;
     private BigDecimal totalDiscount = BigDecimal.ZERO;
     private String totalRounded;
     private String totalRounding;
     private String cash;
     private String change;
-    private float totalShippingCost;
 
     public ProductReceiptContainer(String currency, String nameHead, String qtyHead, String unitPriceHead,
             String taxRateHead,
@@ -86,10 +83,6 @@ public class ProductReceiptContainer {
 
     public List<Product> getProducts() {
         return products;
-    }
-
-    public void setProducts(List<Product> products) {
-        this.products = products;
     }
 
     public BigDecimal getTotalWithTax() {
@@ -273,14 +266,6 @@ public class ProductReceiptContainer {
         this.totalTaxRate = totalTaxRate;
     }
 
-    public void setTotalItems(int totalItems) {
-        this.totalItems = totalItems;
-    }
-
-    public void setTotalQty(int totalQty) {
-        this.totalQty = totalQty;
-    }
-
     public String getQtyTotalHead() {
         return qtyTotalHead;
     }
@@ -332,7 +317,7 @@ public class ProductReceiptContainer {
                 "fr", List.of("Désignation", "Description", "Désignation du Produit"),
                 "en", List.of("Descriptions", "Product Description"));
         static final Map<String, List<String>> snHeads = Map.of(
-                "fr", List.of("Non.", "S.Non.", "Numéro de série"),
+                "fr", List.of("Numéro de série"),
                 "en", List.of("No.", "S.No.", "Serial Number"));
         static final Map<String, List<String>> qtyHeads = Map.of(
                 "fr", List.of("Qté", "Quantité"),
@@ -381,28 +366,9 @@ public class ProductReceiptContainer {
         static final Map<String, List<String>> itemsTotalHeads = Map.of(
                 "fr", List.of("Article(s)"),
                 "en", List.of("Total Items", "Item(s)"));
-        private static final Map<String, String> withoutGSTtotalHeads = new LinkedHashMap<>();
-        private static final Map<String, String> withGSTtotalHeads = new LinkedHashMap<>();
         static final Map<String, List<String>> GSTHeads = Map.of(
                 "fr", List.of("Code TVA", "TVA"),
                 "en", List.of("Total GST", "GST Summary", "GST"));
-
-        static {
-            withoutGSTtotalHeads.put("SUB TOTAL", "fr");
-
-            withoutGSTtotalHeads.put("Total Sales", "en");
-            withoutGSTtotalHeads.put("SUB TOTAL", "en");
-            withoutGSTtotalHeads.put("Total Sales(Excluding GST)", "en");
-        }
-
-        static {
-            withGSTtotalHeads.put("Total Sales(Including GST)", "fr");
-
-            withGSTtotalHeads.put("Total (incl GST)", "en");
-            withGSTtotalHeads.put("Total Sales(Inclusive of GST)", "en");
-            withGSTtotalHeads.put("Total Sales(Including GST)", "en");
-            withGSTtotalHeads.put("Total", "en");
-        }
 
         @Override
         public ProductReceiptContainer generate(GenerationContext ctx) {
