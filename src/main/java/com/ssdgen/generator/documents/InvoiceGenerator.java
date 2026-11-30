@@ -17,13 +17,9 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
-import org.apache.pdfbox.rendering.ImageType;
-import org.apache.pdfbox.rendering.PDFRenderer;
-import org.apache.pdfbox.tools.imageio.ImageIOUtil;
 
 import javax.xml.stream.XMLOutputFactory;
 import javax.xml.stream.XMLStreamWriter;
-import java.awt.image.BufferedImage;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -87,10 +83,7 @@ public class InvoiceGenerator {
                 gsonBuilder.toJson(annot, jsonFile);
             }
 
-            // Export as img
-            PDFRenderer pdfRenderer = new PDFRenderer(document);
-            BufferedImage bim = pdfRenderer.renderImageWithDPI(0, 300, ImageType.RGB);
-            ImageIOUtil.writeImage(bim, img.toString(), 300);
+            PageImage.write(document, img);
 
             xmlOut.writeEndElement();
             xmlOut.writeEndElement();

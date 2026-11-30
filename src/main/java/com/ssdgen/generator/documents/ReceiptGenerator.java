@@ -7,15 +7,10 @@ import com.ssdgen.generator.documents.data.model.ReceiptModel;
 import com.ssdgen.generator.documents.layout.ReceiptLayout;
 import com.ssdgen.generator.documents.layout.receipt.GenericReceiptLayout;
 import org.apache.pdfbox.pdmodel.PDDocument;
-import org.apache.pdfbox.rendering.ImageType;
-import org.apache.pdfbox.rendering.PDFRenderer;
-import org.apache.pdfbox.tools.imageio.ImageIOUtil;
 
 import javax.xml.stream.XMLOutputFactory;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamWriter;
-import java.awt.image.BufferedImage;
-import java.io.IOException;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -61,12 +56,7 @@ public class ReceiptGenerator {
                 new GsonBuilder().setPrettyPrinting().create().toJson(annot, jsonWriter);
             }
 
-            // Export as img
-            PDFRenderer pdfRenderer = new PDFRenderer(document);
-            BufferedImage bim = pdfRenderer.renderImageWithDPI(0, 300, ImageType.RGB);
-            if (!ImageIOUtil.writeImage(bim, img.toString(), 300)) {
-                throw new IOException("The image " + img + " was not written");
-            }
+            PageImage.write(document, img);
 
             endXml(xmlout);
             if (xmloutEval != null) {

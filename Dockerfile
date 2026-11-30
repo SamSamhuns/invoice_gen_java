@@ -17,8 +17,10 @@ FROM eclipse-temurin:25-jre-alpine
 # - font-liberation: metric-compatible substitutes for the standard-14 PDF fonts (Liberation Sans, Serif and Mono for
 #   Helvetica, Times and Courier), which PDFBox uses to rasterize the JPGs. Without them it draws all three with its
 #   bundled LiberationSans, so Times and Courier text comes out as spaced-out sans.
+# - libturbojpeg: libjpeg-turbo with the TurboJPEG 3 API (/usr/lib/libturbojpeg.so.0). It encodes the JPGs, about 6
+#   times faster than ImageIO, with the same pixels (README, "Speed and memory").
 # - The documents go to /data/workspaces. The default user (uid 1000) can write there.
-RUN apk add --no-cache font-liberation \
+RUN apk add --no-cache font-liberation libturbojpeg \
     && mkdir -p /data/workspaces \
     && chown -R 1000:1000 /data
 

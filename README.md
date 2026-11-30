@@ -58,7 +58,7 @@ bash scripts/build_docker.sh
 bash scripts/run_docker.sh -p EXPOSED_HTTP_PORT  # optionally set the container name with -n CONTAINER_NAME (default: sdd_gen_cont)
 ```
 
-The build uses Maven to make the jar. Docker keeps the dependencies in a layer, and uses it again while `pom.xml` does not change. The image has only a Java runtime (`eclipse-temurin:25-jre-alpine`) and the jar, with the resources in the jar. It does not have Maven or the sources. Build the image again after each change of the sources or the resources.
+The build uses Maven to make the jar. Docker keeps the dependencies in a layer, and uses it again while `pom.xml` does not change. The image has only a Java runtime (`eclipse-temurin:25-jre-alpine`), the jar with the resources in it, the Liberation fonts and libjpeg-turbo (see "Speed and memory"). It does not have Maven or the sources. Build the image again after each change of the sources or the resources.
 
 The container does not run as root: `run_docker.sh` gives it the user id and the group id of your user. The container keeps its database in memory. Thus, each start makes a new database: the list of jobs is empty, but the documents in `generated_data/` stay.
 
@@ -102,16 +102,25 @@ FS_GENERATOR_THREADS=8 bash scripts/run_docker.sh -p EXPOSED_HTTP_PORT
 
 For more threads than the formula gives, give the JVM more heap: about 250 MB for each thread.
 
-Measured on 2026-11-30 in the Docker image, on Docker Desktop (Apple silicon, a VM with 18 processors and 7.7 GB of memory). The container had no limits: the maximum heap was 1,984 MB, thus 6 threads. Other programs used the computer at the same time. The values are the medians of 3 runs, with the range in parentheses:
+PDFBox renders each page at 300 DPI. libjpeg-turbo encodes the JPG through the Java FFM API when the computer has the library `libturbojpeg.so.0` with the TurboJPEG 3 API (libjpeg-turbo 3.0 or later). The Docker image has it (Alpine package `libturbojpeg`). On other computers, the app uses ImageIO, for example on macOS, and on Ubuntu 24.04, which has libjpeg-turbo 2.1 (the Maven image of the tests). The two encoders use quality 100, 4:2:0 chroma subsampling and 300 DPI, and give the same pixels. libjpeg-turbo encodes an A4 page in about 15 ms, ImageIO in about 95 ms. For each document in progress, libjpeg-turbo needs a copy of the page image outside the heap (35 MB for an A4 page) for a short time. At the first document, the log tells which encoder the app uses:
 
-| Job | 1 thread (`FS_GENERATOR_THREADS=1`) | 6 threads (default) |
-| --- | --- | --- |
-| 400 invoices | 164 ms for each invoice (156 to 166), 6.1 per second | 30.4 per second (29.7 to 31.1) |
-| 100 payslips | 125 ms for each payslip (120 to 130), 8.0 per second | 37.1 per second (36.7 to 38.3) |
-| 200 receipts | 52 ms for each receipt (48 to 53), 19.4 per second | 64 per second (63 to 91) |
+```text
+INFO  [com.ssdgen.generator.documents.PageImage] (document-1) libjpeg-turbo encodes the page images
+INFO  [com.ssdgen.generator.documents.PageImage] (document-1) ImageIO encodes the page images, because libjpeg-turbo with the TurboJPEG 3 API is not available: Cannot open library: libturbojpeg.so.0
+```
 
-- The peak RSS of the JVM was about 1 GB with 1 thread and 2.3 GB with 6 threads. The RSS is the committed heap plus about 0.3 GB.
-- In runs at the same time, 8 and 11 threads were up to 30 % faster than 6 threads, but the garbage collector then did full collections.
+Java 24 and later write a warning at the first native call, unless the JVM has the option `--enable-native-access=ALL-UNNAMED`. The manifest of the jar (`java -jar`, also in the Docker image), dev mode (the property `jvm.args` in `pom.xml`) and the tests (the property `argLine` in `pom.xml`) give this option. If you start the app in another way, for example from an IDE, add it to the JVM options.
+
+Measured on 2026-11-30 in the Docker image, on Docker Desktop (Apple silicon, a VM with 18 processors and 7.7 GB of memory). The container had no limits: the maximum heap was 1,984 MB, thus 6 threads. Other programs used the computer at the same time. The values are the medians of 3 runs, with the range in parentheses. The ImageIO runs used the image of the earlier version, in turn with the libjpeg-turbo runs:
+
+| Job | 1 thread (`FS_GENERATOR_THREADS=1`), libjpeg-turbo | 1 thread, ImageIO | 6 threads (default), libjpeg-turbo | 6 threads, ImageIO |
+| --- | --- | --- | --- | --- |
+| 400 invoices | 78 ms for each invoice (76 to 92) | 171 ms (164 to 173) | 52.8 per second (51.8 to 55.8) | 31.4 per second (28.9 to 31.7) |
+| 100 payslips | 46 ms for each payslip (46 to 54) | 139 ms (130 to 142) | 95.5 per second (82.9 to 101.4) | 43.0 per second (37.1 to 44.3) |
+| 200 receipts | 22 ms for each receipt (21 to 24) | 58 ms (56 to 63) | 150 per second (100 to 201) | 88.5 per second (87.2 to 93.1) |
+
+- The peak RSS of the JVM was up to 2.0 GB with 1 thread and 2.4 GB with 6 threads (ImageIO: 1.1 GB and 2.3 GB). The RSS is the committed heap plus about 0.3 GB. With libjpeg-turbo, the documents end sooner, thus the garbage collector lets the heap grow more.
+- In runs at the same time, 8 and 11 threads were up to 30 % faster than 6 threads, but the garbage collector then did full collections (measured with ImageIO).
 
 ### Local build
 
@@ -143,7 +152,7 @@ Generate these documents via the API web interface by launching:
 mvn quarkus:dev -Dmaven.test.skip=true
 ```
 
-`-Dmaven.test.skip=true` keeps dev mode from compiling the test sources: it ignores the test exclusions in `pom.xml`, and the excluded launchers don't compile.
+`-Dmaven.test.skip=true` keeps dev mode from compiling the test sources: it ignores the test exclusions in `pom.xml`, and the excluded launchers don't compile. Dev mode starts the JVM with the arguments in the property `jvm.args` of `pom.xml` (`--enable-native-access=ALL-UNNAMED`, see "Speed and memory"). `-Djvm.args=...` replaces them, thus add this option when you set other JVM arguments.
 
 Without a local JDK, run dev mode in the Maven image. In a container, the app must listen on all interfaces:
 

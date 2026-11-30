@@ -7,14 +7,10 @@ import com.ssdgen.generator.documents.data.model.PayslipModel;
 import com.ssdgen.generator.documents.layout.PayslipLayout;
 import com.ssdgen.generator.documents.layout.payslip.GenericPayslipLayout;
 import org.apache.pdfbox.pdmodel.PDDocument;
-import org.apache.pdfbox.rendering.ImageType;
-import org.apache.pdfbox.rendering.PDFRenderer;
-import org.apache.pdfbox.tools.imageio.ImageIOUtil;
 
 import javax.xml.stream.XMLOutputFactory;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamWriter;
-import java.awt.image.BufferedImage;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -59,10 +55,7 @@ public class PayslipGenerator {
                 new GsonBuilder().setPrettyPrinting().create().toJson(annot, jsonWriter);
             }
 
-            // Export as img
-            PDFRenderer pdfRenderer = new PDFRenderer(document);
-            BufferedImage bim = pdfRenderer.renderImageWithDPI(0, 300, ImageType.RGB);
-            ImageIOUtil.writeImage(bim, img.toString(), 300);
+            PageImage.write(document, img);
 
             endXml(xmlout);
             if (xmloutEval != null) {
