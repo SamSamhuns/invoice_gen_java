@@ -83,6 +83,9 @@ public enum EntityTag {
     DS, // start date
     SD, // seniority date
     BS, // monthly base salary
+    RS, // reference salary: the lowest monthly salary of the coefficient
+    HR, // hourly rate of the base salary
+    MH, // monthly hours of the base salary
     PP, // pay period
     PPS, // first day of the pay period
     PPE, // last day of the pay period

@@ -26,6 +26,9 @@ public class PayslipAnnotModel {
         private String entry_date;
         private String seniority_date;
         private String monthly_salary;
+        private String reference_salary;
+        private String hourly_rate;
+        private String monthly_hours;
 
         public void setEmployeeName(String employeeName) {
             this.employee_name = employeeName;
@@ -69,6 +72,18 @@ public class PayslipAnnotModel {
 
         public void setMonthlySalary(String monthlySalary) {
             this.monthly_salary = monthlySalary;
+        }
+
+        public void setReferenceSalary(String referenceSalary) {
+            this.reference_salary = referenceSalary;
+        }
+
+        public void setHourlyRate(String hourlyRate) {
+            this.hourly_rate = hourlyRate;
+        }
+
+        public void setMonthlyHours(String monthlyHours) {
+            this.monthly_hours = monthlyHours;
         }
     }
 

@@ -269,7 +269,9 @@ public class EmployeeInfoPayslipBox extends ElementBox {
 
         Label.setPadding(0, 0, 2, 0);
         companyIDContainer.addElement(Label);
-        SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getHourlyRate());
+        SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getHourlyRate(),
+                EntityTag.HR);
+        annot.getEmployee().setHourlyRate(shown(model.getEmployeeInformation().getHourlyRate()));
         Value.setPadding(0, 0, 3, 0);
         companyIDContainer.addElement(Value);
 
@@ -306,7 +308,8 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         Label.setPadding(0, 0, 2, 0);
         companyIDContainer.addElement(Label);
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0,
-                model.getEmployeeInformation().getMonthlyPayRef());
+                model.getEmployeeInformation().getMonthlyPayRef(), EntityTag.RS);
+        annot.getEmployee().setReferenceSalary(shown(model.getEmployeeInformation().getMonthlyPayRef()));
         Value.setPadding(0, 0, 3, 0);
         companyIDContainer.addElement(Value);
 
@@ -340,7 +343,9 @@ public class EmployeeInfoPayslipBox extends ElementBox {
                 model.getEmployeeInformation().getTimeTableLabel());
         Label.setPadding(0, 0, 2, 0);
         companyIDContainer.addElement(Label);
-        SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getTimetable());
+        SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getTimetable(),
+                EntityTag.MH);
+        annot.getEmployee().setMonthlyHours(shown(model.getEmployeeInformation().getTimetable()));
         Value.setPadding(0, 0, 3, 0);
         companyIDContainer.addElement(Value);
 
@@ -813,12 +818,16 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         Value8.setWidth(configRow[3]);
         ligne2.addElement(Value8);
 
-        SimpleTextBox Value9 = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getTimetable());
+        SimpleTextBox Value9 = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getTimetable(),
+                EntityTag.MH);
+        annot.getEmployee().setMonthlyHours(shown(model.getEmployeeInformation().getTimetable()));
         Value9.setPadding(0, 0, 3, 0);
         Value9.setWidth(configRow[4]);
         ligne2.addElement(Value9);
 
-        SimpleTextBox Value10 = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getHourlyRate());
+        SimpleTextBox Value10 = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getHourlyRate(),
+                EntityTag.HR);
+        annot.getEmployee().setHourlyRate(shown(model.getEmployeeInformation().getHourlyRate()));
         Value10.setPadding(0, 0, 3, 0);
         Value10.setWidth(configRow[5]);
         ligne2.addElement(Value10);

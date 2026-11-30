@@ -20,7 +20,10 @@
     "coefficient": "Coefficient of the job in the collective agreement",
     "entry_date": "Date when the employee started",
     "seniority_date": "Start date of the seniority",
-    "monthly_salary": "Monthly base salary"
+    "monthly_salary": "Monthly base salary",
+    "reference_salary": "Reference salary: the lowest monthly salary of the coefficient",
+    "hourly_rate": "Hourly rate of the base salary",
+    "monthly_hours": "Monthly hours of the base salary: the monthly base salary / the hourly rate"
   },
   "payslip": {
     "pay_period": "Pay period, for example Nov 2021 or 11/2021",

@@ -13,6 +13,7 @@ import com.ssdgen.generator.documents.common.StandardFonts;
 import com.ssdgen.generator.documents.common.VerifCharEncoding;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.helper.HelperCommon;
+import com.ssdgen.generator.documents.data.model.EmployeeInformation;
 import com.ssdgen.generator.documents.data.model.IDNumbers;
 import com.ssdgen.generator.documents.data.model.InvoiceAnnotModel;
 import com.ssdgen.generator.documents.data.model.InvoiceModel;
@@ -69,6 +70,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -114,7 +116,8 @@ import static org.junit.Assume.assumeTrue;
  * <li>the ID row of a receipt shows no label without a value (RCPT-5),</li>
  * <li>the payslip totals are the sums of their printed lines (PAY-9),</li>
  * <li>the payslip zones are in the page and do not overlap (PAY-5),</li>
- * <li>no head word of the salary table breaks (VAL-11).</li>
+ * <li>no head word of the salary table breaks (VAL-11),</li>
+ * <li>the payslip hourly rate, monthly hours and reference salary have a JSON key and a tag (PAY-11).</li>
  * </ul>
  * The tests that make documents use the resource bundle. Without the bundle, JUnit skips them.
  */
@@ -838,6 +841,48 @@ public class DocumentGenerationTest {
                         words.contains(word.group(1)));
             }
         }
+    }
+
+    @Test
+    public void payslipHourlyRateHoursAndReferenceSalaryHaveAJsonKeyAndATag() throws Exception {
+        requireBundle();
+        // The JSON key in "employee" and the tag of each value
+        Map<String, String> tags = Map.of("hourly_rate", "HR", "monthly_hours", "MH", "reference_salary", "RS");
+        Set<String> shown = new TreeSet<>();
+        for (int seed = 0; seed < 200; seed++) {
+            LaidOutPayslip payslip = layOutPayslip(seed);
+            EmployeeInformation info = payslip.model().getEmployeeInformation();
+            Map<String, String> values = Map.of("hourly_rate", info.getHourlyRate(), "monthly_hours",
+                    info.getTimetable(), "reference_salary", info.getMonthlyPayRef());
+            JsonObject employee = new Gson().toJsonTree(payslip.annot()).getAsJsonObject().getAsJsonObject("employee");
+            List<String[]> words = new ArrayList<>();
+            Matcher word = WORD_TAG.matcher(payslip.xml());
+            while (word.find()) {
+                words.add(new String[] {word.group(1), word.group(2)});
+            }
+            for (Map.Entry<String, String> key : tags.entrySet()) {
+                String value = values.get(key.getKey());
+                boolean tagged = false;
+                for (String[] w : words) {
+                    // Before the fix, the words of the three values had the tag undefined, and the JSON had no key for
+                    // them (PAY-11). The salary table shows the hours and the hourly rate with the class of the column.
+                    if (w[0].equals(value)) {
+                        assertNotEquals("seed " + seed + ": " + key.getKey() + " " + value, "undefined", w[1]);
+                    }
+                    if (w[1].equals(key.getValue())) {
+                        assertEquals("seed " + seed + ": a word with the tag " + key.getValue(), value, w[0]);
+                        tagged = true;
+                    }
+                }
+                // The JSON has the value when the page shows it
+                assertEquals("seed " + seed + ": " + key.getKey(), tagged ? value : null,
+                        employee.has(key.getKey()) ? employee.get(key.getKey()).getAsString() : null);
+                if (tagged) {
+                    shown.add(key.getKey());
+                }
+            }
+        }
+        assertEquals(tags.keySet(), shown);
     }
 
     // Makes the layout of the payslip of the seed, without the image

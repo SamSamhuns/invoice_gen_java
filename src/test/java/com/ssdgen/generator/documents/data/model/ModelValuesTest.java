@@ -36,9 +36,9 @@ import static org.junit.Assume.assumeNotNull;
 /**
  * Regression tests for values that the model makes: the number of products (VAL-6), the SWIFT codes (VAL-9), the date
  * formats (VAL-3), the client names (ANN-2), the amounts of invoices (VAL-1) and receipts (RCPT-1), the payslip
- * salary (PAY-2), the language of the receipt labels and products (DATA-4), the labels that two languages share
- * (DATA-3), and the labels of each receipt list (DATA-5). The tests that use the resource bundle are skipped without
- * it.
+ * salary (PAY-2) and its overtime rate (PAY-10), the language of the receipt labels and products (DATA-4), the labels
+ * that two languages share (DATA-3), and the labels of each receipt list (DATA-5). The tests that use the resource
+ * bundle are skipped without it.
  */
 public class ModelValuesTest {
 
@@ -312,14 +312,20 @@ public class ModelValuesTest {
     }
 
     @Test
-    public void payslipOvertimeIsHoursTimesRate() {
+    public void payslipOvertimeIsHoursTimes125PercentOfTheHourlyRate() {
         requireBundle();
         int overtimeLines = 0;
         for (int seed = 0; seed < 200; seed++) {
-            for (SalaryLine line : payLines(seed)) {
+            GenerationContext ctx = GenerationContext.generate(seed, NOW);
+            EmployeeInformation info = new EmployeeInformation.Generator().generate(ctx);
+            BigDecimal rate = new BigDecimal(info.getHourlyRate()).multiply(new BigDecimal("1.25"))
+                    .setScale(2, RoundingMode.HALF_UP);
+            for (SalaryLine line : new SalaryCotisationTable.Generator().generate(ctx, info).getSalaryTableLines()) {
                 if (line.getHeading().startsWith("Overtime")) {
-                    // Before the fix, the amount was hours x rate / 100
-                    assertEquals(line.getBase().multiply(line.getSalaryRate()).setScale(2, RoundingMode.HALF_UP),
+                    // Before the fix, the rate was the hourly rate + U(0, 10), or 19.23 from the data (PAY-10)
+                    assertEquals("seed " + seed + ": " + line.getHeading(), rate, line.getSalaryRate());
+                    // Before the fix, the amount was hours x rate / 100 (PAY-2)
+                    assertEquals(line.getBase().multiply(rate).setScale(2, RoundingMode.HALF_UP),
                             line.getEmployeeContributions());
                     overtimeLines++;
                 }

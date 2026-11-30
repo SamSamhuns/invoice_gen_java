@@ -283,6 +283,9 @@ The XML file of an invoice, a payslip or a receipt has a zone for each word (`ge
 | `DS` | Start date | payslip | `employee.entry_date` |
 | `SD` | Seniority date | payslip | `employee.seniority_date` |
 | `BS` | Monthly base salary | payslip | `employee.monthly_salary` |
+| `RS` | Reference salary: the lowest monthly salary of the coefficient | payslip | `employee.reference_salary` |
+| `HR` | Hourly rate of the base salary | payslip | `employee.hourly_rate` |
+| `MH` | Monthly hours of the base salary | payslip | `employee.monthly_hours` |
 | `PP` | Pay period | payslip | `payslip.pay_period` |
 | `PPS` | First day of the pay period | payslip | `payslip.period_start` |
 | `PPE` | Last day of the pay period | payslip | `payslip.period_end` |
