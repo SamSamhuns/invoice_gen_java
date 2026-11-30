@@ -422,7 +422,7 @@ public class InvoiceSSDLayout implements SSDLayout {
         boolean footerInLineForm = model.getRandom().nextBoolean();
         if(footerLine)
         {
-            invoicePage.addElement(new HorizontalLineBox(0,0, 30+invoicePage.getBBox().getWidth(), 0));
+            invoicePage.addElement(new HorizontalLineBox(0,0, invoicePage.getBBox().getWidth(), 0));
             invoicePage.addElement(new BorderBox(Color.WHITE,Color.WHITE, 0,0, 0, 0, 5));
         }
         if(footerInLineForm) {

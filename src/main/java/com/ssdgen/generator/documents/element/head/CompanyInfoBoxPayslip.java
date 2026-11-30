@@ -1,7 +1,9 @@
 package com.ssdgen.generator.documents.element.head;
 
+import com.ssdgen.generator.documents.common.VerifCharEncoding;
 import com.ssdgen.generator.documents.data.helper.HelperCommon;
 import com.ssdgen.generator.documents.data.model.IDNumbers;
+import com.ssdgen.generator.documents.data.model.InvoiceAnnotModel;
 import com.ssdgen.generator.documents.data.model.Model;
 import com.ssdgen.generator.documents.element.BoundingBox;
 import com.ssdgen.generator.documents.element.ElementBox;
@@ -65,12 +67,6 @@ public class CompanyInfoBoxPayslip extends ElementBox {
         this.idnumObj = model.getCompany().getIdNumbers();
         this.logo = HelperCommon.loadImage(document, "common/logo/" + model.getCompany().getLogo().getFullPath());
         this.idNames = idNumbersOrder.get(model.getRandom().nextInt(idNumbersOrder.size()));
-        this.init();
-    }
-
-    private void init() throws Exception {
-        container.addElement(concatContainersVertically(new ElementBox[] { getLogoBox(40, Color.GRAY),
-                getCompanyAddressBlock(), getCompanyContactBlock(), getCompanyIdBlock() }));
     }
 
     public ImageBox getLogoBox(float height, Color color) {
@@ -80,15 +76,20 @@ public class CompanyInfoBoxPayslip extends ElementBox {
         return logoBox;
     }
 
-    public VerticalContainer getCompanyAddressBlock() throws Exception {
+    /** The name and the address of the company. The block puts the text that the page shows into the annotation. */
+    public VerticalContainer getCompanyAddressBlock(InvoiceAnnotModel.Vendor annot) throws Exception {
         VerticalContainer addContainer = new VerticalContainer(0, 0, 0);
         SimpleTextBox name = new SimpleTextBox(fontB, fontSize, 0, 0, model.getCompany().getName(), "SN");
         // name.setEntityName("SN");
         addContainer.addElement(name);
+        annot.setVendorName(VerifCharEncoding.shownText(model.getCompany().getName(), fontB));
+        // the parts of the address that the page shows, in the order of the page
+        List<String> address = new ArrayList<>();
         SimpleTextBox adresse1 = new SimpleTextBox(font, fontSize, 0, 0, model.getCompany().getAddress().getLine1(),
                 "SA");
         // adresse1.setEntityName("SA");
         addContainer.addElement(adresse1);
+        address.add(model.getCompany().getAddress().getLine1());
 
         if (model.getCompany().getAddress().getLine2() != null
                 && model.getCompany().getAddress().getLine2().length() > 0) {
@@ -96,6 +97,7 @@ public class CompanyInfoBoxPayslip extends ElementBox {
                     "SA");
             // adresse2.setEntityName("SA");
             addContainer.addElement(adresse2);
+            address.add(model.getCompany().getAddress().getLine2());
         }
 
         if (model.getCompany().getAddress().getLine3() != null
@@ -104,6 +106,7 @@ public class CompanyInfoBoxPayslip extends ElementBox {
                     "SA");
             // adresse3.setEntityName("SA");
             addContainer.addElement(adresse3);
+            address.add(model.getCompany().getAddress().getLine3());
         }
 
         HorizontalContainer cityContainer = new HorizontalContainer(0, 0);
@@ -115,6 +118,9 @@ public class CompanyInfoBoxPayslip extends ElementBox {
         // city.setEntityName("SA");
         cityContainer.addElement(city);
         addContainer.addElement(cityContainer);
+        address.add(model.getCompany().getAddress().getZip());
+        address.add(model.getCompany().getAddress().getCity());
+        annot.setVendorPOBox(VerifCharEncoding.shownText(model.getCompany().getAddress().getZip(), font));
 
         if (model.getCompany().getAddress().getCountry() != null
                 && model.getCompany().getAddress().getCountry().length() > 0) {
@@ -122,7 +128,9 @@ public class CompanyInfoBoxPayslip extends ElementBox {
                     model.getCompany().getAddress().getCountry(), "SA");
             // country.setEntityName("SA");
             addContainer.addElement(country);
+            address.add(model.getCompany().getAddress().getCountry());
         }
+        annot.setVendorAddr(VerifCharEncoding.shownText(String.join(" ", address), font));
         return addContainer;
     }
 
@@ -191,68 +199,6 @@ public class CompanyInfoBoxPayslip extends ElementBox {
         return addContainer;
     }
 
-    public VerticalContainer getCompanyContactBlock() throws Exception {
-        VerticalContainer contactContainer = new VerticalContainer(0, 0, 0);
-
-        if (model.getCompany().getContact().getPhoneValue() != null
-                && model.getCompany().getContact().getPhoneValue().length() > 0) {
-            HorizontalContainer phoneContainer = new HorizontalContainer(0, 0);
-            SimpleTextBox phoneLabel = new SimpleTextBox(font, fontSize, 0, 0,
-                    model.getCompany().getContact().getPhoneLabel());
-            phoneLabel.setPadding(0, 0, 5, 0);
-            phoneContainer.addElement(phoneLabel);
-            SimpleTextBox phoneValue = new SimpleTextBox(font, fontSize, 0, 0,
-                    model.getCompany().getContact().getPhoneValue(), "SCN");
-            phoneValue.setPadding(5, 0, 0, 0);
-            // phoneValue.setEntityName("SCN");
-            phoneContainer.addElement(phoneValue);
-            // phoneContainer.setBackgroundColor(Color.PINK);
-            contactContainer.addElement(phoneContainer);
-        }
-
-        if (model.getCompany().getContact().getFaxValue() != null
-                && model.getCompany().getContact().getFaxValue().length() > 0) {
-            HorizontalContainer faxContainer = new HorizontalContainer(0, 0);
-            SimpleTextBox faxLabel = new SimpleTextBox(font, fontSize, 0, 0,
-                    model.getCompany().getContact().getFaxLabel());
-            faxLabel.setPadding(0, 0, 5, 0);
-            faxContainer.addElement(faxLabel);
-            SimpleTextBox faxValue = new SimpleTextBox(font, fontSize, 0, 0,
-                    model.getCompany().getContact().getFaxValue(), "SFAX");
-            faxValue.setPadding(5, 0, 0, 0);
-            // faxValue.setEntityName("SFAX");
-            faxContainer.addElement(faxValue);
-            contactContainer.addElement(faxContainer);
-        }
-
-        if (model.getCompany().getEmail() != null && model.getCompany().getEmail().length() > 0) {
-            HorizontalContainer emailContainer = new HorizontalContainer(0, 0);
-            SimpleTextBox emailLabel = new SimpleTextBox(font, fontSize, 0, 0, "Email");
-            emailLabel.setPadding(0, 0, 10, 0);
-            emailContainer.addElement(emailLabel);
-            SimpleTextBox emailValue = new SimpleTextBox(font, fontSize, 0, 0, model.getCompany().getEmail(), "SEMAIL");
-            emailValue.setPadding(5, 0, 0, 0);
-            // emailValue.setEntityName("SEMAIL");
-            emailContainer.addElement(emailValue);
-            contactContainer.addElement(emailContainer);
-        }
-
-        if (model.getCompany().getWebsite() != null && model.getCompany().getWebsite().length() > 0) {
-            HorizontalContainer websiteContainer = new HorizontalContainer(0, 0);
-            SimpleTextBox websiteLabel = new SimpleTextBox(font, fontSize, 0, 0, "Website");
-            websiteLabel.setPadding(0, 0, 10, 0);
-            websiteContainer.addElement(websiteLabel);
-            SimpleTextBox websiteValue = new SimpleTextBox(font, fontSize, 0, 0, model.getCompany().getWebsite(),
-                    "SWEB");
-            websiteValue.setPadding(5, 0, 0, 0);
-            // websiteValue.setEntityName("SWEB");
-            websiteContainer.addElement(websiteValue);
-            contactContainer.addElement(websiteContainer);
-        }
-
-        return contactContainer;
-    }
-
     public HorizontalContainer getCompanyContactLine() throws Exception {
         HorizontalContainer contactContainer = new HorizontalContainer(0, 0);
 
@@ -306,11 +252,23 @@ public class CompanyInfoBoxPayslip extends ElementBox {
         return contactContainer;
     }
 
-    public VerticalContainer getCompanyIdBlock() throws Exception {
+    /**
+     * The ID numbers of the company. The block shows only the numbers that the company has. The Siret, NAF (Toa), Siren
+     * (Cid) and RCS numbers are only for French companies. After this call, getIdNames() gives the names of the numbers
+     * that the block shows. The block puts the VAT number that the page shows (the TRN in the UAE) into the annotation.
+     */
+    public VerticalContainer getCompanyIdBlock(InvoiceAnnotModel.Vendor annot) throws Exception {
         VerticalContainer idContainer = new VerticalContainer(0, 0, 0);
-        this.idNames = idNumbersOrder.get(model.getRandom().nextInt(idNumbersOrder.size()));
+        List<String> shownIdNames = new ArrayList<>();
 
-        for (String idName : idNames) {
+        for (String idName : idNumbersOrder.get(model.getRandom().nextInt(idNumbersOrder.size()))) {
+            // The RCS line shows the Siren number (Cid)
+            String value = model.callviaName(idnumObj, "get" + (idName.equals("Rcs") ? "Cid" : idName) + "Value")
+                    .toString();
+            if (value.isEmpty()) {
+                continue;
+            }
+            shownIdNames.add(idName);
             HorizontalContainer companyIDContainer = new HorizontalContainer(0, 0);
             if (idName.equals("Rcs")) // Special because not available in IDNumbers
             {
@@ -322,26 +280,28 @@ public class CompanyInfoBoxPayslip extends ElementBox {
                         model.getCompany().getAddress().getCity(), "SA");
                 RCSValue1.setPadding(0, 0, 2, 0);
                 companyIDContainer.addElement(RCSValue1);
-                SimpleTextBox RCSValue2 = new SimpleTextBox(font, fontSize, 0, 0, idnumObj.getCidValue(), "SCID");
+                SimpleTextBox RCSValue2 = new SimpleTextBox(font, fontSize, 0, 0, value, "SCID");
                 RCSValue2.setPadding(0, 0, 2, 0);
                 companyIDContainer.addElement(RCSValue2);
             } else {
                 String labelName = "get" + idName + "Label";
-                String valueName = "get" + idName + "Value";
                 SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0,
                         model.callviaName(idnumObj, labelName).toString());
                 Label.setPadding(0, 0, 2, 0);
                 // Label.setEntityName("S" + idName.toUpperCase()+"H");
                 companyIDContainer.addElement(Label);
-                SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0,
-                        model.callviaName(idnumObj, valueName).toString(), "S" + idName.toUpperCase());
+                SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, value, "S" + idName.toUpperCase());
                 // Value.setEntityName("S" + idName.toUpperCase());
                 Value.setPadding(0, 0, 3, 0);
                 companyIDContainer.addElement(Value);
+                if (idName.equals("Vat")) {
+                    annot.setVendorTrn(VerifCharEncoding.shownText(value, font));
+                }
             }
 
             idContainer.addElement(companyIDContainer);
         }
+        this.idNames = shownIdNames.toArray(new String[0]);
 
         return idContainer;
     }

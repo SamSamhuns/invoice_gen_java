@@ -18,7 +18,7 @@ def convert_to_donut(dataset_dir, doc_type=None):
     """Write dataset_dir/metadata.jsonl and return the skipped documents.
 
     doc_type: use only the files that have this type as the first part of their name, for example invoice in
-    invoice_Amazon_3.json or payslip in payslip-1.jpg.
+    invoice_Amazon_3.json or payslip in payslip_1.jpg.
     """
     root = Path(dataset_dir)
     documents = {}

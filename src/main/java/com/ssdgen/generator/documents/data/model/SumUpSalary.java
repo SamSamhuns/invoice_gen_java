@@ -48,19 +48,14 @@ public class SumUpSalary {
         this.brut = brut;
     }
 
-    public String getNetImposabletLabel() {
-        List<String> labels = new ArrayList<String>(Collections.singletonList("Net imposable : "));
-        return labels.get(this.random.nextInt(labels.size()));
-    }
-
     public String getNetAvantImpotLabel() {
         List<String> labels = new ArrayList<String>(
-                Collections.singletonList("Net à payer avant impôt sur le revenue :"));
+                Collections.singletonList("Net pay before income tax :"));
         return labels.get(this.random.nextInt(labels.size()));
     }
 
     public String getNetApayerLabel() {
-        List<String> labels = new ArrayList<String>(Arrays.asList("Net à payer :", "Salaire Net à payer"));
+        List<String> labels = new ArrayList<String>(Arrays.asList("Net pay :", "Net salary to pay"));
         return labels.get(this.random.nextInt(labels.size()));
     }
 

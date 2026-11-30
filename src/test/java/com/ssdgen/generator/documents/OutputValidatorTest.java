@@ -57,7 +57,7 @@ public class OutputValidatorTest {
             PayslipModel payslip = new PayslipModel.Generator().generate(GenerationContext.generate(100 + i, NOW));
             PayslipGenerator.getInstance().generatePayslip(new GenericPayslipLayout(), payslip,
                     dir.resolve("payslip_" + i + ".pdf"), dir.resolve("payslip_" + i + ".xml"),
-                    dir.resolve("payslip_" + i + ".jpg"), null);
+                    dir.resolve("payslip_" + i + ".jpg"), dir.resolve("payslip_" + i + ".json"), null);
             ReceiptModel receipt = new ReceiptModel.Generator().generate(GenerationContext.generate(200 + i, NOW));
             ReceiptGenerator.getInstance().generateReceipt(new GenericReceiptLayout(), receipt,
                     dir.resolve("receipt_" + i + ".pdf"), dir.resolve("receipt_" + i + ".xml"),

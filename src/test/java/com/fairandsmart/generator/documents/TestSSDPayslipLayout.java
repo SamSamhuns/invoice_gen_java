@@ -19,6 +19,7 @@ public void test() throws Exception {
                 "target/SSDPayslip/pdf",
                 "target/SSDPayslip/xml",
                 "target/SSDPayslip/img",
+                "target/SSDPayslip/json",
                 "target/SSDPayslip/xmlEval");
 
         for (String dirs : artefact_dirs) {
@@ -36,12 +37,13 @@ public void test() throws Exception {
                 Path pdf = Paths.get("target/SSDPayslip/pdf/payslip-"+ i + ".pdf");
                 Path xml = Paths.get("target/SSDPayslip/xml/payslip-"+ i + ".xml");
                 Path img = Paths.get("target/SSDPayslip/img/payslip-"+ i + ".jpg");
+                Path json = Paths.get("target/SSDPayslip/json/payslip-"+ i + ".json");
                 Path xmlForEval = Paths.get("target/SSDPayslip/xmlEval/payslip-"+ i + ".xml");
 
                 GenerationContext ctx = GenerationContext.generate();
                 PayslipModel model = new PayslipModel.Generator().generate(ctx);
                 GenericPayslipLayout layout = new GenericPayslipLayout();
-                PayslipGenerator.getInstance().generatePayslip(layout, model, pdf, xml, img, xmlForEval);
+                PayslipGenerator.getInstance().generatePayslip(layout, model, pdf, xml, img, json, xmlForEval);
         }
 }
 }

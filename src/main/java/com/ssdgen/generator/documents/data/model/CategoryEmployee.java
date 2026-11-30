@@ -6,6 +6,8 @@ public class CategoryEmployee {
 
     private String category_code;
     private String category;
+    // the category of the coefficient range in categorie_coeff.json
+    private String coeff_category;
     List<Job> list_job;
 
     public CategoryEmployee() {
@@ -23,6 +25,10 @@ public class CategoryEmployee {
 
     public String getCategorie() {
         return category;
+    }
+
+    public String getCoeffCategory() {
+        return coeff_category;
     }
 
     public List<Job> getList_job() {

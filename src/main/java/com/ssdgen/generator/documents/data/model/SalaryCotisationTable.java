@@ -68,14 +68,14 @@ public class SalaryCotisationTable {
         int rnd = random.nextInt(2);
         switch (rnd) {
             case 0:
-                SalaryLine s = new SalaryLine(0, "Total des retenues", 0, 0, listCot.get(0), 0, listCot.get(1));
+                SalaryLine s = new SalaryLine(0, "Total deductions", 0, 0, listCot.get(0), 0, listCot.get(1));
                 totalCot.add(s);
                 break;
             case 1:
-                SalaryLine s1 = new SalaryLine(0, "TOTAL CONTRIBUTIONS ET COTISATIONS SALARIALES", 0, 0, listCot.get(0),
+                SalaryLine s1 = new SalaryLine(0, "TOTAL EMPLOYEE CONTRIBUTIONS", 0, 0, listCot.get(0),
                         0, 0);
                 totalCot.add(s1);
-                SalaryLine s2 = new SalaryLine(0, "TOTAL CONTRIBUTIONS ET COTISATIONS PATRONALES", 0, 0, 0, 0,
+                SalaryLine s2 = new SalaryLine(0, "TOTAL EMPLOYER CONTRIBUTIONS", 0, 0, 0, 0,
                         listCot.get(1));
                 totalCot.add(s2);
                 break;
@@ -382,23 +382,35 @@ public class SalaryCotisationTable {
                 s.setEmployeeContributions(base);
                 salaryTableContainer.addLineSalary(s);
 
+                // The pay lines between the base salary and the gross salary. In the file, base 1 is the base
+                // salary, base 2 is a random base, and salary rate 2 is the hourly rate plus up to 10.
+                // - overtime (the base is a number of hours): amount = hours x rate
+                // - bonus (base 1): amount = base salary x rate / 100
+                // - fixed amount, for example a benefit in kind (a base and no rate): amount = base
+                // - subtotal (no base and no rate): amount = the sum of the lines above it. The gross salary does not
+                //   include it.
+                // gross salary = base salary + the amounts of the lines that are not subtotals
                 for (int i = 1; i < composantesRemunLines.size() - 1; i++) {
                     SalaryLine s1 = composantesRemunLines.get(i);
-                    // base
-                    if (s1.getBase() == 1)
+                    boolean bonus = s1.getBase() == 1;
+                    if (bonus)
                         s1.setBase(base);
                     else if (s1.getBase() == 2)
                         s1.setBase(salaryTableContainer.random.nextFloat() * 200);
-                    // taux
                     if (s1.getSalaryRate() == 2)
                         s1.setSalaryRate(tauxHorr + salaryTableContainer.random.nextFloat() * 10);
-                    // cotisations salarié
-                    if (s1.getBase() != 0 && s1.getSalaryRate() != 0)
-                        s1.setEmployeeContributions(s1.getSalaryRate() * s1.getBase() / 100);
-                    else if (s1.getBase() != 0 && s1.getSalaryRate() == 0)
-                        s1.setEmployeeContributions(s1.getBase());
+                    if (s1.getBase() == 0 && s1.getSalaryRate() == 0) {
+                        s1.setEmployeeContributions(brut);
+                    } else {
+                        if (s1.getSalaryRate() == 0)
+                            s1.setEmployeeContributions(s1.getBase());
+                        else if (bonus)
+                            s1.setEmployeeContributions(s1.getBase() * s1.getSalaryRate() / 100);
+                        else
+                            s1.setEmployeeContributions(s1.getBase() * s1.getSalaryRate());
+                        brut += s1.getEmployeeContributions();
+                    }
                     salaryTableContainer.addLineSalary(s1);
-                    brut += s1.getEmployeeContributions();
                 }
                 salaryTableContainer.setBrutSalary(brut);
 
@@ -494,7 +506,7 @@ public class SalaryCotisationTable {
             // Total imposable
             float netImpos = brut - totalRetenue.get(0);
             salaryTableContainer.setNetImposabel(netImpos);
-            SalaryLine netimposable = new SalaryLine(0, "Net Imposable ", 0, 0, netImpos, 0, 0);
+            SalaryLine netimposable = new SalaryLine(0, "Net taxable", 0, 0, netImpos, 0, 0);
             salaryTableContainer.addLineSalary(netimposable);
 
             // csg non deductible
@@ -519,7 +531,7 @@ public class SalaryCotisationTable {
 
             salaryTableContainer.setNetSalary(net);
             // net à payer avnt impot sur le revenue
-            SalaryLine s1 = new SalaryLine(0, "NET À PAYER AVANT IMPOT SUR LE REVENU", 0, 0, net, 0, 0);
+            SalaryLine s1 = new SalaryLine(0, "NET PAY BEFORE INCOME TAX", 0, 0, net, 0, 0);
             salaryTableContainer.addLineSalary(s1);
             //
             return salaryTableContainer;

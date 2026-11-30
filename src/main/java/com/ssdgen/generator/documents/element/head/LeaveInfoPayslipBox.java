@@ -1,5 +1,6 @@
 package com.ssdgen.generator.documents.element.head;
 
+import com.ssdgen.generator.documents.data.model.EmployeeInformation;
 import com.ssdgen.generator.documents.data.model.IDNumbers;
 import com.ssdgen.generator.documents.data.model.PayslipModel;
 import com.ssdgen.generator.documents.element.BoundingBox;
@@ -14,6 +15,8 @@ import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.font.PDFont;
 
 import javax.xml.stream.XMLStreamWriter;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
 
 public class LeaveInfoPayslipBox extends ElementBox {
 
@@ -61,7 +64,9 @@ public class LeaveInfoPayslipBox extends ElementBox {
         SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0, model.getLeaveInformation().getDateLabel());
         Label.setPadding(0, 0, 2, 0);
         companyIDContainer.addElement(Label);
-        SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, model.getLeaveInformation().getDate().toString());
+        List<DateTimeFormatter> formats = EmployeeInformation.Generator.dateFormats;
+        DateTimeFormatter format = formats.get(model.getRandom().nextInt(formats.size()));
+        SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, format.format(model.getLeaveInformation().getDate()));
         // Value.setEntityName("S" + idName.toUpperCase());
         Value.setPadding(0, 0, 3, 0);
         companyIDContainer.addElement(Value);
@@ -107,14 +112,14 @@ public class LeaveInfoPayslipBox extends ElementBox {
         HorizontalContainer pris = new HorizontalContainer(0, 0);
         HorizontalContainer solde = new HorizontalContainer(0, 0);
 
-        SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0, "Congés payés");
+        SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0, "Paid leave");
         Label.setPadding(0, 0, 2, 0);
         titleContainer.addElement(Label);
         // Label.setWidth(configRow[0]);
         idContainer.addElement(titleContainer);
 
         // encours
-        SimpleTextBox Label0 = new SimpleTextBox(font, fontSize, 0, 0, "En cours");
+        SimpleTextBox Label0 = new SimpleTextBox(font, fontSize, 0, 0, "Current");
         Label0.setPadding(0, 0, 2, 0);
         Label0.setWidth(configRow[0]);
         encours.addElement(Label0);
@@ -183,13 +188,13 @@ public class LeaveInfoPayslipBox extends ElementBox {
         Label.setWidth(configRow[0]);
         titleContainer.addElement(Label);
 
-        SimpleTextBox Label1 = new SimpleTextBox(font, fontSize, 0, 0, "CP N-1");
+        SimpleTextBox Label1 = new SimpleTextBox(font, fontSize, 0, 0, "Leave N-1");
         // Label1.setEntityName("LDH");
         Label1.setPadding(0, 0, 2, 0);
         Label1.setWidth(configRow[1]);
         titleContainer.addElement(Label1);
 
-        SimpleTextBox Label2 = new SimpleTextBox(font, fontSize, 0, 0, "CP N");
+        SimpleTextBox Label2 = new SimpleTextBox(font, fontSize, 0, 0, "Leave N");
         Label2.setPadding(0, 0, 2, 0);
         Label2.setWidth(configRow[2]);
         titleContainer.addElement(Label2);
@@ -272,7 +277,7 @@ public class LeaveInfoPayslipBox extends ElementBox {
         HorizontalContainer encours = new HorizontalContainer(0, 0);
         HorizontalContainer acquis = new HorizontalContainer(0, 0);
 
-        SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0, "Congé payés");
+        SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0, "Paid leave");
         Label.setPadding(0, 0, 2, 0);
         Label.setWidth(configRow[0]);
         titleContainer.addElement(Label);
@@ -295,7 +300,7 @@ public class LeaveInfoPayslipBox extends ElementBox {
         idContainer.addElement(titleContainer);
 
         // Ecquis
-        SimpleTextBox Label4 = new SimpleTextBox(font, fontSize, 0, 0, "ACQUIS");
+        SimpleTextBox Label4 = new SimpleTextBox(font, fontSize, 0, 0, "EARNED");
         // Label4.setEntityName("LDH");
         Label4.setPadding(0, 0, 2, 0);
         Label4.setWidth(configRow[0]);
@@ -325,7 +330,7 @@ public class LeaveInfoPayslipBox extends ElementBox {
         idContainer.addElement(acquis);
 
         // Encours
-        SimpleTextBox Label5 = new SimpleTextBox(font, fontSize, 0, 0, "EN COURS");
+        SimpleTextBox Label5 = new SimpleTextBox(font, fontSize, 0, 0, "CURRENT");
         Label5.setPadding(0, 0, 2, 0);
         Label5.setWidth(configRow[0]);
         encours.addElement(Label5);
@@ -364,7 +369,7 @@ public class LeaveInfoPayslipBox extends ElementBox {
 
         idContainer.addElement(new HorizontalLineBox(0, 0, 155f, 0));
 
-        SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0, "Congé payés");
+        SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0, "Paid leave");
         Label.setPadding(0, 0, 2, 0);
         Label.setWidth(configRow[0]);
         titleContainer.addElement(Label);
@@ -388,7 +393,7 @@ public class LeaveInfoPayslipBox extends ElementBox {
         idContainer.addElement(titleContainer);
 
         // Ecquis
-        SimpleTextBox Label4 = new SimpleTextBox(font, fontSize, 0, 0, "ACQUIS");
+        SimpleTextBox Label4 = new SimpleTextBox(font, fontSize, 0, 0, "EARNED");
         // Label4.setEntityName("LDH");
         Label4.setPadding(0, 0, 2, 0);
         Label4.setWidth(configRow[0]);
@@ -418,7 +423,7 @@ public class LeaveInfoPayslipBox extends ElementBox {
         idContainer.addElement(acquis);
 
         // Encours
-        SimpleTextBox Label5 = new SimpleTextBox(font, fontSize, 0, 0, "EN COURS");
+        SimpleTextBox Label5 = new SimpleTextBox(font, fontSize, 0, 0, "CURRENT");
         Label5.setPadding(0, 0, 2, 0);
         Label5.setWidth(configRow[0]);
         encours.addElement(Label5);

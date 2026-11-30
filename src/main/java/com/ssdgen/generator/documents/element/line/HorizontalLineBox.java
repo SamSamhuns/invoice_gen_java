@@ -8,10 +8,15 @@ import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import java.awt.Color;
 import javax.xml.stream.XMLStreamWriter;
 
+/**
+ * A horizontal line at y = posY, from x = posX to x = targetX. The line does not use targetY. The box keeps the start
+ * of the line, and the line keeps the offset of its end, thus translate() moves the two ends. A container moves the
+ * box to its next free slot. Thus for a line in a container, give posX = 0: targetX is the length of the line.
+ */
 public class HorizontalLineBox extends ElementBox {
 
-    private final float targetX;
-    private final float targetY;
+    // the offset of the end of the line from its start
+    private final float dx;
     private final float lineWidth;
     private final BoundingBox box;
     private Color strokeColor;
@@ -30,8 +35,7 @@ public class HorizontalLineBox extends ElementBox {
 
     public HorizontalLineBox(float posX, float posY, float targetX, float targetY, float lineWidth, Color strokeColor) {
         this.lineWidth = lineWidth;
-        this.targetX = targetX;
-        this.targetY = targetY;
+        this.dx = targetX - posX;
         this.strokeColor = strokeColor;
         this.box = new BoundingBox(posX, posY, 0, 0);
     }
@@ -64,7 +68,7 @@ public class HorizontalLineBox extends ElementBox {
     public void build(PDPageContentStream stream, XMLStreamWriter writer) throws Exception {
         stream.setLineWidth(lineWidth);
         stream.moveTo(this.getBBox().getPosX(), this.getBBox().getPosY());
-        stream.lineTo(targetX, this.getBBox().getPosY());
+        stream.lineTo(this.getBBox().getPosX() + dx, this.getBBox().getPosY());
         stream.closePath();
         stream.setStrokingColor(strokeColor);
         stream.stroke();

@@ -358,7 +358,7 @@ public class ProductTableBox extends ElementBox {
         row1.setBackgroundColor(hdrBgColor);
 
         vContainer.addElement(row1);
-        vContainer.addElement(new HorizontalLineBox(0, 0, tableRightPosX, 0, lineStrokeColor));
+        vContainer.addElement(new HorizontalLineBox(0, 0, tableWidth, 0, lineStrokeColor));
         vContainer.addElement(new BorderBox(white, white, 0, 0, 0, 0, 5));
 
         // table item list body
@@ -442,7 +442,7 @@ public class ProductTableBox extends ElementBox {
         }
 
         vContainer.addElement(new BorderBox(white, white, 0, 0, 0, 0, 5));
-        vContainer.addElement(new HorizontalLineBox(0, 0, tableRightPosX, 0, lineStrokeColor));
+        vContainer.addElement(new HorizontalLineBox(0, 0, tableWidth, 0, lineStrokeColor));
         float tableItemsHeight = vContainer.getBBox().getHeight() - tableTopTextHeight;
         vContainer.addElement(new SimpleTextBox(fontN, 9, 0, 0, ""));
         vContainer.addElement(new BorderBox(white, white, 0, 0, 0, 0, 5));
@@ -488,7 +488,7 @@ public class ProductTableBox extends ElementBox {
                         break;
                 }
             }
-            vContainer.addElement(new HorizontalLineBox(0, 0, tableRightPosX, 0, lineStrokeColor));
+            vContainer.addElement(new HorizontalLineBox(0, 0, tableWidth, 0, lineStrokeColor));
         } else if (proba.get("table_footer_single_row")) {
             // Footer Labels for final total amount, tax and discount
             TableRowBox titleTotalInvoice = new TableRowBox(configRow, 0, 0);
@@ -502,7 +502,7 @@ public class ProductTableBox extends ElementBox {
 
             vContainer.addElement(new SimpleTextBox(fontN, 9, 0, 0, ""));
             vContainer.addElement(new BorderBox(white, white, 0, 0, 0, 0, 5));
-            vContainer.addElement(new HorizontalLineBox(0, 0, tableRightPosX, 0, lineStrokeColor));
+            vContainer.addElement(new HorizontalLineBox(0, 0, tableWidth, 0, lineStrokeColor));
             vContainer.addElement(new BorderBox(white, white, 0, 0, 0, 0, 5));
 
             // Footer Numerical formatted values for final total amount, tax and discount
@@ -539,13 +539,13 @@ public class ProductTableBox extends ElementBox {
             vContainer.addElement(totalInvoice1);
 
             vContainer.addElement(new BorderBox(white, white, 0, 0, 0, 0, 5));
-            vContainer.addElement(new HorizontalLineBox(0, 0, tableRightPosX, 0, lineStrokeColor));
+            vContainer.addElement(new HorizontalLineBox(0, 0, tableWidth, 0, lineStrokeColor));
             vContainer.addElement(new BorderBox(white, white, 0, 0, 0, 0, 5));
         }
 
         // Add registered address information
         if (proba.get("registered_address_info")) {
-            vContainer.addElement(new HorizontalLineBox(0, 0, tableRightPosX, 0, lineStrokeColor));
+            vContainer.addElement(new HorizontalLineBox(0, 0, tableWidth, 0, lineStrokeColor));
             vContainer.addElement(new BorderBox(white, white, 0, 0, 0, 0, 5));
 
             String addressFooterText = String.format("Registered Address for %s, %s, %s, %s, %s, %s",
@@ -559,7 +559,7 @@ public class ProductTableBox extends ElementBox {
             addressFooter.setWidth(500);
             vContainer.addElement(addressFooter);
             vContainer.addElement(new BorderBox(white, white, 0, 0, 0, 0, 5));
-            vContainer.addElement(new HorizontalLineBox(0, 0, tableRightPosX, 0, lineStrokeColor));
+            vContainer.addElement(new HorizontalLineBox(0, 0, tableWidth, 0, lineStrokeColor));
 
             annot.getVendor().setVendorName(VerifCharEncoding.shownText(company.getName(), fontN));
             annot.getVendor().setVendorAddr(VerifCharEncoding.shownText(company.getAddress().getLine1() + " "
@@ -567,7 +567,7 @@ public class ProductTableBox extends ElementBox {
                     + company.getAddress().getCountry(), fontN));
             annot.getVendor().setVendorPOBox(VerifCharEncoding.shownText(company.getAddress().getZip(), fontN));
         } else if (proba.get("total_in_words")) {
-            vContainer.addElement(new HorizontalLineBox(0, 0, tableRightPosX, 0, lineStrokeColor));
+            vContainer.addElement(new HorizontalLineBox(0, 0, tableWidth, 0, lineStrokeColor));
             vContainer.addElement(new BorderBox(white, white, 0, 0, 0, 0, 5));
 
             // the words spell the total that the table and the JSON show (VAL-2)
@@ -581,7 +581,7 @@ public class ProductTableBox extends ElementBox {
             totalInWordsFooter.setWidth(500);
             vContainer.addElement(totalInWordsFooter);
             vContainer.addElement(new BorderBox(white, white, 0, 0, 0, 0, 5));
-            vContainer.addElement(new HorizontalLineBox(0, 0, tableRightPosX, 0, lineStrokeColor));
+            vContainer.addElement(new HorizontalLineBox(0, 0, tableWidth, 0, lineStrokeColor));
             annot.getTotal().setCurrency(cur);
         }
 

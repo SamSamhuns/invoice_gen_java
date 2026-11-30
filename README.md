@@ -24,6 +24,7 @@ Generate semi-structured documents **(invoices, payslips, and receipts)**. This 
       - [Output validator](#output-validator)
       - [Diversity evaluation (Currently Disabled)](#diversity-evaluation-currently-disabled)
       - [Annotations in Invoices GEDI File](#annotations-in-invoices-gedi-file)
+      - [JSON annotations](#json-annotations)
       - [Development Support](#development-support)
     - [Relevant Structure \& Information for Invoice Generation](#relevant-structure--information-for-invoice-generation)
     - [Acknowledgements](#acknowledgements)
@@ -198,6 +199,17 @@ Alignment, overlapping, SCR_score, and SELF-BLEU:
   - Rest words - undefined
 
 Validator rule 6 has a copy of this list (`OutputValidator.README_TAGS`). If you change the list, change the copy.
+
+#### JSON annotations
+
+Invoices and payslips also have a JSON file with the key values of the document. Receipts do not have a JSON file yet (`TODO.md` item DATA-1). Each value in the JSON file must be text that the page shows. Validator rule 4 checks this. For invoices, rule 4 still finds the known bug ANN-8.
+
+- Invoices: `InvoiceAnnotModel` makes the file. [sample_invoice_annotation.json](src/main/resources/invoices/sample_invoice_annotation.json) describes the fields.
+- Payslips: `PayslipAnnotModel` makes the file. [sample_payslip_annotation.json](src/main/resources/payslips/sample_payslip_annotation.json) describes the fields. The fields that invoices also have use the invoice keys: `title`, `invoice.invoice_date` (the payment date), `vendor` (the employer) and `total` (`subtotal_price` is the net pay before income tax, `tax_rate` and `tax_price` are the income tax, and `total_price` is the net pay). The other fields have payslip keys: `employee`, `payslip` (the pay period, the collective agreement and the taxable net pay) and `salary_lines` (one object for each line of the salary table).
+
+The payslip amounts are numbers without a currency, because a payslip shows no currency.
+
+`scripts/utility/convert_2_donut_fmt.py` makes Donut training data (`metadata.jsonl`) from the JSON and JPG files of a directory. To use only one document type, give `--doc_type invoice` or `--doc_type payslip`.
 
 #### Development Support
 

@@ -286,12 +286,12 @@ public class EmployeeInformation {
     }
 
     public String getRegistartionNumberLabel() {
-        List<String> labels = new ArrayList<String>(Arrays.asList("Mat:", "Matricule"));
+        List<String> labels = new ArrayList<String>(Arrays.asList("Reg. No:", "Registration No."));
         return labels.get(this.random.nextInt(labels.size()));
     }
 
     public String getSecurityNumberLabel() {
-        List<String> labels = new ArrayList<String>(Arrays.asList("Social Security Number", "N SS"));
+        List<String> labels = new ArrayList<String>(Arrays.asList("Social Security Number", "SSN"));
         return labels.get(this.random.nextInt(labels.size()));
     }
 
@@ -420,8 +420,8 @@ public class EmployeeInformation {
     public static class Generator implements ModelGenerator<EmployeeInformation> {
         // TODO HEADS AND CONTENT LISTS
 
-        // The formats of the arrival date and of the payment date
-        private static final List<DateTimeFormatter> dateFormats = List.of(
+        // The date formats of payslips: the arrival date, the payment date and the leave date
+        public static final List<DateTimeFormatter> dateFormats = List.of(
                 DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH),
                 DateTimeFormatter.ofPattern("d/MM/yyyy", Locale.ENGLISH));
 
@@ -446,7 +446,7 @@ public class EmployeeInformation {
         public EmployeeInformation generate(GenerationContext ctx) {
             List<DepartCommune> DepartsComm = departsCommData.get();
             List<CategoryEmployee> CategoriesEmp = categoriesEmpData.get();
-            List<CategorieCoef> CategorieCoef = categorieCoefData.get();
+            List<CategorieCoef> coeffRanges = categorieCoefData.get();
             List<ConventionCollec> ConvColl = convCollData.get();
             List<CoeffSalary> CoefSalary = coefSalaryData.get();
             Random rand = ctx.getRandom();
@@ -483,11 +483,7 @@ public class EmployeeInformation {
              * else if (arr.length>=2 ) employment = arr[0]+ " "+ arr[1] ;
              * else employment = arr[0];
              */
-            String classification;
-            if (categoryLabel.toLowerCase().contains("cadre"))
-                classification = "CADRE";
-            else
-                classification = "NON CADRE";
+            String classification = categorieEmp.getCoeffCategory().equals("executive") ? "EXECUTIVE" : "NON-EXECUTIVE";
 
             String echelon = String.format("%01d", rand.nextInt(9) + 1);
 
@@ -495,10 +491,10 @@ public class EmployeeInformation {
             String contratType = "";
             switch (cntrType) {
                 case 0:
-                    contratType = "CDI";
+                    contratType = "Permanent";
                     break;
                 case 1:
-                    contratType = "CDD";
+                    contratType = "Fixed-term";
                     break;
             }
 
@@ -512,26 +508,11 @@ public class EmployeeInformation {
             DateTimeFormatter df = dateFormats.get(ctx.getRandom().nextInt(dateFormats.size()));
             String arrivalDate = df.format(d1);
             String mincoef = "120";
-            String coef = " ";
-            int coefInt = 0;
-            boolean stop = false;
-            int i = 0;
-            while (!stop) {
-                if (categoryLabel.toLowerCase().contains(CategorieCoef.get(i).getCategorie())) {
-                    int low = CategorieCoef.get(i).getCoeffMin();
-                    int high = CategorieCoef.get(i).getCoeffMax();
-                    coefInt = rand.nextInt(high - low) + low;
-                    stop = true;
-                } else {
-                    i++;
-                }
-                if (i == (CategorieCoef.size() - 1) && !stop) {
-                    stop = true;
-                    coefInt = 200;
-
-                }
-            }
-            coef = Integer.toString(coefInt);
+            // The coefficient is in the range of the coefficient category of the job category
+            CategorieCoef range = coeffRanges.stream()
+                    .filter(r -> r.getCategorie().equals(categorieEmp.getCoeffCategory())).findFirst().orElseThrow();
+            int coefInt = rand.nextInt(range.getCoeffMax() - range.getCoeffMin()) + range.getCoeffMin();
+            String coef = Integer.toString(coefInt);
             String socialSecurityCeiling = "2435";
             String dateSeniority = arrivalDate;
             String releaseDate = " ";
@@ -548,10 +529,10 @@ public class EmployeeInformation {
             int randPay = rand.nextInt(2);
             switch (randPay) {
                 case 0:
-                    meansOfPayment = "Par chèque";
+                    meansOfPayment = "By cheque";
                     break;
                 case 1:
-                    meansOfPayment = "Par virement";
+                    meansOfPayment = "By transfer";
                     break;
             }
 

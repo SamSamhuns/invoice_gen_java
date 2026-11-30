@@ -288,15 +288,15 @@ public class LDLCLayout implements InvoiceLayout {
 
         VerticalContainer vertInvoiceVATCont = new VerticalContainer(leftPageMargin, 250, 600);
 
-        vertInvoiceVATCont.addElement(new HorizontalLineBox(0,0, 180, 0, lineStrokeColor));
+        vertInvoiceVATCont.addElement(new HorizontalLineBox(0,0, headerLineVAT.getBBox().getWidth(), 0, lineStrokeColor));
         vertInvoiceVATCont.addElement(new BorderBox(white,white, 0,0, 0, 0, 5));
         vertInvoiceVATCont.addElement(headerLineVAT);
         vertInvoiceVATCont.addElement(new BorderBox(white,white, 0,0, 0, 0, 5));
-        vertInvoiceVATCont.addElement(new HorizontalLineBox(0,0, 180, 0, lineStrokeColor));
+        vertInvoiceVATCont.addElement(new HorizontalLineBox(0,0, headerLineVAT.getBBox().getWidth(), 0, lineStrokeColor));
         vertInvoiceVATCont.addElement(new BorderBox(white,white, 0,0, 0, 0, 5));
         vertInvoiceVATCont.addElement(valueLineVAT);
         vertInvoiceVATCont.addElement(new BorderBox(white,white, 0,0, 0, 0, 5));
-        vertInvoiceVATCont.addElement(new HorizontalLineBox(0,0, 180, 0, lineStrokeColor));
+        vertInvoiceVATCont.addElement(new HorizontalLineBox(0,0, headerLineVAT.getBBox().getWidth(), 0, lineStrokeColor));
 
         vertInvoiceVATCont.build(stream,writer);
 
@@ -404,7 +404,8 @@ public class LDLCLayout implements InvoiceLayout {
                 yPosStamp = 50 + rnd.nextInt(5);
             }
             StampBox stampBox = new StampBox(resDim,resDim,alpha,model,document,company,proba);
-            stampBox.translate(xPosStamp,yPosStamp);
+            // yPosStamp is the bottom of the stamp, and the box keeps its top
+            stampBox.translate(xPosStamp, yPosStamp + stampBox.getBBox().getHeight());
             stampBox.build(stream,writer);
         }
         // if no signature anåd no stamp, then add a footer note

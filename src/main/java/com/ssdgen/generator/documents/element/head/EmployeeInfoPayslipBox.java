@@ -1,6 +1,8 @@
 package com.ssdgen.generator.documents.element.head;
 
+import com.ssdgen.generator.documents.common.VerifCharEncoding;
 import com.ssdgen.generator.documents.data.model.IDNumbers;
+import com.ssdgen.generator.documents.data.model.PayslipAnnotModel;
 import com.ssdgen.generator.documents.data.model.PayslipModel;
 import com.ssdgen.generator.documents.element.BoundingBox;
 import com.ssdgen.generator.documents.element.ElementBox;
@@ -17,6 +19,7 @@ import org.apache.pdfbox.pdmodel.font.PDFont;
 
 import javax.xml.stream.XMLStreamWriter;
 import java.awt.Color;
+import java.io.IOException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.TemporalAdjusters;
@@ -36,6 +39,7 @@ public class EmployeeInfoPayslipBox extends ElementBox {
     private IDNumbers idnumObj;
     private String[] idNames;
     private List<String> listOptClasses;
+    private PayslipAnnotModel annot;
     // The formats of the pay period, and of the first and the last day of the period
     private static final List<DateTimeFormatter> periodFormats = List.of(
             DateTimeFormatter.ofPattern("MMM yyyy", Locale.ENGLISH),
@@ -62,24 +66,25 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         this.container = container;
     }
 
-    public EmployeeInfoPayslipBox(PDFont font, PDFont fontB, float fontSize, PayslipModel model, PDDocument document)
-            throws Exception {
+    /** The annotation gets the text of each block that the page shows. Call a block method only for such a block. */
+    public EmployeeInfoPayslipBox(PDFont font, PDFont fontB, float fontSize, PayslipModel model, PDDocument document,
+            PayslipAnnotModel annot) {
         this.font = font;
         this.fontB = fontB;
         this.fontSize = fontSize;
         this.model = model;
         this.document = document;
+        this.annot = annot;
         this.container = new VerticalContainer(0, 0, 0);
         this.hcontainer = new HorizontalContainer(0, 0);
         this.idnumObj = model.getCompany().getIdNumbers();
 
         this.idNames = idNumbersOrder.get(model.getRandom().nextInt(idNumbersOrder.size()));
-        this.init();
     }
 
-    private void init() throws Exception {
-        container.addElement(concatContainersVertically(new ElementBox[] {
-                getEmployeeSucurityNumberBlock(), getEmployeeRegNumberBlock(), getEmployeeCodeBlock() }));
+    // The text that the page shows for a value in the font of the values
+    private String shown(String value) throws IOException {
+        return VerifCharEncoding.shownText(value, font);
     }
 
     public List<String> getListOptClasses() {
@@ -97,6 +102,7 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         companyIDContainer.addElement(Label);
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getEmployeCode());
         Value.setEntityName("EC");
+        annot.getEmployee().setEmployeeCode(shown(model.getEmployeeInformation().getEmployeCode()));
         Value.setPadding(0, 0, 3, 0);
         companyIDContainer.addElement(Value);
 
@@ -117,6 +123,7 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0,
                 model.getEmployeeInformation().getRegistrationNumber());
         Value.setEntityName("ERN");
+        annot.getEmployee().setRegistrationNumber(shown(model.getEmployeeInformation().getRegistrationNumber()));
         Value.setPadding(0, 0, 3, 0);
         companyIDContainer.addElement(Value);
 
@@ -137,6 +144,7 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0,
                 model.getEmployeeInformation().getSocialSecurityNumber());
         Value.setEntityName("SSN");
+        annot.getEmployee().setSocialSecurityNumber(shown(model.getEmployeeInformation().getSocialSecurityNumber()));
         Value.setPadding(0, 0, 3, 0);
         companyIDContainer.addElement(Value);
 
@@ -156,6 +164,7 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         companyIDContainer.addElement(Label);
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getArrivalDate());
         Value.setEntityName("DS");
+        annot.getEmployee().setEntryDate(shown(model.getEmployeeInformation().getArrivalDate()));
         Value.setPadding(0, 0, 3, 0);
         companyIDContainer.addElement(Value);
 
@@ -175,6 +184,7 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         companyIDContainer.addElement(Label);
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getEmployment());
         Value.setEntityName("EEM");
+        annot.getEmployee().setJob(shown(model.getEmployeeInformation().getEmployment()));
         Value.setWidth(100 - Label.getBBox().getWidth());
         Value.setPadding(0, 0, 3, 0);
         companyIDContainer.addElement(Value);
@@ -232,6 +242,7 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0,
                 model.getEmployeeInformation().getClassification());
         Value.setEntityName("CLE");
+        annot.getEmployee().setClassification(shown(model.getEmployeeInformation().getClassification()));
         Value.setPadding(0, 0, 3, 0);
         companyIDContainer.addElement(Value);
 
@@ -250,6 +261,7 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         companyIDContainer.addElement(Label);
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getCoef());
         Value.setEntityName("COE");
+        annot.getEmployee().setCoefficient(shown(model.getEmployeeInformation().getCoef()));
         Value.setPadding(0, 0, 3, 0);
         companyIDContainer.addElement(Value);
 
@@ -308,6 +320,7 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0,
                 model.getEmployeeInformation().getDateSeniority());
         Value.setEntityName("SD");
+        annot.getEmployee().setSeniorityDate(shown(model.getEmployeeInformation().getDateSeniority()));
         Value.setPadding(0, 0, 3, 0);
         companyIDContainer.addElement(Value);
 
@@ -345,6 +358,7 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         companyIDContainer.addElement(Label);
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getMonthlyPay());
         Value.setEntityName("BS");
+        annot.getEmployee().setMonthlySalary(shown(model.getEmployeeInformation().getMonthlyPay()));
         Value.setPadding(0, 0, 3, 0);
         companyIDContainer.addElement(Value);
         idContainer.addElement(companyIDContainer);
@@ -453,6 +467,7 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         String dateAsString = df.format(model.getEmployeeInformation().getPeriode());
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, dateAsString);
         Value.setEntityName("PP");
+        annot.getPayslip().setPayPeriod(shown(dateAsString));
         Value.setPadding(0, 0, 3, 0);
         companyIDContainer.addElement(Value);
 
@@ -472,6 +487,7 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         companyIDContainer.addElement(Label);
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getPaymentDate());
         Value.setEntityName("PD");
+        annot.getInvoice().setInvoiceDate(shown(model.getEmployeeInformation().getPaymentDate()));
         Value.setPadding(0, 0, 3, 0);
         companyIDContainer.addElement(Value);
 
@@ -494,15 +510,16 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         LocalDate periode = model.getEmployeeInformation().getPeriode();
         String date1AsString = periodDayFormat.format(periode.withDayOfMonth(1));
 
-        SimpleTextBox Label1 = new SimpleTextBox(font, fontSize, 0, 0, "Du");
+        SimpleTextBox Label1 = new SimpleTextBox(font, fontSize, 0, 0, "From");
         Label1.setPadding(0, 0, 2, 0);
         companyIDContainer.addElement(Label1);
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, date1AsString);
         // Value.setEntityName("S" + idName.toUpperCase());
         Value.setPadding(0, 0, 3, 0);
         companyIDContainer.addElement(Value);
+        annot.getPayslip().setPeriodStart(shown(date1AsString));
 
-        SimpleTextBox Label2 = new SimpleTextBox(font, fontSize, 0, 0, "au");
+        SimpleTextBox Label2 = new SimpleTextBox(font, fontSize, 0, 0, "to");
         Label2.setPadding(0, 0, 2, 0);
         companyIDContainer.addElement(Label2);
 
@@ -511,6 +528,7 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         // Value.setEntityName("S" + idName.toUpperCase());
         Value1.setPadding(0, 0, 3, 0);
         companyIDContainer.addElement(Value1);
+        annot.getPayslip().setPeriodEnd(shown(date2AsString));
 
         idContainer.addElement(companyIDContainer);
 
@@ -522,6 +540,7 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         HorizontalContainer companyIDContainer = new HorizontalContainer(0, 0);
 
         SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getConv());
+        annot.getPayslip().setCollectiveAgreement(shown(model.getEmployeeInformation().getConv()));
         // Label.setEntityName("CCNH");
         Label.setPadding(0, 0, 2, 0);
         Label.setEntityName("CCN");
@@ -811,7 +830,7 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         ligne1.addElement(Value4);
         listOptClasses.add("HourlyRate");
 
-        SimpleTextBox Value5 = new SimpleTextBox(font, fontSize, 0, 0, "temps partiel");
+        SimpleTextBox Value5 = new SimpleTextBox(font, fontSize, 0, 0, "part-time");
         // Value.setEntityName("S" + idName.toUpperCase());
         Value5.setPadding(0, 0, 3, 0);
         Value4.setWidth(configRow[6]);
@@ -831,12 +850,14 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         SimpleTextBox Value6 = new SimpleTextBox(font, fontSize, 0, 0,
                 model.getEmployeeInformation().getSocialSecurityNumber());
         Value6.setEntityName("SSN");
+        annot.getEmployee().setSocialSecurityNumber(shown(model.getEmployeeInformation().getSocialSecurityNumber()));
         Value6.setPadding(0, 0, 3, 0);
         Value6.setWidth(configRow[1]);
         ligne2.addElement(Value6);
 
         SimpleTextBox Value7 = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getEmployment());
         Value7.setEntityName("EEM");
+        annot.getEmployee().setJob(shown(model.getEmployeeInformation().getEmployment()));
         Value7.setPadding(0, 0, 3, 0);
         Value7.setWidth(configRow[2]);
         ligne2.addElement(Value7);

@@ -34,6 +34,25 @@ class ConvertToDonutTest(unittest.TestCase):
             self.assertEqual(pairs, {"invoice_A_1.jpg": "invoice_A_1", "sub/invoice_B_3.jpg": "invoice_B_3"})
             self.assertEqual(skipped, ["invoice_A_2: no .jpg file", "invoice_A_4: no .json file"])
 
+    def test_accepts_a_directory_of_payslips(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            # The file names of the web API. Receipts have no JSON file (DATA-1), thus the type filter ignores them.
+            for name in ["payslip_1.json", "payslip_1.jpg", "payslip_2.json", "payslip_2.jpg",
+                         "invoice_Amazon_3.json", "invoice_Amazon_3.jpg", "receipt_4.jpg"]:
+                path = root / name
+                path.write_text(json.dumps({"stem": path.stem}) if path.suffix == ".json" else "jpg")
+
+            skipped = convert_to_donut(tmp, "payslip")
+
+            lines = (root / "metadata.jsonl").read_text(encoding="utf-8").splitlines()
+            pairs = {}
+            for line in lines:
+                jline = json.loads(line)
+                pairs[jline["file_name"]] = json.loads(jline["ground_truth"])["gt_parse"]["stem"]
+            self.assertEqual(pairs, {"payslip_1.jpg": "payslip_1", "payslip_2.jpg": "payslip_2"})
+            self.assertEqual(skipped, [])
+
 
 if __name__ == "__main__":
     unittest.main()

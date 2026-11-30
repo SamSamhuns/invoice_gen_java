@@ -1,7 +1,8 @@
 package com.ssdgen.generator.documents.layout.payslip;
 
 import com.ssdgen.generator.documents.common.StandardFonts;
-import com.ssdgen.generator.documents.data.model.Model;
+import com.ssdgen.generator.documents.common.VerifCharEncoding;
+import com.ssdgen.generator.documents.data.model.PayslipAnnotModel;
 import com.ssdgen.generator.documents.data.model.PayslipModel;
 import com.ssdgen.generator.documents.element.ElementBox;
 import com.ssdgen.generator.documents.element.HAlign;
@@ -16,7 +17,7 @@ import com.ssdgen.generator.documents.element.salary.SalaryBox;
 import com.ssdgen.generator.documents.element.table.TableRowBox;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBox;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBoxForEvaluation;
-import com.ssdgen.generator.documents.layout.SSDLayout;
+import com.ssdgen.generator.documents.layout.PayslipLayout;
 import com.ssdgen.generator.documents.data.helper.HelperRegex;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -33,7 +34,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 @ApplicationScoped
-public class GenericPayslipLayout implements SSDLayout {
+public class GenericPayslipLayout implements PayslipLayout {
     private final float fontSize = 9.5f;
     private PDFont[] fonts;
     PayslipModel model;
@@ -57,8 +58,9 @@ public class GenericPayslipLayout implements SSDLayout {
     }
 
     @Override
-    public void builtSSD(Model model, PDDocument document, XMLStreamWriter writer, XMLStreamWriter writerEval) throws Exception {
-        this.model = (PayslipModel)model;
+    public void builtPayslip(PayslipModel model, PDDocument document, XMLStreamWriter writer, XMLStreamWriter writerEval,
+            PayslipAnnotModel annot) throws Exception {
+        this.model = model;
         this.LeaveInfosAvailable = model.getRandom().nextInt(2);
         // sets of table row possible sizes
         float[] configRow2v1 = {360f, 160f};
@@ -96,18 +98,19 @@ public class GenericPayslipLayout implements SSDLayout {
         boolean employeUnderCmp = model.getRandom().nextBoolean();
         //companyInfo
         CompanyInfoBoxPayslip companyInfoBox = new CompanyInfoBoxPayslip(fonts[2], fonts[1], fontSize, model, document);
-        EmployeeInfoBox employeeInfoBox = new EmployeeInfoBox(fonts[2], fonts[1], fontSize, this.model , document);
+        EmployeeInfoBox employeeInfoBox = new EmployeeInfoBox(fonts[2], fonts[1], fontSize, this.model , document, annot);
         EmployeeInfoBox employeeAddress = new EmployeeInfoBox(employeeInfoBox.getEmployeeAddressBlock());
         ImageBox companyLogo =  companyInfoBox.getLogoBox(12, Color.WHITE); // 42
         // Employee Information Payslip
-        EmployeeInfoPayslipBox employeeInfoPayslipBox = new EmployeeInfoPayslipBox(fonts[2],fonts[1], fontSize, this.model , document);
+        EmployeeInfoPayslipBox employeeInfoPayslipBox = new EmployeeInfoPayslipBox(fonts[2],fonts[1], fontSize, this.model , document, annot);
         // Leave Information
         LeaveInfoPayslipBox leaveInfoPayslipBox = new LeaveInfoPayslipBox(fonts[2],fonts[1], fontSize, this.model , document);
         // SumUp Information
-        SumUpSalaryPayslipBox sumUpSalaryPayslipBox = new SumUpSalaryPayslipBox(fonts[2],fonts[1], fontSize, this.model , document);
+        SumUpSalaryPayslipBox sumUpSalaryPayslipBox = new SumUpSalaryPayslipBox(fonts[2],fonts[1], fontSize, this.model , document, annot);
         Boolean leaveInformationInTop = model.getRandom().nextBoolean();
         // Title and date
         SimpleTextBox title = new SimpleTextBox(fonts[1], fontSize, 0, 0, this.model .getHeadTitle());
+        annot.setTitle(VerifCharEncoding.shownText(this.model.getHeadTitle(), fonts[1]));
         SimpleTextBox emptyBox= new SimpleTextBox(fonts[0], fontSize, 0, 0, "", Color.BLACK, null, HAlign.CENTER);
         SimpleTextBox period = new SimpleTextBox(fonts[0], fontSize, 0, 0, this.model .getDate().getLabel() + ": " + this.model .getDate().getValue());
         VerticalContainer title_period = new VerticalContainer(0,0,0);
@@ -133,7 +136,7 @@ public class GenericPayslipLayout implements SSDLayout {
         CompanyInfoBoxPayslip companyAddIDCont;
         if(logo){
             companyAddIDCont = new CompanyInfoBoxPayslip(companyInfoBox.concatContainersVertically
-                    (new ElementBox[]{companyLogo, companyInfoBox.getCompanyAddressBlock(), companyInfoBox.getCompanyIdBlock() }));
+                    (new ElementBox[]{companyLogo, companyInfoBox.getCompanyAddressBlock(annot.getVendor()), companyInfoBox.getCompanyIdBlock(annot.getVendor()) }));
             if(modeEval) {
                 pos_element++;
                 new SimpleTextBoxForEvaluation("logo", pos_element).build(writerEval);
@@ -146,7 +149,7 @@ public class GenericPayslipLayout implements SSDLayout {
             }
         }else {
             companyAddIDCont = new CompanyInfoBoxPayslip(companyInfoBox.concatContainersVertically
-                    (new ElementBox[]{companyInfoBox.getCompanyAddressBlock(), companyInfoBox.getCompanyIdBlock() }));
+                    (new ElementBox[]{companyInfoBox.getCompanyAddressBlock(annot.getVendor()), companyInfoBox.getCompanyIdBlock(annot.getVendor()) }));
             if(modeEval) {
                 pos_element++;
                 new SimpleTextBoxForEvaluation("address", pos_element).build(writerEval);
@@ -290,7 +293,7 @@ public class GenericPayslipLayout implements SSDLayout {
         this.ciDAvailable = -1;
         // table Third part
         thirdPart =  new TableRowBox(configRow1v1,0,0);
-        SalaryBox salaryTable = new SalaryBox(0, 0, this.model .getSalaryTable(),fonts[2], fonts[1], fontSize, model.getRandom());
+        SalaryBox salaryTable = new SalaryBox(0, 0, this.model .getSalaryTable(),fonts[2], fonts[1], fontSize, model.getRandom(), annot);
         CompanyInfoBoxPayslip employeeInfotry = new CompanyInfoBoxPayslip(companyInfoBox.concatContainersVertically
                 (new ElementBox[]{emptyBox, emptyBox, salaryTable }));
 

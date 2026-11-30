@@ -90,7 +90,7 @@ public class DocumentGenerationTest {
     @Rule
     public TemporaryFolder tmp = new TemporaryFolder();
 
-    /** The text of the XML file and of the JSON file of a document. Payslips and receipts have no JSON file. */
+    /** The text of the XML file and of the JSON file of a document. Receipts have no JSON file. */
     private record Output(String xml, String json) {
     }
 
@@ -287,7 +287,7 @@ public class DocumentGenerationTest {
         Path json = folder.resolve("d.json");
         switch (type) {
             case PAYSLIP -> PayslipGenerator.getInstance().generatePayslip(new GenericPayslipLayout(),
-                    new PayslipModel.Generator().generate(ctx), pdf, xml, jpg, null);
+                    new PayslipModel.Generator().generate(ctx), pdf, xml, jpg, json, null);
             case RECEIPT -> ReceiptGenerator.getInstance().generateReceipt(new GenericReceiptLayout(),
                     new ReceiptModel.Generator().generate(ctx), pdf, xml, jpg, null);
             default -> InvoiceGenerator.getInstance().generateInvoice(INVOICE_LAYOUTS.get(type),

@@ -13,7 +13,7 @@ import java.nio.file.Path;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-/** Writes the files payslip_<number> (.pdf, .xml, .jpg). */
+/** Writes the files payslip_<number> (.pdf, .xml, .jpg, .json). */
 @Dependent
 public class PayslipGenerationHandler extends GenerationJobHandler {
 
@@ -63,7 +63,7 @@ public class PayslipGenerationHandler extends GenerationJobHandler {
         GenerationContext ctx = GenerationContext.generate();
         PayslipModel model = new PayslipModel.Generator().generate(ctx);
         PayslipGenerator.getInstance().generatePayslip(new GenericPayslipLayout(), model, dir.resolve(stem + ".pdf"),
-                dir.resolve(stem + ".xml"), dir.resolve(stem + ".jpg"), null);
+                dir.resolve(stem + ".xml"), dir.resolve(stem + ".jpg"), dir.resolve(stem + ".json"), null);
     }
 
 }

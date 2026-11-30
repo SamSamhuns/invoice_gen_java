@@ -142,7 +142,7 @@ public class ProductBoxSSD extends ElementBox {
             container.addElement(new BorderBox(Color.WHITE, Color.WHITE, 0, 0, 0, 0, 5));
         }
 
-        container.addElement(new HorizontalLineBox(0, 0, head.getBBox().getWidth() + 30, 0));
+        container.addElement(new HorizontalLineBox(0, 0, head.getBBox().getWidth(), 0));
         container.addElement(new BorderBox(Color.WHITE, Color.WHITE, 0, 0, 0, 0, 15));
 
         /*

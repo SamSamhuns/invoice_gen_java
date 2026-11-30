@@ -310,7 +310,8 @@ public class MACOMPLayout implements InvoiceLayout {
                 yPosStamp = 125 + rnd.nextInt(5);
             }
             StampBox stampBox = new StampBox(resDim,resDim,alpha,model,document,company,proba);
-            stampBox.translate(xPosStamp,yPosStamp);
+            // yPosStamp is the bottom of the stamp, and the box keeps its top
+            stampBox.translate(xPosStamp, yPosStamp + stampBox.getBBox().getHeight());
             stampBox.build(stream,writer);
         }
         // if no signature anåd no stamp, then add a footer note

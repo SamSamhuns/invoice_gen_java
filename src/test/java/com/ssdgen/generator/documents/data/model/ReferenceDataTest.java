@@ -30,9 +30,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeNotNull;
 
@@ -125,6 +127,23 @@ public class ReferenceDataTest {
     }
 
     // Makes one document of each type. Thus the code of each element that has static collections runs.
+    @Test
+    public void everyCollectiveAgreementHasACodeAndOneName() throws IOException {
+        // A row had its name in the code field, other rows had two or three agreements in one name or a name in
+        // two keys. A payslip that drew the row without a name failed when the payslips got a JSON file (found at
+        // the merge on 2026-11-30). Gson stops on a repeated key.
+        List<Map<String, String>> rows = HelperCommon.readJson("payslips/employee/conventions_list.json",
+                new TypeToken<List<Map<String, String>>>() {
+                }.getType());
+        Pattern code = Pattern.compile("[0-9]{4} *");
+        Pattern joined = Pattern.compile("\\p{L}[0-9]{4}"); // a code directly after a letter: two agreements in one name
+        for (Map<String, String> row : rows) {
+            assertTrue(row.toString(), code.matcher(row.get("idcc")).matches());
+            assertTrue(row.toString(), row.get("name") != null && !row.get("name").isBlank());
+            assertFalse(row.toString(), joined.matcher(row.get("name")).find());
+        }
+    }
+
     private void generateDocuments(int round) throws Exception {
         Path dir = tmp.newFolder("round" + round).toPath();
         InvoiceGenerator.getInstance().generateInvoice(new AmazonLayout(),
@@ -136,7 +155,7 @@ public class ReferenceDataTest {
                 dir.resolve("s-eval.xml"));
         PayslipGenerator.getInstance().generatePayslip(new GenericPayslipLayout(),
                 new PayslipModel.Generator().generate(GenerationContext.generate()),
-                dir.resolve("p.pdf"), dir.resolve("p.xml"), dir.resolve("p.jpg"), null);
+                dir.resolve("p.pdf"), dir.resolve("p.xml"), dir.resolve("p.jpg"), dir.resolve("p.json"), null);
         ReceiptGenerator.getInstance().generateReceipt(new GenericReceiptLayout(),
                 new ReceiptModel.Generator().generate(GenerationContext.generate()),
                 dir.resolve("r.pdf"), dir.resolve("r.xml"), dir.resolve("r.jpg"), null);

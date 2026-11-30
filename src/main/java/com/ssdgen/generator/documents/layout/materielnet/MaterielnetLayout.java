@@ -151,7 +151,7 @@ public class MaterielnetLayout implements InvoiceLayout {
         invNumCont.addElement(numFact);
         invNumCont.build(stream,writer);
 
-        float addresses_top = Math.min(logoImgBox.getBBox().getPosY()-10, invNumCont.getBBox().getPosY()-invNumCont.getBBox().getHeight()-10);
+        float addresses_top = Math.min(logoImgBox.getBBox().getPosY()-logoImgBox.getBBox().getHeight()-10, invNumCont.getBBox().getPosY()-invNumCont.getBBox().getHeight()-10);
 
         // Vendor/Company Address
         VendorInfoBox vendorInfoBox = new VendorInfoBox(fontN,fontB,fontI,8,10,300,lineStrokeColor,model,annot,proba);

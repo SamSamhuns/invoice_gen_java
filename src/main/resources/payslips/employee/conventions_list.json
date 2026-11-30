@@ -64,11 +64,9 @@
 ,{"idcc":"0394      ",
 "name":"Convention collective régionale des employés de la presse quotidienne parisienne  "}
 ,{"idcc":"0405      ",
-"name":"Convention collective nationale des établissements médico-sociaux de l'union intersyndicale des secteurs sanitaires et sociaux (UNISSS, FFESCPE,       ",
-"name":"Convention de 1965, enfants, adolescents )  "}
+"name":"Convention collective nationale des établissements médico-sociaux de l'union intersyndicale des secteurs sanitaires et sociaux (UNISSS, FFESCPE, Convention de 1965, enfants, adolescents )  "}
 ,{"idcc":"0412      ",
-"name":"Convention collective nationale de travail des guides accompagnateurs et accompagnateurs au service des agences de voyages et de tourisme (annexée à la       ",
-"name":"Convention collective nationale du personnel des agences de voyages et de tourisme 1710)  "}
+"name":"Convention collective nationale de travail des guides accompagnateurs et accompagnateurs au service des agences de voyages et de tourisme (annexée à la Convention collective nationale du personnel des agences de voyages et de tourisme 1710)  "}
 ,{"idcc":"0413      ",
 "name":"Convention collective nationale de travail des établissements et services pour personnes inadaptées et handicapées (Convention de 1966, SNAPEI)  "}
 ,{"idcc":"0418      ",
@@ -202,7 +200,8 @@
 ,{"idcc":"0923      ",
 "name":"Convention collective départementale de la métallurgie de la Charente-Maritime  "}
 ,{"idcc":"0925      ",
-"name":"Convention collective nationale des ingénieurs et cadres de la distribution des papiers et cartons, commerce de gros0930      ",
+"name":"Convention collective nationale des ingénieurs et cadres de la distribution des papiers et cartons, commerce de gros  "}
+,{"idcc":"0930      ",
 "name":"Convention collective départementale de la métallurgie et des industries connexes de la Sarthe  "}
 ,{"idcc":"0934      ",
 "name":"Convention collective départementale des industries métallurgiques mécaniques connexes et similaires de l'Indre  "}
@@ -423,8 +422,10 @@
 ,{"idcc":"1572      ",
 "name":"Convention collective départementale de la métallurgie de la Charente  "}
 ,{"idcc":"1576      ",
-"name":"Convention collective départementale de travail des industries métallurgiques, mécaniques, électriques, électroniques, connexes et similaires du département du Cher1577      ",
-"name":"Convention collective régionale des industries métallurgiques, électroniques et connexes de l'Hérault, de l'Aude et des Pyrénées-Orientales1578      ",
+"name":"Convention collective départementale de travail des industries métallurgiques, mécaniques, électriques, électroniques, connexes et similaires du département du Cher  "}
+,{"idcc":"1577      ",
+"name":"Convention collective régionale des industries métallurgiques, électroniques et connexes de l'Hérault, de l'Aude et des Pyrénées-Orientales  "}
+,{"idcc":"1578      ",
 "name":"Convention collective départementale de la métallurgie de la Loire et de l'arrondissement d'Yssingeaux  "}
 ,{"idcc":"1580      ",
 "name":"Convention collective nationale de l'industrie de la chaussure et des articles chaussants  "}
@@ -573,7 +574,8 @@
 ,{"idcc":"2002      ",
 "name":"Convention collective interrégionale de la blanchisserie, laverie, location de linge, nettoyage à sec, pressing et teinturerie  "}
 ,{"idcc":"2003      ",
-"name":"Convention collective départementale des industries métallurgiques, électriques, électroniques et connexes du département des Vosges2021      ",
+"name":"Convention collective départementale des industries métallurgiques, électriques, électroniques et connexes du département des Vosges  "}
+,{"idcc":"2021      ",
 "name":"Convention collective nationale du golf  "}
 ,{"idcc":"2025      ",
 "name":"Convention collective régionale du travail des activités minières de Guyane  "}
@@ -1198,8 +1200,13 @@
 ,{"idcc":"5025",
   "name":"Statut des personnels des organismes de développement économique  "}
 ,{"idcc":"5100",
-  "name":"Statut divers ou non précisé5200Grille d'usage Mars PF (Non Conventionnelle)5201Recommandations ANIL ADIL (Non Conventionnelles)  "}
-,{"idcc":"5203 Ancienne Convention collective nationale des peintres en lettres et publicité peinte (dénoncée, mais pouvant servir de grille d'usage d'établissements réputés sans Convention)  "}
+  "name":"Statut divers ou non précisé  "}
+,{"idcc":"5200",
+  "name":"Grille d'usage Mars PF (Non Conventionnelle)  "}
+,{"idcc":"5201",
+  "name":"Recommandations ANIL ADIL (Non Conventionnelles)  "}
+,{"idcc":"5203",
+  "name":"Ancienne Convention collective nationale des peintres en lettres et publicité peinte (dénoncée, mais pouvant servir de grille d'usage d'établissements réputés sans Convention)  "}
 ,{"idcc":"5204",
   "name":"Grille d'usage MSF logistique (Non Conventionnelle)  "}
 ,{"idcc":"5205",
@@ -1231,7 +1238,9 @@
 ,{"idcc":"5522",
   "name":"Convention d'entreprise Établissement français du sang  "}
 ,{"idcc":"5524",
-  "name":"Convention d'entreprise France terre d'asile5526Charte du football professionnel (n'est pas considérée à l'heure actuelle comme une Convention de branche)  "}
+  "name":"Convention d'entreprise France terre d'asile  "}
+,{"idcc":"5526",
+  "name":"Charte du football professionnel (n'est pas considérée à l'heure actuelle comme une Convention de branche)  "}
 ,{"idcc":"5530",
   "name":"Convention d'entreprise Adoma (ex Sonacotra)  "}
 ,{"idcc":"5531",
@@ -1291,7 +1300,8 @@
 ,{"idcc":"5569",
   "name":"Convention d'entreprise Comédie française  "}
 ,{"idcc":"5570",
-  "name":"Convention d'entreprise Opéra de Paris5571",
+  "name":"Convention d'entreprise Opéra de Paris  "}
+,{"idcc":"5571",
   "name":"Convention d'entreprise Fondation d'Auteuil  "}
 ,{"idcc":"5572",
   "name":"Convention d'entreprise Kiloutou  "}

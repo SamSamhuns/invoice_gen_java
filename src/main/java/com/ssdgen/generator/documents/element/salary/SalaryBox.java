@@ -1,5 +1,7 @@
 package com.ssdgen.generator.documents.element.salary;
 
+import com.ssdgen.generator.documents.common.VerifCharEncoding;
+import com.ssdgen.generator.documents.data.model.PayslipAnnotModel;
 import com.ssdgen.generator.documents.data.model.SalaryCotisationTable;
 import com.ssdgen.generator.documents.data.model.SalaryLine;
 import com.ssdgen.generator.documents.element.BoundingBox;
@@ -36,6 +38,7 @@ public class SalaryBox extends ElementBox {
     private final SalaryCotisationTable salaryContainer;
     private String[] chosenFormatForEval;
     private final Random rnd;
+    private final PayslipAnnotModel annot;
 
     private static final List<String[]> tableFormat = new ArrayList<>();
     static {
@@ -56,14 +59,16 @@ public class SalaryBox extends ElementBox {
         return rnd;
     }
 
+    /** The annotation gets a line for each line of the table, with the text of each cell that is not empty. */
     public SalaryBox(float posX, float posY, SalaryCotisationTable salaryContainer, PDFont font, PDFont fontB,
-            float fontSize, Random rnd) throws Exception {
+            float fontSize, Random rnd, PayslipAnnotModel annot) throws Exception {
         container = new VerticalContainer(posX, posY, 0);
         this.salaryContainer = salaryContainer;
         this.font = font;
         this.fontB = fontB;
         this.fontSize = fontSize;
         this.rnd = rnd;
+        this.annot = annot;
         this.init();
     }
 
@@ -122,6 +127,19 @@ public class SalaryBox extends ElementBox {
         return salaryElement;
     }
 
+    // Puts the text of a cell into the field of its column
+    private static void annotate(PayslipAnnotModel.Line line, String colName, String text) {
+        switch (colName) {
+            case "Element" -> line.setCode(text);
+            case "Rubrique" -> line.setHeading(text);
+            case "Base" -> line.setBase(text);
+            case "TxSalarial" -> line.setSalaryRate(text);
+            case "CtSalarial" -> line.setEmployeeAmount(text);
+            case "TxPatrnl" -> line.setEmployerRate(text);
+            case "CotPatrnl" -> line.setEmployerAmount(text);
+        }
+    }
+
     private void init() throws Exception {
         final Map<String, String> headLabels = new HashMap<>();
         {
@@ -154,6 +172,7 @@ public class SalaryBox extends ElementBox {
             HAlign halign;
             salarylineNum++;
             String salaryElement;
+            PayslipAnnotModel.Line annotLine = new PayslipAnnotModel.Line();
             for (String colname : chosenFormat) {
                 salaryElement = getProductElement(salaryLine, colname);
                 halign = HAlign.LEFT;
@@ -161,8 +180,11 @@ public class SalaryBox extends ElementBox {
                 // salaryElement, Color.BLACK, null, halign, colname), false);
                 productLine.addElement(
                         new SimpleTextBox(fontB, fontSize, 0, 0, salaryElement, Color.BLACK, null, halign), false);
-
+                if (!salaryElement.isEmpty()) {
+                    annotate(annotLine, colname, VerifCharEncoding.shownText(salaryElement, fontB));
+                }
             }
+            annot.getSalaryLines().add(annotLine);
             // container.addElement(new HorizontalLineBox(0,0, head.getBBox().getWidth()+30,
             // 0));
             container.addElement(new BorderBox(Color.WHITE, Color.WHITE, 0, 0, 0, 0, 5));
@@ -170,7 +192,7 @@ public class SalaryBox extends ElementBox {
             // container.addElement(new BorderBox(Color.BLACK,Color.BLACK, 0,0, 0, 0, 5));
         }
 
-        container.addElement(new HorizontalLineBox(0, 0, head.getBBox().getWidth() + 30, 0));
+        container.addElement(new HorizontalLineBox(0, 0, head.getBBox().getWidth(), 0));
         container.addElement(new BorderBox(Color.WHITE, Color.WHITE, 0, 0, 0, 0, 5));
 
     }

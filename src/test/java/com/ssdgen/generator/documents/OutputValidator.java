@@ -70,7 +70,7 @@ final class OutputValidator {
      */
     enum Rule {
         // id, title, status for invoices, status for payslips, status for receipts
-        FILES("1", "pdf, jpg, xml and json exist and can be read", "STAB-6", "DATA-1", "RCPT-2 DATA-1"),
+        FILES("1", "pdf, jpg, xml and json exist and can be read", "STAB-6", ENFORCED, "RCPT-2 DATA-1"),
         IMAGE_SIZE("2", "the JPG size is the XML page size", "ANN-7", "ANN-7", ENFORCED),
         IN_PAGE("3a", "each XML zone is in the page", "VAL-7 VAL-10", "PAY-5", ENFORCED),
         WORD_BOXES("3b", "each word box is at the position of its PDF text", ENFORCED, ENFORCED, ENFORCED),
@@ -524,6 +524,10 @@ final class OutputValidator {
         BigDecimal subtotal = amount(c, total, "subtotal_price");
         BigDecimal tax = amount(c, total, "tax_price");
         BigDecimal sum = amount(c, total, "total_price");
+        // The employer keeps the income tax of a payslip back: the net pay is the net pay before tax minus the tax
+        if (tax != null && c.d().type.equals("payslip")) {
+            tax = tax.negate();
+        }
         if (subtotal != null && tax != null && sum != null && subtotal.add(tax).compareTo(sum) != 0) {
             c.add(Rule.MONEY, "subtotal " + subtotal + " + tax " + tax + " = " + subtotal.add(tax) + ", but total is "
                     + sum);

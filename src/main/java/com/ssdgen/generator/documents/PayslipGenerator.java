@@ -1,7 +1,11 @@
 package com.ssdgen.generator.documents;
 
+import com.google.gson.GsonBuilder;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
+import com.ssdgen.generator.documents.data.model.PayslipAnnotModel;
 import com.ssdgen.generator.documents.data.model.PayslipModel;
+import com.ssdgen.generator.documents.layout.PayslipLayout;
+import com.ssdgen.generator.documents.layout.payslip.GenericPayslipLayout;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.rendering.ImageType;
 import org.apache.pdfbox.rendering.PDFRenderer;
@@ -12,6 +16,7 @@ import javax.xml.stream.XMLStreamWriter;
 import java.awt.image.BufferedImage;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
+import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -34,8 +39,8 @@ public class PayslipGenerator {
     private PayslipGenerator() {
     }
 
-    public void generatePayslip(com.ssdgen.generator.documents.layout.payslip.GenericPayslipLayout layout,
-            PayslipModel model, Path pdf, Path xml, Path img, Path xmlForEvaluation) throws Exception {
+    public void generatePayslip(PayslipLayout layout, PayslipModel model, Path pdf, Path xml, Path img, Path json,
+            Path xmlForEvaluation) throws Exception {
 
         GenerationContext ctx = model.getContext();
         Boolean modeEval = true;
@@ -82,8 +87,14 @@ public class PayslipGenerator {
 
         PDDocument document = new PDDocument();
         XMLStreamWriter evalWriter = xmloutEval;
-        ctx.runLayout(() -> layout.builtSSD(model, document, xmlout, evalWriter));
+        PayslipAnnotModel annot = new PayslipAnnotModel();
+        ctx.runLayout(() -> layout.builtPayslip(model, document, xmlout, evalWriter, annot));
         document.save(pdf.toFile());
+
+        // Export the annotation to the JSON file
+        try (Writer jsonWriter = Files.newBufferedWriter(json, StandardCharsets.UTF_8)) {
+            new GsonBuilder().setPrettyPrinting().create().toJson(annot, jsonWriter);
+        }
 
         // Export as img
         PDFRenderer pdfRenderer = new PDFRenderer(document);
@@ -121,10 +132,10 @@ public class PayslipGenerator {
             Path xml = Paths.get("target/generated/" + args[0] + "/basic-" + i + ".xml");
             Path xmlEval = Paths.get("target/generated/" + args[0] + "/basic-" + i + ".xml");
             Path img = Paths.get("target/generated/" + args[0] + "/basic-" + i + ".jpg");
+            Path json = Paths.get("target/generated/" + args[0] + "/basic-" + i + ".json");
             GenerationContext ctx = GenerationContext.generate();
             PayslipModel model = new PayslipModel.Generator().generate(ctx);
-            PayslipGenerator.getInstance().generatePayslip(
-                    new com.ssdgen.generator.documents.layout.payslip.GenericPayslipLayout(), model, pdf, xml, img,
+            PayslipGenerator.getInstance().generatePayslip(new GenericPayslipLayout(), model, pdf, xml, img, json,
                     xmlEval);
             System.out.println("current: " + i);
         }

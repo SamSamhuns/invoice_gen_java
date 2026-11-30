@@ -3,9 +3,9 @@ package com.ssdgen.generator.documents.data.model;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.generator.ModelGenerator;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Date;
 import java.util.List;
 import java.util.Random;
 import java.util.logging.Logger;
@@ -15,18 +15,18 @@ public class LeaveInformation {
     private static final Logger LOGGER = Logger.getLogger(LeaveInformation.class.getName());
     private final Random random;
     private double amount;
-    private Date date;
+    private LocalDate date;
     private int[] cpNMinus1;
     private int[] cpN;
 
-    public LeaveInformation(double amount, Date date, Random random) {
+    public LeaveInformation(double amount, LocalDate date, Random random) {
 
         this.amount = amount;
         this.date = date;
         this.random = random;
     }
 
-    public LeaveInformation(double amount, Date date, int[] cpNMinus1, int[] cpN, Random random) {
+    public LeaveInformation(double amount, LocalDate date, int[] cpNMinus1, int[] cpN, Random random) {
         this.amount = amount;
         this.date = date;
         this.cpNMinus1 = cpNMinus1;
@@ -35,27 +35,27 @@ public class LeaveInformation {
     }
 
     public String getMntLabel() {
-        List<String> labels = new ArrayList<String>(Arrays.asList("Montant :", "Taux : "));
+        List<String> labels = new ArrayList<String>(Arrays.asList("Amount :", "Rate : "));
         return labels.get(this.random.nextInt(labels.size()));
     }
 
     public String getDateLabel() {
-        List<String> labels = new ArrayList<String>(Arrays.asList("Date :", "période : "));
+        List<String> labels = new ArrayList<String>(Arrays.asList("Date :", "Period : "));
         return labels.get(this.random.nextInt(labels.size()));
     }
 
     public String getAquisLabel() {
-        List<String> labels = new ArrayList<String>(Arrays.asList("ACQUIS", "Dû", "Acquis"));
+        List<String> labels = new ArrayList<String>(Arrays.asList("EARNED", "Due", "Earned"));
         return labels.get(this.random.nextInt(labels.size()));
     }
 
     public String getPrisLabel() {
-        List<String> labels = new ArrayList<String>(Arrays.asList("PRIS", "Pris", "Total pris"));
+        List<String> labels = new ArrayList<String>(Arrays.asList("TAKEN", "Taken", "Total taken"));
         return labels.get(this.random.nextInt(labels.size()));
     }
 
     public String getSoldeLabel() {
-        List<String> labels = new ArrayList<String>(Arrays.asList("SOLDE", "Resté"));
+        List<String> labels = new ArrayList<String>(Arrays.asList("BALANCE", "Remaining"));
         return labels.get(this.random.nextInt(labels.size()));
     }
 
@@ -63,7 +63,7 @@ public class LeaveInformation {
         return amount;
     }
 
-    public Date getDate() {
+    public LocalDate getDate() {
         return date;
     }
 
@@ -71,7 +71,7 @@ public class LeaveInformation {
         this.amount = amount;
     }
 
-    public void setDate(Date date) {
+    public void setDate(LocalDate date) {
         this.date = date;
     }
 
@@ -97,7 +97,7 @@ public class LeaveInformation {
         @Override
         public LeaveInformation generate(GenerationContext ctx) {
             Random rand = ctx.getRandom();
-            Date date1 = Date.from(ctx.getNow().toInstant());
+            LocalDate date1 = ctx.getNow().toLocalDate();
             double mnt = rand.nextDouble();
             int[] maxes = { 34, 30, 20 };
             int max = maxes[rand.nextInt(maxes.length - 1)];

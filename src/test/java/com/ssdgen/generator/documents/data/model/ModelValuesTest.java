@@ -31,8 +31,8 @@ import static org.junit.Assume.assumeNotNull;
 
 /**
  * Regression tests for values that the model makes: the number of products (VAL-6), the SWIFT codes (VAL-9), the date
- * formats (VAL-3), the client names (ANN-2), and the amounts of invoices (VAL-1) and receipts (RCPT-1). The tests that
- * use the resource bundle are skipped without it.
+ * formats (VAL-3), the client names (ANN-2), the amounts of invoices (VAL-1) and receipts (RCPT-1), and the payslip
+ * salary (PAY-2). The tests that use the resource bundle are skipped without it.
  */
 public class ModelValuesTest {
 
@@ -186,6 +186,79 @@ public class ModelValuesTest {
     // The amount in a formatted value, for example 12.50 in "12.50" or in "12.50 EUR"
     private static BigDecimal amount(String text) {
         return new BigDecimal(text.split(" ")[0]);
+    }
+
+    @Test
+    public void payslipOvertimeIsHoursTimesRate() {
+        requireBundle();
+        int overtimeLines = 0;
+        for (int seed = 0; seed < 200; seed++) {
+            for (SalaryLine line : payLines(seed)) {
+                if (line.getHeading().startsWith("H. ")) {
+                    // Before the fix, the amount was hours x rate / 100
+                    assertEquals(line.getBase() * line.getSalaryRate(), line.getEmployeeContributions(), 0.01);
+                    overtimeLines++;
+                }
+            }
+        }
+        assertTrue(overtimeLines > 0);
+    }
+
+    @Test
+    public void payslipSubtotalIsTheSumAboveItAndTheGrossSalaryDoesNotIncludeIt() {
+        requireBundle();
+        int subtotals = 0;
+        for (int seed = 0; seed < 200; seed++) {
+            List<SalaryLine> pay = payLines(seed);
+            float sum = 0; // the amounts of the lines that are not subtotals
+            for (SalaryLine line : pay.subList(0, pay.size() - 1)) {
+                if (line.getHeading().startsWith("SOUS TOTAL")) {
+                    // Before the fix, the subtotal was 196.00, and the gross salary included it
+                    assertEquals(sum, line.getEmployeeContributions(), 0.01);
+                    subtotals++;
+                } else {
+                    sum += line.getEmployeeContributions();
+                }
+            }
+            if (pay.size() > 1) {
+                assertEquals(sum, pay.getLast().getEmployeeContributions(), 0.01);
+            }
+        }
+        assertTrue(subtotals > 0);
+    }
+
+    @Test
+    public void payslipCoefficientIsInTheRangeOfTheJobCategory() {
+        requireBundle();
+        // The coefficient categories of employeeCode.json and their ranges in categorie_coeff.json
+        Map<String, int[]> ranges = Map.of(
+                "Farmers", new int[] {130, 200}, // worker
+                "Artisans, merchants and entrepreneurs", new int[] {215, 340}, // supervisor
+                "Cadre et profession intellectuelle supérieures", new int[] {290, 880}, // executive
+                "Profession intermédiaire", new int[] {215, 340}, // intermediate
+                "Employés", new int[] {130, 200}, // employee
+                "Ouvriers", new int[] {130, 200}); // worker
+        Set<String> categories = new TreeSet<>();
+        for (int seed = 0; seed < 300; seed++) {
+            EmployeeInformation info = new EmployeeInformation.Generator().generate(GenerationContext.generate(seed, NOW));
+            int[] range = ranges.get(info.getCategoryLabel());
+            int coefficient = Integer.parseInt(info.getCoef());
+            // Before the fix, no category matched, and each payslip got the coefficient 200
+            assertTrue(info.getCategoryLabel() + ": " + coefficient, coefficient >= range[0] && coefficient < range[1]);
+            categories.add(info.getCategoryLabel());
+        }
+        assertEquals(ranges.keySet(), categories);
+    }
+
+    // The pay lines of a salary table: the lines from the first line to the gross salary line
+    private static List<SalaryLine> payLines(long seed) {
+        List<SalaryLine> lines = new SalaryCotisationTable.Generator()
+                .generate(GenerationContext.generate(seed, NOW), "1780.01").getSalaryTableLines();
+        int gross = 0;
+        while (!lines.get(gross).getHeading().equals("SALAIRE BRUT")) {
+            gross++;
+        }
+        return lines.subList(0, gross + 1);
     }
 
     // The DateTimeFormatter objects in the static fields of the document classes, also in maps and lists
