@@ -22,6 +22,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.function.Function;
 import java.util.regex.Pattern;
@@ -312,9 +313,10 @@ public class ModelValuesTest {
     }
 
     @Test
-    public void payslipOvertimeIsHoursTimes125PercentOfTheHourlyRate() {
+    public void payslipOvertimeHasRandomHoursAndIsHoursTimes125PercentOfTheHourlyRate() {
         requireBundle();
-        int overtimeLines = 0;
+        // The hours of each overtime line
+        Map<String, Set<BigDecimal>> hours = new TreeMap<>();
         for (int seed = 0; seed < 200; seed++) {
             GenerationContext ctx = GenerationContext.generate(seed, NOW);
             EmployeeInformation info = new EmployeeInformation.Generator().generate(ctx);
@@ -327,11 +329,18 @@ public class ModelValuesTest {
                     // Before the fix, the amount was hours x rate / 100 (PAY-2)
                     assertEquals(line.getBase().multiply(rate).setScale(2, RoundingMode.HALF_UP),
                             line.getEmployeeContributions());
-                    overtimeLines++;
+                    // The 25 % rate is for 8 x 52 / 12 = 34.67 overtime hours of a month at most
+                    assertEquals(2, line.getBase().scale());
+                    assertTrue("seed " + seed + ": " + line.getBase() + " hours",
+                            line.getBase().compareTo(BigDecimal.ONE) >= 0
+                                    && line.getBase().compareTo(new BigDecimal("34.67")) <= 0);
+                    hours.computeIfAbsent(line.getHeading(), heading -> new TreeSet<>()).add(line.getBase());
                 }
             }
         }
-        assertTrue(overtimeLines > 0);
+        assertFalse(hours.isEmpty());
+        // Before the fix, each overtime line had the hours of the data file: always 17.33 or always 8.77
+        hours.forEach((heading, values) -> assertTrue(heading + ": " + values, values.size() > 1));
     }
 
     @Test

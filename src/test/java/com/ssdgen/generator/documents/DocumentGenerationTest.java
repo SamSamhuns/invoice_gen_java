@@ -17,6 +17,7 @@ import com.ssdgen.generator.documents.data.model.EmployeeInformation;
 import com.ssdgen.generator.documents.data.model.IDNumbers;
 import com.ssdgen.generator.documents.data.model.InvoiceAnnotModel;
 import com.ssdgen.generator.documents.data.model.InvoiceModel;
+import com.ssdgen.generator.documents.data.model.LeaveInformation;
 import com.ssdgen.generator.documents.data.model.Model;
 import com.ssdgen.generator.documents.data.model.PayslipAnnotModel;
 import com.ssdgen.generator.documents.data.model.PayslipModel;
@@ -70,11 +71,13 @@ import java.nio.file.Path;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Random;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.ExecutorService;
@@ -878,6 +881,30 @@ public class DocumentGenerationTest {
     }
 
     @Test
+    public void employeeTable8HeadsAreLabelsAndItsCellsAreModelValues() throws Exception {
+        // Each value of the employee information is a different word. Thus the test can find the values on the page.
+        String[] v = IntStream.range(0, 21).mapToObj(i -> "value" + i).toArray(String[]::new);
+        GenerationContext ctx = GenerationContext.generate(1, NOW);
+        EmployeeInformation info = new EmployeeInformation(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8],
+                v[9], v[10], v[11], v[12], v[13], v[14], v[15], v[16], v[17], v[18], v[19], NOW.toLocalDate(), v[20],
+                ctx.getRandom());
+        PayslipModel model = new PayslipModel(ctx);
+        model.setEmployeeInformation(info);
+        EmployeeInfoPayslipBox employee = new EmployeeInfoPayslipBox(StandardFonts.HELVETICA_OBLIQUE,
+                StandardFonts.HELVETICA_BOLD, 9.5f, model, new PayslipAnnotModel());
+        List<String> words = wordsOf(employee.getEmployeeInformationTable8());
+        // The row of the heads comes first, then the row of the cells. Before the fix, the last cell was a random
+        // number from 0 to 34.
+        List<String> cells = List.of(info.getMincoef(), info.getSocialSecurityNumber(), info.getEmployment(),
+                info.getEchelon(), info.getTimetable(), info.getHourlyRate());
+        assertEquals(cells, words.subList(words.size() - cells.size(), words.size()));
+        // Before the fix, the head of the job column was the category of the job, which is a value
+        for (String head : words.subList(0, words.size() - cells.size())) {
+            assertFalse(head + " is a value", List.of(v).contains(head));
+        }
+    }
+
+    @Test
     public void salaryTableHeadWordsDoNotBreak() throws Exception {
         requireBundle();
         for (int seed = 0; seed < 30; seed++) {
@@ -894,6 +921,86 @@ public class DocumentGenerationTest {
             while (word.find()) {
                 assertTrue("seed " + seed + ": " + word.group(1) + " is not a word of " + words,
                         words.contains(word.group(1)));
+            }
+        }
+    }
+
+    @Test
+    public void leaveTableWordsDoNotBreak() throws Exception {
+        // The leave tables use the italic font of the font family of the payslip
+        for (PDFont font : List.of(StandardFonts.HELVETICA_OBLIQUE, StandardFonts.COURIER_OBLIQUE,
+                StandardFonts.TIMES_ITALIC)) {
+            // The index i gives the label i of each label list, or the last label of a shorter list. The lists have
+            // less than 10 labels.
+            for (int i = 0; i < 10; i++) {
+                int index = i;
+                Random labelIndex = new Random() {
+                    @Override
+                    public int nextInt(int bound) {
+                        return Math.min(index, bound - 1);
+                    }
+                };
+                LeaveInformation info = new LeaveInformation(NOW.toLocalDate(), new int[] {33, 21, 12},
+                        new int[] {30, 10, 20}, labelIndex);
+                PayslipModel model = new PayslipModel(GenerationContext.generate(1, NOW));
+                model.setLeaveInformation(info);
+                LeaveInfoPayslipBox leave = new LeaveInfoPayslipBox(font, font, 9.5f, model);
+                List<String> earned = List.of(info.getAquisLabel().split(" "));
+                List<String> taken = List.of(info.getPrisLabel().split(" "));
+                List<String> balance = List.of(info.getSoldeLabel().split(" "));
+                // Table 2: the heads, then one row for each label, with the values of the years N-1 and N. Before
+                // the fix, the row label "Remaining" broke in Courier: "Remainin" and "g".
+                List<String> table2 = new ArrayList<>(List.of("Leave", "N-1", "Leave", "N"));
+                table2.addAll(earned);
+                table2.addAll(List.of("33", "30"));
+                table2.addAll(taken);
+                table2.addAll(List.of("21", "10"));
+                table2.addAll(balance);
+                table2.addAll(List.of("12", "20"));
+                assertEquals(font.getName(), table2, wordsOf(leave.getLeaveInformationTable2()));
+                // Tables 3 and 4: the heads, then the rows EARNED and CURRENT. Before the fix, a head word that was
+                // wider than its column of 30 pt broke, for example "Remai" and "ning".
+                List<String> table34 = new ArrayList<>(List.of("Paid", "leave"));
+                table34.addAll(earned);
+                table34.addAll(taken);
+                table34.addAll(balance);
+                table34.addAll(List.of("EARNED", "33", "21", "12", "CURRENT", "30", "10", "20"));
+                assertEquals(font.getName(), table34, wordsOf(leave.getLeaveInformationTable3()));
+                assertEquals(font.getName(), table34, wordsOf(leave.getLeaveInformationTable4()));
+            }
+        }
+    }
+
+    @Test
+    public void longJobWordsDoNotBreakInTheEmployeeTables() throws Exception {
+        // "Psychotherapist" (85.5 pt in Courier) is the widest job word that the job column of each table holds in
+        // each font: in Courier, the column of table 4 leaves 86.5 pt for the value. The widest job word,
+        // "Translator-interpreter" (125.4 pt in Courier), is wider than the job columns of tables 3 to 6 in Courier.
+        for (PDFont font : List.of(StandardFonts.HELVETICA_OBLIQUE, StandardFonts.COURIER_OBLIQUE,
+                StandardFonts.TIMES_ITALIC)) {
+            for (String job : List.of("Psychotherapist", "Senior government administrator", "Administrative officer",
+                    "Translator-interpreter")) {
+                String v = "value";
+                GenerationContext ctx = GenerationContext.generate(1, NOW);
+                PayslipModel model = new PayslipModel(ctx);
+                model.setEmployeeInformation(new EmployeeInformation(v, v, v, v, v, job, v, v, v, v, v, v, v, v, v, v,
+                        v, v, v, v, NOW.toLocalDate(), v, ctx.getRandom()));
+                EmployeeInfoPayslipBox employee = new EmployeeInfoPayslipBox(font, font, 9.5f, model,
+                        new PayslipAnnotModel());
+                List<ElementBox> tables = new ArrayList<>(List.of(employee.getEmployeeInformationTable1(),
+                        employee.getEmployeeInformationTable2(), employee.getEmployeeInformationTable7()));
+                if (font != StandardFonts.COURIER_OBLIQUE || !job.equals("Translator-interpreter")) {
+                    tables.addAll(List.of(employee.getEmployeeInformationTable3(),
+                            employee.getEmployeeInformationTable4(), employee.getEmployeeInformationTable5(),
+                            employee.getEmployeeInformationTable6()));
+                }
+                for (ElementBox table : tables) {
+                    List<String> words = wordsOf(table);
+                    // Before the fix, the value had 100 pt minus the width of the label, for example 69.5 pt in
+                    // Courier. Thus "Psychotherapist" broke in Courier, and "Translator-interpreter" in each font.
+                    assertTrue(font.getName() + ": " + words,
+                            Collections.indexOfSubList(words, List.of(job.split(" "))) >= 0);
+                }
             }
         }
     }
@@ -979,6 +1086,18 @@ public class DocumentGenerationTest {
         }
         writer.close();
         return new LaidOutPayslip(model, xml.toString(), annot);
+    }
+
+    // The words that the element writes to the XML file of a page, in the order of the build
+    private List<String> wordsOf(ElementBox element) throws Exception {
+        Path stem = folder("page").resolve("page");
+        OutputValidatorTest.writePage(stem, element::build);
+        List<String> words = new ArrayList<>();
+        Matcher word = WORD_TAG.matcher(Files.readString(Path.of(stem + ".xml")));
+        while (word.find()) {
+            words.add(word.group(1));
+        }
+        return words;
     }
 
     // Makes the layout of the invoice without the image. Gives the text of its XML file.

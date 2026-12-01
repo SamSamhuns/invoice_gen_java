@@ -42,6 +42,12 @@ public class EmployeeInfoPayslipBox extends ElementBox {
             DateTimeFormatter.ofPattern("MMM yyyy", Locale.ENGLISH),
             DateTimeFormatter.ofPattern("MM/yyyy", Locale.ENGLISH));
     private static final DateTimeFormatter periodDayFormat = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
+    /**
+     * The width of the job block in the tables 1 and 2, which have no column widths. The widest job word,
+     * "Translator-interpreter" (125.4 pt in Courier), fits next to its label. The second row of table 1 is then 355 pt
+     * wide at most, thus it stays in its cell of 360 pt.
+     */
+    private static final float JOB_WIDTH = 160f;
 
     public EmployeeInfoPayslipBox(HorizontalContainer hcontainer) {
         this.hcontainer = hcontainer;
@@ -148,7 +154,11 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         return idContainer;
     }
 
-    public VerticalContainer getJobBlock() throws Exception {
+    /**
+     * The label and the value of the job, in a column of the width. The value gets the width that the label leaves in
+     * the column. Thus a job word breaks only if it is wider than that width.
+     */
+    public VerticalContainer getJobBlock(float width) throws Exception {
         VerticalContainer idContainer = new VerticalContainer(0, 0, 0);
         HorizontalContainer companyIDContainer = new HorizontalContainer(0, 0);
 
@@ -159,8 +169,8 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getEmployment(),
                 EntityTag.EEM);
         annot.getEmployee().setJob(shown(model.getEmployeeInformation().getEmployment()));
-        Value.setWidth(100 - Label.getBBox().getWidth());
         Value.setPadding(0, 0, 3, 0);
+        Value.setWidth(width - Label.getBBox().getWidth());
         companyIDContainer.addElement(Value);
 
         idContainer.addElement(companyIDContainer);
@@ -509,7 +519,7 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         listOptClasses.add("SSCN");
         idContainer.addElement(ligne1);
 
-        ligne2.addElement(getJobBlock());
+        ligne2.addElement(getJobBlock(JOB_WIDTH));
         listOptClasses.add("Job");
         emptyBox.setWidth(configRow[0]);
         ligne2.addElement(emptyBox);
@@ -564,7 +574,7 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         idContainer.addElement(ligne3);
         listOptClasses.add("DateStart");
 
-        ligne4.addElement(getJobBlock());
+        ligne4.addElement(getJobBlock(JOB_WIDTH));
         idContainer.addElement(ligne4);
         listOptClasses.add("Job");
 
@@ -593,7 +603,8 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         SimpleTextBox emptyBox = new SimpleTextBox(font, fontSize, 0, 0, "", Color.BLACK, null, HAlign.CENTER);
 
         firstPart2.addElement(new EmployeeInfoPayslipBox(column(configRow[0],
-                getEmployeeRegNumberBlock(), getEmployeeDateStartBlock(), getJobBlock(), getQualifBlock())), false);
+                getEmployeeRegNumberBlock(), getEmployeeDateStartBlock(), getJobBlock(configRow[0]),
+                getQualifBlock())), false);
         listOptClasses.add("DateStart");
         listOptClasses.add("Job");
         listOptClasses.add("Qualif");
@@ -615,7 +626,7 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         SimpleTextBox emptyBox = new SimpleTextBox(font, fontSize, 0, 0, "", Color.BLACK, null, HAlign.CENTER);
 
         firstPart2.addElement(new EmployeeInfoPayslipBox(column(configRow[0],
-                getEmployeeDateStartBlock(), getJobBlock(), getQualifBlock())), false);
+                getEmployeeDateStartBlock(), getJobBlock(configRow[0]), getQualifBlock())), false);
         listOptClasses.add("DateStart");
         listOptClasses.add("Job");
         listOptClasses.add("Qualif");
@@ -640,7 +651,8 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         SimpleTextBox emptyBox = new SimpleTextBox(font, fontSize, 0, 0, "", Color.BLACK, null, HAlign.CENTER);
 
         firstPart2.addElement(new EmployeeInfoPayslipBox(column(configRow[0],
-                getEmployeeRegNumberBlock(), getEmployeeDateStartBlock(), getJobBlock(), getQualifBlock())), false);
+                getEmployeeRegNumberBlock(), getEmployeeDateStartBlock(), getJobBlock(configRow[0]),
+                getQualifBlock())), false);
         listOptClasses.add("RegNumber");
         listOptClasses.add("DateStart");
         listOptClasses.add("Job");
@@ -664,7 +676,7 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         SimpleTextBox emptyBox = new SimpleTextBox(font, fontSize, 0, 0, "", Color.BLACK, null, HAlign.CENTER);
 
         firstPart2.addElement(new EmployeeInfoPayslipBox(column(configRow[0],
-                getAssignementBlock(), getJobBlock(), getCoeffBlock(), getClassificationBlock())), false);
+                getAssignementBlock(), getJobBlock(configRow[0]), getCoeffBlock(), getClassificationBlock())), false);
         listOptClasses.add("Assignement");
         listOptClasses.add("Job");
         listOptClasses.add("Coeff");
@@ -691,7 +703,7 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         // is apart from the text above the table, and the rows of the columns stay in line. A space is also above the
         // bottom line (TEST-7).
         firstPart2.addElement(new EmployeeInfoPayslipBox(column(configRow[0], lineSpace(),
-                new HorizontalLineBox(0, 0, 550f, 0), getAssignementBlock(), getJobBlock(), getCoeffBlock(),
+                new HorizontalLineBox(0, 0, 550f, 0), getAssignementBlock(), getJobBlock(configRow[0]), getCoeffBlock(),
                 getClassificationBlock(), lineSpace(), new HorizontalLineBox(0, 0, 550f, 0))), false);
         listOptClasses.add("Assignement");
         listOptClasses.add("Job");
@@ -710,21 +722,22 @@ public class EmployeeInfoPayslipBox extends ElementBox {
     }
 
     public TableRowBox getEmployeeInformationTable8() throws Exception {
-        float[] configRowT = { 510f };
+        float[] configRowT = { 520f };
         listOptClasses = new ArrayList<String>();
         TableRowBox firstPart2 = new TableRowBox(configRowT, 0, 0);
 
         // A line is at the left of each column and below each row. Each cell has a padding of 2 pt on the left and on
-        // the right, thus its text does not touch a line (PAY-15), and at the bottom, thus its descenders do not touch
-        // the line below (TEST-7). A social security number in Courier (85.5 pt) fits in its column of 90 pt.
-        float[] configRow = { 50f, 90f, 90f, 70f, 60f, 80f, 80f };
+        // the right, thus its text does not touch a line, and at the bottom, thus its descenders do not touch the line
+        // below. A social security number in Courier (85.5 pt) fits in its column of 90 pt. The job is the longest
+        // value, thus its column is the widest: "Translator-interpreter" (125.4 pt in Courier) does not break.
+        float[] configRow = { 50f, 90f, 170f, 70f, 60f, 80f };
 
         VerticalContainer idContainer = new VerticalContainer(0, 0, 0);
         HorizontalContainer ligne2 = new HorizontalContainer(0, 0);
         HorizontalContainer ligne1 = new HorizontalContainer(0, 0);
 
         idContainer.addElement(new HorizontalLineBox(0, 0, (configRow[0] + configRow[1] + configRow[2] + configRow[3]
-                + configRow[4] + configRow[5] + configRow[6]), 0));
+                + configRow[4] + configRow[5]), 0));
 
         // Ecquis
         SimpleTextBox Label4 = new SimpleTextBox(font, fontSize, 0, 0,
@@ -742,11 +755,11 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         listOptClasses.add("ESSN");
 
         SimpleTextBox Value1 = new SimpleTextBox(font, fontSize, 0, 0,
-                model.getEmployeeInformation().getCategoryLabel());
+                model.getEmployeeInformation().getEmploymentLabel());
         Value1.setPadding(2, 0, 2, 2);
         Value1.setWidth(configRow[2]);
         ligne1.addElement(Value1);
-        listOptClasses.add("Category");
+        listOptClasses.add("Job");
 
         SimpleTextBox Value2 = new SimpleTextBox(font, fontSize, 0, 0,
                 model.getEmployeeInformation().getEchelonLabel());
@@ -769,15 +782,9 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         ligne1.addElement(Value4);
         listOptClasses.add("HourlyRate");
 
-        SimpleTextBox Value5 = new SimpleTextBox(font, fontSize, 0, 0, "part-time");
-        Value5.setPadding(2, 0, 2, 2);
-        Value5.setWidth(configRow[6]);
-        ligne1.addElement(Value5);
-        listOptClasses.add("HalfTime");
-
         idContainer.addElement(ligne1);
         idContainer.addElement(new HorizontalLineBox(0, 0, (configRow[0] + configRow[1] + configRow[2] + configRow[3]
-                + configRow[4] + configRow[5] + configRow[6]), 0));
+                + configRow[4] + configRow[5]), 0));
 
         // Encours
         SimpleTextBox Label5 = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getMincoef());
@@ -818,15 +825,9 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         Value10.setWidth(configRow[5]);
         ligne2.addElement(Value10);
 
-        SimpleTextBox Value11 = new SimpleTextBox(font, fontSize, 0, 0,
-                Integer.toString(model.getRandom().nextInt(35)));
-        Value11.setPadding(2, 0, 2, 2);
-        Value11.setWidth(configRow[6]);
-        ligne2.addElement(Value11);
-
         idContainer.addElement(ligne2);
         idContainer.addElement(new HorizontalLineBox(0, 0, (configRow[0] + configRow[1] + configRow[2] + configRow[3]
-                + configRow[4] + configRow[5] + configRow[6]), 0));
+                + configRow[4] + configRow[5]), 0));
         idContainer.addElement(new VerticalLineBox(0, 0, 0, idContainer.getBBox().getHeight())); // sumUp.getBBox().getPosY()
         idContainer.addElement(new VerticalLineBox(0, 0, configRow[0], idContainer.getBBox().getHeight())); // sumUp.getBBox().getPosY()
         idContainer.addElement(
@@ -841,8 +842,6 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         idContainer.addElement(new VerticalLineBox(0, 0,
                 (configRow[0] + configRow[1] + configRow[2] + configRow[3] + configRow[4] + configRow[5]),
                 idContainer.getBBox().getHeight())); // sumUp.getBBox().getPosY()
-        idContainer.addElement(new VerticalLineBox(0, 0, (configRow[0] + configRow[1] + configRow[2] + configRow[3]
-                + configRow[4] + configRow[5] + configRow[6]), idContainer.getBBox().getHeight())); // sumUp.getBBox().getPosY()
 
         // idContainer.addElement(new VerticalLineBox(0,0, 510f,
         // idContainer.getBBox().getHeight())); // sumUp.getBBox().getPosY()

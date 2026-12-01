@@ -189,9 +189,11 @@ public class ReferenceDataTest {
                 for (Map<String, Object> line : group) {
                     double base = number(line.get("base"));
                     double rate = number(line.get("salaryRate"));
+                    // The rate 2 of a pay component identifies an overtime line. The generator sets its hours.
+                    boolean overtime = file.startsWith("composantes") && rate == 2;
                     // Before the fix, a CSG/CRDS line had a rate and no base. Thus the page showed the rate with no
                     // base and no amount (PAY-8).
-                    assertTrue(file + ": " + line, rate == 0 || base != 0);
+                    assertTrue(file + ": " + line, rate == 0 || base != 0 || overtime);
                     // Before the fix, the seniority bonus (base 1: the base salary) had the rate 2, the marker of the
                     // hourly rate plus up to 10. Thus the bonus was 10 to 30 % of the base salary (PAY-8).
                     assertFalse(file + ": " + line, file.startsWith("composantes") && base == 1 && rate == 2);

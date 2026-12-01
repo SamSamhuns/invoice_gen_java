@@ -19,6 +19,14 @@ import java.util.List;
 
 public class LeaveInfoPayslipBox extends ElementBox {
 
+    /**
+     * The font size of the heads of the tables 3 and 4. Each head word must fit in its column with a padding of 2 pt,
+     * in each font of the payslips. The frame of table 4 is 155 pt wide, thus its last three columns have 103 pt. At
+     * 9.5 pt, the widest head words need 129 pt. At 7 pt, the widest head words are "EARNED" (29.2 pt in Helvetica),
+     * "TAKEN" (23.3 pt in Helvetica) and "Remaining" (37.8 pt in Courier). They fit in columns of 33, 28 and 42 pt.
+     */
+    private static final float HEAD_FONT_SIZE = 7f;
+
     private PDFont font;
     private PDFont fontB;
     private float fontSize;
@@ -128,7 +136,9 @@ public class LeaveInfoPayslipBox extends ElementBox {
     }
 
     public VerticalContainer getLeaveInformationTable2() throws Exception {
-        float[] configRow = { 50f, 50f, 50f };
+        // The first column holds the widest row label, "Remaining" (51.3 pt in Courier), with the padding of 2 pt. The
+        // table stays 150 pt wide, because the layout can put it in a cell of 150 pt.
+        float[] configRow = { 54f, 48f, 48f };
         VerticalContainer idContainer = new VerticalContainer(0, 0, 0);
         HorizontalContainer titleContainer = new HorizontalContainer(0, 0);
         HorizontalContainer encours = new HorizontalContainer(0, 0);
@@ -217,28 +227,31 @@ public class LeaveInfoPayslipBox extends ElementBox {
     }
 
     public VerticalContainer getLeaveInformationTable3() throws Exception {
-        float[] configRow = { 50f, 30f, 30f, 30f };
+        float[] configRow = { 50f, 33f, 28f, 42f };
         VerticalContainer idContainer = new VerticalContainer(0, 0, 0);
         HorizontalContainer titleContainer = new HorizontalContainer(0, 0);
         HorizontalContainer encours = new HorizontalContainer(0, 0);
         HorizontalContainer acquis = new HorizontalContainer(0, 0);
 
-        SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0, "Paid leave");
+        SimpleTextBox Label = new SimpleTextBox(font, HEAD_FONT_SIZE, 0, 0, "Paid leave");
         Label.setPadding(0, 0, 2, 0);
         Label.setWidth(configRow[0]);
         titleContainer.addElement(Label);
 
-        SimpleTextBox Label1 = new SimpleTextBox(font, fontSize, 0, 0, model.getLeaveInformation().getAquisLabel());
+        SimpleTextBox Label1 = new SimpleTextBox(font, HEAD_FONT_SIZE, 0, 0,
+                model.getLeaveInformation().getAquisLabel());
         Label1.setPadding(0, 0, 2, 0);
         Label1.setWidth(configRow[1]);
         titleContainer.addElement(Label1);
 
-        SimpleTextBox Label2 = new SimpleTextBox(font, fontSize, 0, 0, model.getLeaveInformation().getPrisLabel());
+        SimpleTextBox Label2 = new SimpleTextBox(font, HEAD_FONT_SIZE, 0, 0,
+                model.getLeaveInformation().getPrisLabel());
         Label2.setPadding(0, 0, 2, 0);
         Label2.setWidth(configRow[2]);
         titleContainer.addElement(Label2);
 
-        SimpleTextBox Label3 = new SimpleTextBox(font, fontSize, 0, 0, model.getLeaveInformation().getSoldeLabel());
+        SimpleTextBox Label3 = new SimpleTextBox(font, HEAD_FONT_SIZE, 0, 0,
+                model.getLeaveInformation().getSoldeLabel());
         Label3.setPadding(0, 0, 2, 0);
         Label3.setWidth(configRow[3]);
         titleContainer.addElement(Label3);
@@ -300,9 +313,10 @@ public class LeaveInfoPayslipBox extends ElementBox {
     }
 
     public VerticalContainer getLeaveInformationTable4() throws Exception {
-        // A line is at the left of the first cell of each row. A padding of 2 pt keeps the text apart (PAY-15). The
-        // first column is 2 pt wider for the padding, thus "CURRENT" (46.4 pt in Helvetica) does not break.
-        float[] configRow = { 52f, 30f, 30f, 30f };
+        // A line is at the left of the first cell of each row. A padding of 2 pt keeps the text apart. The first
+        // column is 2 pt wider for the padding, thus "CURRENT" (46.4 pt in Helvetica) does not break. The columns fill
+        // the frame of 155 pt.
+        float[] configRow = { 52f, 33f, 28f, 42f };
         VerticalContainer idContainer = new VerticalContainer(0, 0, 0);
         HorizontalContainer titleContainer = new HorizontalContainer(0, 0);
         HorizontalContainer encours = new HorizontalContainer(0, 0);
@@ -310,22 +324,25 @@ public class LeaveInfoPayslipBox extends ElementBox {
 
         idContainer.addElement(new HorizontalLineBox(0, 0, 155f, 0));
 
-        SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0, "Paid leave");
+        SimpleTextBox Label = new SimpleTextBox(font, HEAD_FONT_SIZE, 0, 0, "Paid leave");
         Label.setPadding(2, 0, 2, 0);
         Label.setWidth(configRow[0]);
         titleContainer.addElement(Label);
 
-        SimpleTextBox Label1 = new SimpleTextBox(font, fontSize, 0, 0, model.getLeaveInformation().getAquisLabel());
+        SimpleTextBox Label1 = new SimpleTextBox(font, HEAD_FONT_SIZE, 0, 0,
+                model.getLeaveInformation().getAquisLabel());
         Label1.setPadding(0, 0, 2, 0);
         Label1.setWidth(configRow[1]);
         titleContainer.addElement(Label1);
 
-        SimpleTextBox Label2 = new SimpleTextBox(font, fontSize, 0, 0, model.getLeaveInformation().getPrisLabel());
+        SimpleTextBox Label2 = new SimpleTextBox(font, HEAD_FONT_SIZE, 0, 0,
+                model.getLeaveInformation().getPrisLabel());
         Label2.setPadding(0, 0, 2, 0);
         Label2.setWidth(configRow[2]);
         titleContainer.addElement(Label2);
 
-        SimpleTextBox Label3 = new SimpleTextBox(font, fontSize, 0, 0, model.getLeaveInformation().getSoldeLabel());
+        SimpleTextBox Label3 = new SimpleTextBox(font, HEAD_FONT_SIZE, 0, 0,
+                model.getLeaveInformation().getSoldeLabel());
         Label3.setPadding(0, 0, 2, 0);
         Label3.setWidth(configRow[3]);
         titleContainer.addElement(Label3);

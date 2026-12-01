@@ -16,7 +16,6 @@
   {
     "codeElement": 12,
     "heading": "Overtime at 25%",
-    "base": 17.33,
     "salaryRate": 2,
     "employerRate": 0,
     "employerContributions": 0
@@ -55,7 +54,6 @@
     {
       "codeElement": 12,
       "heading": "Overtime hours at 25 %",
-      "base": 8.77,
       "salaryRate": 2,
       "employerRate": 0,
       "employerContributions": 0
