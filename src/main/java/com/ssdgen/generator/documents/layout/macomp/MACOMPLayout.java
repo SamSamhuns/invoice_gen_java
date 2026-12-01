@@ -266,7 +266,8 @@ public class MACOMPLayout implements InvoiceLayout {
         productTableBox.build(stream,writer);
         float tableBottom = productTableBox.getBBox().getPosY() - productTableBox.getBBox().getHeight();
 
-        new HorizontalLineBox(leftPageMargin,100,pageWidth-rightPageMargin,100).build(stream,writer);
+        float footerLineY = 100;
+        new HorizontalLineBox(leftPageMargin,footerLineY,pageWidth-rightPageMargin,footerLineY).build(stream,writer);
 
         // Add Signature at bottom, below the table (VAL-7)
         if (proba.get("signature_bottom")) {
@@ -336,12 +337,16 @@ public class MACOMPLayout implements InvoiceLayout {
             stampBox.translate(xPosStamp, yPosStamp + stampBox.getBBox().getHeight());
             stampBox.build(stream,writer);
         }
-        // if no signature and no stamp, then add a footer note below the table
-        else if (!proba.get("signature_bottom") && 120 <= tableBottom - 3) {
+        // if no signature and no stamp, then add a footer note below the table. The note ends 0.5 pt or more above the
+        // footer line, which is 1 pt wide. Thus, in a font with a tall font box, the note starts higher than y = 120.
+        else if (!proba.get("signature_bottom")) {
             String noStampMsg = "*This document is computer generated and does not require a signature or \nthe Company's stamp in order to be considered valid";
             SimpleTextBox noStampMsgBox = new SimpleTextBox(fontN,7,0,0, noStampMsg);
-            noStampMsgBox.translate(pageMiddleX-noStampMsgBox.getBBox().getWidth()/2, 120);
-            noStampMsgBox.build(stream,writer);
+            float noteY = Math.max(120, footerLineY + 1 + noStampMsgBox.getBBox().getHeight());
+            if (noteY <= tableBottom - 3) {
+                noStampMsgBox.translate(pageMiddleX-noStampMsgBox.getBBox().getWidth()/2, noteY);
+                noStampMsgBox.build(stream,writer);
+            }
         }
 
         // Add bg logo watermark or confidential stamp, but not both at once

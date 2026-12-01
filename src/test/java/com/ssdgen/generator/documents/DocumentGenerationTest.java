@@ -49,7 +49,9 @@ import com.ssdgen.generator.documents.layout.naturedecouvertes.NatureDecouvertes
 import com.ssdgen.generator.documents.layout.payslip.GenericPayslipLayout;
 import com.ssdgen.generator.documents.layout.receipt.GenericReceiptLayout;
 import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDResources;
 import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.text.PDFTextStripper;
@@ -1161,6 +1163,28 @@ public class DocumentGenerationTest {
         }
         writer.close();
         return xmlFile(xml.toString());
+    }
+
+    /**
+     * Makes the layout of the invoice and writes the files stem.pdf and stem.xml, which the validator reads. Gives the
+     * names of the fonts of the page.
+     */
+    static Set<String> writeInvoice(Path stem, InvoiceLayout layout, InvoiceModel model) throws Exception {
+        StringWriter xml = new StringWriter();
+        XMLStreamWriter writer = XMLOutputFactory.newInstance().createXMLStreamWriter(xml);
+        Set<String> fonts = new HashSet<>();
+        try (PDDocument document = new PDDocument()) {
+            model.getContext().runLayout(() -> layout.buildInvoice(model, document, writer,
+                    new InvoiceAnnotModel(true)));
+            PDResources resources = document.getPage(0).getResources();
+            for (COSName name : resources.getFontNames()) {
+                fonts.add(resources.getFont(name).getName());
+            }
+            document.save(stem + ".pdf");
+        }
+        writer.close();
+        Files.writeString(Path.of(stem + ".xml"), xmlFile(xml.toString()));
+        return fonts;
     }
 
     // Makes the layout of the receipt without the image. Gives the text of its XML file.

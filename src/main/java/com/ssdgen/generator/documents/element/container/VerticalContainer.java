@@ -63,16 +63,16 @@ public class VerticalContainer extends ElementBox {
         alignElements(align, maxWidth);
     }
 
+    /** Aligns each element in a width that starts at the left side of the container. LEFT is the default. */
     public void alignElements(HAlign align, float width) {
-        // default alignment is LEFT
         for (ElementBox element : elements) {
             float posX = box.getPosX();
             switch (align) {
                 case CENTER:
-                    posX = (width - box.getPosX() - element.getBBox().getWidth()) / 2;
+                    posX = box.getPosX() + (width - element.getBBox().getWidth()) / 2;
                     break;
                 case RIGHT:
-                    posX = (width - box.getPosX()) - element.getBBox().getWidth();
+                    posX = box.getPosX() + width - element.getBBox().getWidth();
                     break;
             }
             float transX = posX - element.getBBox().getPosX();

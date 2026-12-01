@@ -310,7 +310,9 @@ public class NatureDecouvertesLayout implements InvoiceLayout {
         taxLabelRow.setBorderColor(black);
         taxFCont.addElement(taxLabelRow);
 
-        taxFCont.addElement(new BorderBox(white,white,0,0,0,0,1));
+        // The border of a row is 1 pt outside the row. With 1.5 pt between the rows, the top border of the value row is
+        // 0.5 pt below the label row.
+        taxFCont.addElement(new BorderBox(white,white,0,0,0,0,1.5f));
 
         // tax+total value heads
         TableRowBox taxValueRow = new TableRowBox(footerConfigRow,0,0);

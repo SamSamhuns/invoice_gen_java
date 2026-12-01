@@ -6,6 +6,7 @@ import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.helper.HelperCommon;
 import com.ssdgen.generator.documents.data.model.Address;
 import com.ssdgen.generator.documents.data.model.Company;
+import com.ssdgen.generator.documents.data.model.ContactNumber;
 import com.ssdgen.generator.documents.data.model.IDNumbers;
 import com.ssdgen.generator.documents.data.model.InvoiceAnnotModel;
 import com.ssdgen.generator.documents.data.model.InvoiceModel;
@@ -30,6 +31,7 @@ import com.ssdgen.generator.documents.layout.bdmobilier.BDmobilierLayout;
 import com.ssdgen.generator.documents.layout.cdiscount.CdiscountLayout;
 import com.ssdgen.generator.documents.layout.darty.DartyLayout;
 import com.ssdgen.generator.documents.layout.ldlc.LDLCLayout;
+import com.ssdgen.generator.documents.layout.macomp.MACOMPLayout;
 import com.ssdgen.generator.documents.layout.naturedecouvertes.NatureDecouvertesLayout;
 import com.ssdgen.generator.documents.layout.receipt.GenericReceiptLayout;
 import org.apache.commons.csv.CSVFormat;
@@ -90,6 +92,8 @@ import static org.junit.Assume.assumeNotNull;
  * containers. The tests that need a layout form find their seeds (TEST-3). The tests of a rare case set the values that
  * make the case, for example a long name or a flat logo, thus the case does not depend on the random draws. The tests
  * that use the fonts or the data of the resource bundle need the bundle. Without it, JUnit skips them.
+ * Other tests check the space between the text and the lines of tables, frames and footers, the alignment of the
+ * lines of a container, and the top text of the Amazon layout.
  */
 public class TextMeasurementTest {
 
@@ -570,6 +574,28 @@ public class TextMeasurementTest {
         }
     }
 
+    @Test
+    public void containerAlignsItsLinesInItsOwnWidth() throws Exception {
+        // A container at x = 25 with two lines. Before the fix, the centred lines were centred on x = (width - 25) / 2,
+        // 12.5 pt left of the middle of the container, and the right-aligned lines ended 25 pt left of its right side.
+        for (HAlign align : List.of(HAlign.CENTER, HAlign.RIGHT)) {
+            VerticalContainer container = new VerticalContainer(25, 700, 500);
+            List<SimpleTextBox> lines = List.of(
+                    new SimpleTextBox(StandardFonts.HELVETICA, 10, 0, 0, "A wide line of text"),
+                    new SimpleTextBox(StandardFonts.HELVETICA, 10, 0, 0, "Short"));
+            for (SimpleTextBox line : lines) {
+                container.addElement(line);
+            }
+            float width = container.getBBox().getWidth();
+            container.alignElements(align, width);
+            for (SimpleTextBox line : lines) {
+                float w = line.getBBox().getWidth();
+                assertEquals(align + ": the line of " + w + " pt", align == HAlign.CENTER ? 25 + (width - w) / 2
+                        : 25 + width - w, line.getBBox().getPosX(), 0.001f);
+            }
+        }
+    }
+
     // The first rectangle that the element draws on a page of its own: x, y, width and height
     private static float[] rectangle(ElementBox element) throws Exception {
         try (PDDocument document = new PDDocument()) {
@@ -861,6 +887,189 @@ public class TextMeasurementTest {
                 }
             }
         }
+    }
+
+    @Test
+    public void productTableHeadTextIsAboveTheLineBelowTheHead() throws Exception {
+        requireBundle();
+        // Each head label has brackets, also in capitals. In Helvetica Bold at 8 pt, the brackets go down to 0.16 pt
+        // above the bottom of the font box. The line below the head row is 1 pt wide, and its middle is at the bottom
+        // of the row. Before the fix, the brackets of each head word touched the line.
+        Path folder = tmp.newFolder("table_head").toPath();
+        for (long seed = 1; seed <= 10; seed++) {
+            InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
+            ProductContainer pc = model.getProductContainer();
+            String label = "(Qty)";
+            ProductContainer labels = new ProductContainer(pc.getCurrency(), label, label, label, pc.getQtySuffix(),
+                    label, pc.getLineTotalHead(), label, label, label, pc.getTaxRateTotalHead(), pc.getTaxTotalHead(),
+                    label, label, pc.getDiscountRateTotalHead(), pc.getDiscountTotalHead(), label, label,
+                    pc.getWithTaxAndDiscountTotalHead());
+            pc.getProducts().forEach(labels::addProduct);
+            model.setProductContainer(labels);
+            ProductTableBox table = narrowTable(model, tableFlags());
+            OutputValidatorTest.writePage(folder.resolve("invoice_Table_" + seed), table::build);
+        }
+        assertEquals(List.of(), OutputValidator.validate(folder).violations(OutputValidator.Rule.ON_OTHER_LINE,
+                "invoice"));
+    }
+
+    @Test
+    public void cdiscountTextIsApartFromTheLinesOfItsBoxesAndTables() throws Exception {
+        requireBundle();
+        // Each value of the client has descenders, thus the last line of the taller address box has descenders. The
+        // labels of the totals table start at the left side of its frame, a filled part of 1 pt, and "Delivery Cost"
+        // and "Preparation Fees*" have descenders above a bar of 1 pt. The head texts of the eco-participation table,
+        // for example "Private Copy Tax", start 12 pt above the line below them (11 pt before the fix). In Palatino at
+        // 8 pt, the font box is 13.2 pt high, and the descenders end 1.6 pt above its bottom. Before the fix, the
+        // descenders touched the bottom of the address frames and the bars, each label touched the frame, and "Copy"
+        // in Palatino touched the line below the head row. The test finds the pages until one shows the
+        // eco-participation table in Palatino.
+        Path folder = tmp.newFolder("cdiscount_lines").toPath();
+        int palatinoHeads = 0;
+        for (long seed = 1; seed <= 20 || palatinoHeads == 0; seed++) {
+            assertTrue("no eco-participation table in Palatino in " + seed + " seeds", seed <= 300);
+            InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
+            String v = "gypsy";
+            Address address = new Address(v, v, v, v, v, v);
+            ContactNumber contact = new ContactNumber(v, v, v, v);
+            model.getClient().setBillingName(v);
+            model.getClient().setShippingName(v);
+            model.getClient().setBillingAddress(address);
+            model.getClient().setShippingAddress(address);
+            model.getClient().setBillingContactNumber(contact);
+            model.getClient().setShippingContactNumber(contact);
+            model.getClient().setIdNumbers(new IDNumbers(v, v, v, v, v, v, v, v));
+            Path stem = folder.resolve("invoice_Cdiscount_" + seed);
+            Set<String> fonts = DocumentGenerationTest.writeInvoice(stem, new CdiscountLayout(), model);
+            if (fonts.stream().anyMatch(f -> f.startsWith("Palatino"))
+                    && Files.readString(Path.of(stem + ".xml")).contains("contents=\"Copy\"")) {
+                palatinoHeads++;
+            }
+        }
+        assertEquals(List.of(), OutputValidator.validate(folder).violations(OutputValidator.Rule.ON_OTHER_LINE,
+                "invoice"));
+    }
+
+    @Test
+    public void ldlcTotalsEndAboveTheBottomOfTheirFrame() throws Exception {
+        requireBundle();
+        // The totals box at the bottom right has five lines of 9 pt in a frame of 75 pt, and the last label, "Payment"
+        // or "Your payment", has descenders. The font box of Palatino is 1.66 em high, thus the five lines are 74.6 pt
+        // high. Before the fix, the descenders of the last label touched the bottom of the frame. The font is the case,
+        // thus the test finds 3 pages in Palatino.
+        Path folder = tmp.newFolder("ldlc_totals").toPath();
+        int pages = 0;
+        for (long seed = 1; pages < 3; seed++) {
+            assertTrue("fewer than 3 pages in Palatino in " + seed + " seeds", seed <= 150);
+            InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
+            Set<String> fonts = DocumentGenerationTest.writeInvoice(folder.resolve("invoice_LDLC_" + seed),
+                    new LDLCLayout(), model);
+            pages += fonts.stream().anyMatch(f -> f.startsWith("Palatino")) ? 1 : 0;
+        }
+        assertEquals(List.of(), OutputValidator.validate(folder).violations(OutputValidator.Rule.ON_OTHER_LINE,
+                "invoice"));
+    }
+
+    @Test
+    public void amazonAndMacompNoteEndsAboveTheFooterLine() throws Exception {
+        requireBundle();
+        // The note has two lines of 7 pt. It starts 20 pt above the footer line: at y = 130 above the line at y = 110
+        // (Amazon), at y = 120 above the line at y = 100 (MACOMP). The line is 1 pt wide. In a font with a tall font
+        // box, for example Georgia or Palatino, each line of the note is 9.6 pt high or more (40 px or more). Before
+        // the fix, the second line of the note in Palatino went down on the footer line, and the note in Georgia ended
+        // less than 0.5 pt above the line. The font is the case, thus the test finds 2 such pages of each layout.
+        for (InvoiceLayout layout : List.of(new AmazonLayout(), new MACOMPLayout())) {
+            float footerLineY = layout instanceof AmazonLayout ? 110 : 100;
+            int pages = 0;
+            for (long seed = 1; pages < 2; seed++) {
+                assertTrue(layout.name() + ": fewer than 2 notes in a tall font in " + seed + " seeds", seed <= 500);
+                InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
+                List<Zone> zones = zones(DocumentGenerationTest.layOutInvoice(layout, model));
+                int first = zones.stream().map(Zone::contents).toList().indexOf("*This");
+                if (first < 0 || zones.get(first).height() < 40) {
+                    continue;
+                }
+                pages++;
+                // the 21 words of the note, from "*This" to "valid"
+                assertEquals(layout.name() + ", seed " + seed, "valid", zones.get(first + 20).contents());
+                int bottom = zones.subList(first, first + 21).stream().mapToInt(z -> z.row() + z.height()).max()
+                        .orElseThrow();
+                assertTrue(layout.name() + ", seed " + seed + ": the note ends at row " + bottom,
+                        bottom <= (PDRectangle.A4.getHeight() - footerLineY - 1) * PX_PER_PT);
+            }
+        }
+    }
+
+    @Test
+    public void amazonTopTextIsCentredOnThePageAndNotUnderTheLogo() throws Exception {
+        requireBundle();
+        // The logo of this company is 150 pt wide at the top right, thus it starts at x = 420. The long date makes the
+        // line "<title> for <date>" of the top text 260 to 389 pt wide in the fonts of the layouts. Thus the line ends
+        // right of x = 427 when it is centred on the page (x = 297.6), and left of x = 414 when it starts at the left
+        // margin (x = 25). Before the fix, a centred top text went under the logo. The container of the top text is at
+        // x = 25, and its centred lines were centred at x = 285.1, not at the middle of the page.
+        int logoPages = 0;
+        int centred = 0;
+        for (long seed = 1; seed <= 60; seed++) {
+            InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
+            model.getCompany().setLogo(new Logo(model.getContext(), "Automotive Management Services"));
+            model.getDate().setValueInvoice("Wednesday 29 December 2001 at 15:04 Gulf Standard Time");
+            String xml = DocumentGenerationTest.layOutInvoice(new AmazonLayout(), model);
+            // the words of the top text: above the vendor box, which starts at y = 760 (row 341)
+            List<Zone> top = zones(xml).stream().filter(z -> z.row() < 341).toList();
+            Matcher logo = LOGO_ZONE.matcher(xml);
+            while (logo.find()) {
+                int col = Integer.parseInt(logo.group(1));
+                int row = Integer.parseInt(logo.group(2));
+                int bottom = row + Integer.parseInt(logo.group(4));
+                if (row >= 341) {
+                    continue;
+                }
+                logoPages++;
+                assertTrue("seed " + seed + ": the logo at the top is narrow", Integer.parseInt(logo.group(3))
+                        > 149 * PX_PER_PT);
+                for (Zone z : top) {
+                    assertTrue("seed " + seed + ": " + z + " is under the logo at col " + col,
+                            z.right() <= col - 2 * PX_PER_PT || z.row() >= bottom);
+                }
+            }
+            // The first line, "Page 1 of 1", starts at the left margin (x = 25), or it is centred
+            Zone page = top.stream().filter(z -> z.contents().equals("Page")).findFirst().orElseThrow();
+            if (page.col() > 26 * PX_PER_PT) {
+                centred++;
+                List<Zone> line = top.stream().filter(z -> z.row() == page.row()).toList();
+                assertEquals("seed " + seed + ": the middle of the first line", PDRectangle.A4.getWidth() / 2
+                        * PX_PER_PT, (line.getFirst().col() + line.getLast().right()) / 2f, 2);
+            }
+        }
+        assertTrue("pages with the logo at the top: " + logoPages, logoPages > 0);
+        assertTrue("pages with a centred top text: " + centred, centred > 0);
+    }
+
+    @Test
+    public void natureDecouvertesTaxLabelsAreApartFromTheValueRow() throws Exception {
+        requireBundle();
+        // The labels of the tax table at the bottom right have descenders. In Helvetica Bold at 8 pt, the descender of
+        // g goes down to 0.09 pt above the bottom of the font box. The border of each row of the table is a line 1 pt
+        // outside the row. Before the fix, the rows were 1 pt apart, thus the top border of the value row was at the
+        // bottom of the label row, on the descenders of the labels.
+        Path folder = tmp.newFolder("nature_tax").toPath();
+        for (long seed = 1; seed <= 26; seed++) {
+            InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
+            ProductContainer pc = model.getProductContainer();
+            String label = "Tax group";
+            ProductContainer labels = new ProductContainer(pc.getCurrency(), pc.getNameHead(), pc.getCodeHead(),
+                    pc.getQtyHead(), pc.getQtySuffix(), pc.getUPHead(), pc.getLineTotalHead(), pc.getsnHead(),
+                    pc.getTaxHead(), label, pc.getTaxRateTotalHead(), label, pc.getDiscountHead(),
+                    pc.getDiscountRateHead(), pc.getDiscountRateTotalHead(), pc.getDiscountTotalHead(), label,
+                    pc.getWithTaxTotalHead(), pc.getWithTaxAndDiscountTotalHead());
+            pc.getProducts().forEach(labels::addProduct);
+            model.setProductContainer(labels);
+            DocumentGenerationTest.writeInvoice(folder.resolve("invoice_NatureDecouvertes_" + seed),
+                    new NatureDecouvertesLayout(), model);
+        }
+        assertEquals(List.of(), OutputValidator.validate(folder).violations(OutputValidator.Rule.ON_OTHER_LINE,
+                "invoice"));
     }
 
     @Test

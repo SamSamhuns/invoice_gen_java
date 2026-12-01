@@ -94,7 +94,7 @@ final class OutputValidator {
         WORD_GAP("3d", "word zones on one line are at least 1 pt apart", ENFORCED, ENFORCED, ENFORCED),
         ON_LINE("3e", "no word zone touches a vertical line that the PDF strokes", ENFORCED, ENFORCED, ENFORCED),
         ON_OTHER_LINE("3f", "no word touches a horizontal line that the PDF strokes, or a thin filled line",
-                "VAL-30 to VAL-34", ENFORCED, ENFORCED),
+                ENFORCED, ENFORCED, ENFORCED),
         JSON_ON_PAGE("4", "each JSON string is on the page", ENFORCED, ENFORCED, ENFORCED),
         MONEY("5", "amounts agree to the cent, and the total in words is the total", ENFORCED, ENFORCED, ENFORCED),
         TAGS("6", "tags and image names are in the list, and each JSON value has its tag", ENFORCED, ENFORCED,

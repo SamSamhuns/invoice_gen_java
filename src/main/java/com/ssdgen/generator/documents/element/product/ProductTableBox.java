@@ -622,10 +622,15 @@ public class ProductTableBox extends ElementBox {
         this.itemMap = itemMap;
     }
 
-    // A cell of the header row
+    /**
+     * A cell of the header row. The line below the row is 1 pt wide, and its middle is at the bottom of the row. The
+     * bottom padding of 1 pt keeps the text, with its descenders, 0.5 pt or more above the line.
+     */
     private SimpleTextBox headerCell(PDFont font, String label, Color textColor, Color backgroundColor, HAlign align,
             EntityTag tag) throws Exception {
-        return padded(new SimpleTextBox(font, fontSizeBig, 0, 0, label, textColor, backgroundColor, align, tag));
+        SimpleTextBox cell = new SimpleTextBox(font, fontSizeBig, 0, 0, label, textColor, backgroundColor, align, tag);
+        cell.setPadding(CELL_PADDING, 0, CELL_PADDING, 1);
+        return cell;
     }
 
     // Gives a cell the padding that keeps its text apart from the column lines and from the next cell

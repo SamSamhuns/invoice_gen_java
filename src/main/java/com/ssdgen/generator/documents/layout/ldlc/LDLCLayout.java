@@ -324,10 +324,12 @@ public class LDLCLayout implements InvoiceLayout {
         annot.getTotal().setCurrency(cur);
         new SimpleTextBox(fontB,9,leftPageMargin, 162-down, (rnd.nextBoolean() ? "No discount for early payment." : "Discounts not applicable")).build(stream,writer);
 
-        // table footer right side totals
+        // table footer right side totals. The frame goes down to 1.5 pt below y = posTotalY. The five lines of a font
+        // with a tall font box (Palatino, 9 pt) end 1.6 pt below posTotalY, and their descenders end 0.7 pt above the
+        // bottom side of the frame.
         float posTotalX = 340;
         float posTotalY = 175-down;
-        new BorderBox(lineStrokeColor,white,1, posTotalX,posTotalY, 235,75).build(stream,writer);
+        new BorderBox(lineStrokeColor,white,1, posTotalX,posTotalY-1.5f, 235,76.5f).build(stream,writer);
         VerticalContainer vertTotal1 = new VerticalContainer(posTotalX+2, posTotalY+75-2, 250 );
         vertTotal1.addElement(new SimpleTextBox(fontB, 9, 0, 0, pc.getDiscountHead()));
         vertTotal1.addElement(new SimpleTextBox(fontB, 9, 0, 0, pc.getTotalHead()));

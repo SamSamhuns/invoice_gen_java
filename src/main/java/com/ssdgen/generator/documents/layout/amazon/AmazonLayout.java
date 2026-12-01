@@ -134,6 +134,8 @@ public class AmazonLayout implements InvoiceLayout {
 
         new BorderBox(HelperCommon.getRandomColor(6, rnd), white, 4, 0, 0, pageWidth, pageHeight).build(stream,writer);
 
+        // The left side of the logo at the top right, or the page edge when the page has no logo at the top
+        float topLogoX = pageWidth;
         // Barcode top, at the right margin: the vendor box on the left can be 300 pt wide (VAL-7)
         if (proba.get("barcode_top")) {
             new ImageBox(barcodeImg, pageWidth - rightPageMargin - barcodeImg.getWidth(), pageHeight-topPageMargin, barcodeImg.getWidth(), (float)(barcodeImg.getHeight() / 1.5), "barcode:"+barcodeNum).build(stream,writer);
@@ -148,6 +150,7 @@ public class AmazonLayout implements InvoiceLayout {
             posLogoX = pageWidth-logoWidth-rightPageMargin;
             posLogoY = pageHeight-topPageMargin;
             new ImageBox(logoImg, posLogoX, posLogoY, logoWidth, logoHeight, "logo").build(stream,writer);
+            topLogoX = posLogoX;
         }
 
         // title and rext top
@@ -165,9 +168,14 @@ public class AmazonLayout implements InvoiceLayout {
         }
         topTextCont.addElement(new SimpleTextBox(fontN, 9, 0, 0, textTopInv));
         topTextCont.addElement(new SimpleTextBox(fontNB, 13, 0, 0, docTitle, EntityTag.TITLE));
-        if (proba.get("text_top_center") && !proba.get("barcode_top")) {  // center top text if barcode not present
-            topTextCont.alignElements(HAlign.CENTER, topTextCont.getBBox().getWidth());
-            topTextCont.translate(pageMiddleX - topTextCont.getBBox().getWidth()/2, 0);
+        // The top text is centred on the page when there is no barcode at the top, and when the centred text ends 2 pt
+        // or more left of the logo. Else it starts at the left margin: a long text in a wide font goes under a wide
+        // logo.
+        float topTextWidth = topTextCont.getBBox().getWidth();
+        if (proba.get("text_top_center") && !proba.get("barcode_top")
+                && pageMiddleX + topTextWidth/2 <= topLogoX - 2) {
+            topTextCont.alignElements(HAlign.CENTER, topTextWidth);
+            topTextCont.translate(pageMiddleX - topTextWidth/2 - leftPageMargin, 0);
         }
         annot.setTitle(docTitle);
         annot.getInvoice().setInvoiceDate(model.getDate().getValueInvoice());
@@ -337,8 +345,9 @@ public class AmazonLayout implements InvoiceLayout {
             }
 
             if (proba.get("footer_info_center")) {
-                verticalFooterCont.alignElements(HAlign.CENTER, verticalFooterCont.getBBox().getWidth());
-                verticalFooterCont.translate(pageMiddleX - verticalFooterCont.getBBox().getWidth()/2, 0);
+                float footerWidth = verticalFooterCont.getBBox().getWidth();
+                verticalFooterCont.alignElements(HAlign.CENTER, footerWidth);
+                verticalFooterCont.translate(pageMiddleX - footerWidth/2 - leftPageMargin, 0);
             }
             verticalFooterCont.build(stream,writer);
             footerBottom = verticalFooterCont.getBBox().getPosY() - verticalFooterCont.getBBox().getHeight();
@@ -391,10 +400,16 @@ public class AmazonLayout implements InvoiceLayout {
             stampBox.translate(xPosStamp, yPosStamp + stampBox.getBBox().getHeight());
             stampBox.build(stream,writer);
         }
-        // if no signature and no stamp, then add a footer note, below the body
-        else if (!proba.get("signature_bottom") && 130 <= bodyBottom - 3) {
+        // if no signature and no stamp, then add a footer note, below the body. The note ends 0.5 pt or more above the
+        // footer line, which is 1 pt wide. Thus, in a font with a tall font box, the note starts higher than y = 130.
+        else if (!proba.get("signature_bottom")) {
             String noStampMsg = "*This document is computer generated and does not require a signature or \nthe Company's stamp in order to be considered valid";
-            new SimpleTextBox(fontN, 7, 20, 130, noStampMsg).build(stream,writer);
+            SimpleTextBox noteBox = new SimpleTextBox(fontN, 7, 20, 0, noStampMsg);
+            float noteY = Math.max(130, footerHLineY + 1 + noteBox.getBBox().getHeight());
+            if (noteY <= bodyBottom - 3) {
+                noteBox.translate(0, noteY);
+                noteBox.build(stream,writer);
+            }
         }
 
         // Add bg logo watermark or confidential stamp, but not both at once

@@ -221,9 +221,12 @@ public class CdiscountLayout implements InvoiceLayout {
         float bAH = Math.max(billingInfoBox.getBBox().getHeight(), shipping ? shippingInfoBox.getBBox().getHeight() : 0);
         float leftBorderX = leftPageMargin+27;
         float rightBorderX = leftPageMargin+27+245;
-        new BorderBox(themeColor,white,1, billX < shipX ? leftBorderX : rightBorderX, bAY-bAH, 227,bAH+2).build(stream,writer);
+        // The bottom side of a border, 1 pt high, is 0.5 pt below the taller address box.
+        new BorderBox(themeColor,white,1, billX < shipX ? leftBorderX : rightBorderX, bAY-bAH-1.5f, 227,bAH+3.5f)
+                .build(stream,writer);
         if (shipping) {
-            new BorderBox(themeColor,white,1, billX < shipX ? rightBorderX : leftBorderX, bAY-bAH, 227,bAH+2).build(stream,writer);
+            new BorderBox(themeColor,white,1, billX < shipX ? rightBorderX : leftBorderX, bAY-bAH-1.5f, 227,bAH+3.5f)
+                    .build(stream,writer);
         }
         billingInfoBox.build(stream,writer);
         if (shipping) {
@@ -345,65 +348,69 @@ public class CdiscountLayout implements InvoiceLayout {
         tableFooterMsg.addElement(new SimpleTextBox(fontN,8,0,0,"* Order preparation costs include shipping costs"));
         tableFooterMsg.build(stream,writer);
 
-        // label totals container sub-table
+        // label totals container sub-table. Below each row is a bar of 1 pt. The top of the bar is 0.5 pt below the
+        // text of the row, thus the bottom of the bar is barBelow below the row. The bottom side of the frame is at the
+        // bar of the last row. The left side of the frame ends at x = labelTCPosX, and the labels start 0.5 pt right of
+        // it.
         int labelTCPosX = 370;
         int labelTCWidth = 110;
+        float barBelow = 1.5f;
         List<BorderBox> labelTCBorders = new ArrayList<BorderBox>();
-        VerticalContainer labelTC = new VerticalContainer(labelTCPosX,posMsgY-2,250);
+        VerticalContainer labelTC = new VerticalContainer(labelTCPosX+0.5f,posMsgY-2,250);
 
         labelTC.addElement(new SimpleTextBox(fontNB,8,0,0,pc.getWithTaxAndDiscountTotalHead().toUpperCase()));
-        labelTCBorders.add(new BorderBox(lgray,lgray,1,labelTCPosX-1,labelTC.getBBox().getPosY()-labelTC.getBBox().getHeight(),labelTCWidth,1));
+        labelTCBorders.add(new BorderBox(lgray,lgray,1,labelTCPosX-1,labelTC.getBBox().getPosY()-labelTC.getBBox().getHeight()-barBelow,labelTCWidth,1));
         labelTC.addElement(new BorderBox(gray,gray,0,5,0,0,4));
         labelTC.addElement(new SimpleTextBox(fontN,8,0,0,"Credit/Gift Card"));
-        labelTCBorders.add(new BorderBox(lgray,lgray,1,labelTCPosX-1,labelTC.getBBox().getPosY()-labelTC.getBBox().getHeight(),labelTCWidth,1));
+        labelTCBorders.add(new BorderBox(lgray,lgray,1,labelTCPosX-1,labelTC.getBBox().getPosY()-labelTC.getBBox().getHeight()-barBelow,labelTCWidth,1));
         labelTC.addElement(new BorderBox(gray,gray,0,0,0,0,4));
         labelTC.addElement(new SimpleTextBox(fontN,8,0,0,"Delivery Cost"));
-        labelTCBorders.add(new BorderBox(lgray,lgray,1,labelTCPosX-1,labelTC.getBBox().getPosY()-labelTC.getBBox().getHeight(),labelTCWidth,1));
+        labelTCBorders.add(new BorderBox(lgray,lgray,1,labelTCPosX-1,labelTC.getBBox().getPosY()-labelTC.getBBox().getHeight()-barBelow,labelTCWidth,1));
         labelTC.addElement(new BorderBox(gray,gray,0,0,0,0,4));
         labelTC.addElement(new SimpleTextBox(fontN,8,0,0,"Preparation Fees* "));
-        labelTCBorders.add(new BorderBox(lgray,lgray,1,labelTCPosX-1,labelTC.getBBox().getPosY()-labelTC.getBBox().getHeight(),labelTCWidth,1));
+        labelTCBorders.add(new BorderBox(lgray,lgray,1,labelTCPosX-1,labelTC.getBBox().getPosY()-labelTC.getBBox().getHeight()-barBelow,labelTCWidth,1));
         labelTC.addElement(new BorderBox(gray,gray,0,0,0,0,4));
         labelTC.addElement(new SimpleTextBox(fontN,8,0,0,pc.getWithTaxTotalHead()));
-        labelTCBorders.add(new BorderBox(lgray,lgray,1,labelTCPosX-1,labelTC.getBBox().getPosY()-labelTC.getBBox().getHeight(),labelTCWidth,1));
+        labelTCBorders.add(new BorderBox(lgray,lgray,1,labelTCPosX-1,labelTC.getBBox().getPosY()-labelTC.getBBox().getHeight()-barBelow,labelTCWidth,1));
         labelTC.addElement(new BorderBox(gray,gray,0,0,0,0,4));
         labelTC.addElement(new SimpleTextBox(fontN,8,0,0,pc.getTaxTotalHead().toUpperCase()));
-        labelTCBorders.add(new BorderBox(lgray,lgray,1,labelTCPosX-1,labelTC.getBBox().getPosY()-labelTC.getBBox().getHeight(),labelTCWidth,1));
+        labelTCBorders.add(new BorderBox(lgray,lgray,1,labelTCPosX-1,labelTC.getBBox().getPosY()-labelTC.getBBox().getHeight()-barBelow,labelTCWidth,1));
         labelTC.addElement(new BorderBox(gray,gray,0,0,0,0,4));
         labelTC.addElement(new SimpleTextBox(fontN,8,0,0,pc.getTotalHead().toUpperCase()));
-        labelTCBorders.add(new BorderBox(lgray,lgray,1,labelTCPosX-1,labelTC.getBBox().getPosY()-labelTC.getBBox().getHeight(),labelTCWidth,1));
+        labelTCBorders.add(new BorderBox(lgray,lgray,1,labelTCPosX-1,labelTC.getBBox().getPosY()-labelTC.getBBox().getHeight()-barBelow,labelTCWidth,1));
 
-        new BorderBox(lgray,gray,1,labelTCPosX-1,posMsgY-labelTC.getBBox().getHeight()-2,labelTCWidth,labelTC.getBBox().getHeight()+1).build(stream,writer);
+        new BorderBox(lgray,gray,1,labelTCPosX-1,posMsgY-labelTC.getBBox().getHeight()-2-barBelow,labelTCWidth,labelTC.getBBox().getHeight()+1+barBelow).build(stream,writer);
         for (BorderBox labelBox: labelTCBorders) labelBox.build(stream,writer);
         labelTC.build(stream,writer);
 
-        // value totals container sub-table
+        // value totals container sub-table. Its bars and its frame are as for the labels.
         int valueTCPosX = 480;
         int valueTCWidth = 82;
         List<BorderBox> valueTCBorders = new ArrayList<BorderBox>();
         VerticalContainer valueTC = new VerticalContainer(valueTCPosX,posMsgY-2,250);
 
         valueTC.addElement(new SimpleTextBox(fontN,8,0,0,Part.withCurrency(pc.getFmtTotalWithTaxAndDiscount(),EntityTag.TA,amtSuffix)));
-        valueTCBorders.add(new BorderBox(lgray,lgray,1,valueTCPosX-3,valueTC.getBBox().getPosY()-valueTC.getBBox().getHeight(),valueTCWidth,1));
+        valueTCBorders.add(new BorderBox(lgray,lgray,1,valueTCPosX-3,valueTC.getBBox().getPosY()-valueTC.getBBox().getHeight()-barBelow,valueTCWidth,1));
         valueTC.addElement(new BorderBox(white,white,0,0,0,0,4));
         valueTC.addElement(new SimpleTextBox(fontN,8,0,0,"0.00"));
-        valueTCBorders.add(new BorderBox(lgray,lgray,1,valueTCPosX-3,valueTC.getBBox().getPosY()-valueTC.getBBox().getHeight(),valueTCWidth,1));
+        valueTCBorders.add(new BorderBox(lgray,lgray,1,valueTCPosX-3,valueTC.getBBox().getPosY()-valueTC.getBBox().getHeight()-barBelow,valueTCWidth,1));
         valueTC.addElement(new BorderBox(white,white,0,0,0,0,4));
         valueTC.addElement(new SimpleTextBox(fontN,8,0,0,"--"));
-        valueTCBorders.add(new BorderBox(lgray,lgray,1,valueTCPosX-3,valueTC.getBBox().getPosY()-valueTC.getBBox().getHeight(),valueTCWidth,1));
+        valueTCBorders.add(new BorderBox(lgray,lgray,1,valueTCPosX-3,valueTC.getBBox().getPosY()-valueTC.getBBox().getHeight()-barBelow,valueTCWidth,1));
         valueTC.addElement(new BorderBox(white,white,0,0,0, 0,4));
         valueTC.addElement(new SimpleTextBox(fontN,8,0,0,"0.00"));
-        valueTCBorders.add(new BorderBox(lgray,lgray,1,valueTCPosX-3,valueTC.getBBox().getPosY()-valueTC.getBBox().getHeight(),valueTCWidth,1));
+        valueTCBorders.add(new BorderBox(lgray,lgray,1,valueTCPosX-3,valueTC.getBBox().getPosY()-valueTC.getBBox().getHeight()-barBelow,valueTCWidth,1));
         valueTC.addElement(new BorderBox(white,white,0,0,0,0,4));
         valueTC.addElement(new SimpleTextBox(fontN,8,0,0,Part.withCurrency(pc.getFmtTotalWithTax(),EntityTag.TA,amtSuffix)));
-        valueTCBorders.add(new BorderBox(lgray,lgray,1,valueTCPosX-3,valueTC.getBBox().getPosY()-valueTC.getBBox().getHeight(),valueTCWidth,1));
+        valueTCBorders.add(new BorderBox(lgray,lgray,1,valueTCPosX-3,valueTC.getBBox().getPosY()-valueTC.getBBox().getHeight()-barBelow,valueTCWidth,1));
         valueTC.addElement(new BorderBox(white,white,0,0,0,0,4));
         valueTC.addElement(new SimpleTextBox(fontN,8,0,0,Part.withCurrency(pc.getFmtTotalTax(),EntityTag.TTX,amtSuffix)));
-        valueTCBorders.add(new BorderBox(lgray,lgray,1,valueTCPosX-3,valueTC.getBBox().getPosY()-valueTC.getBBox().getHeight(),valueTCWidth,1));
+        valueTCBorders.add(new BorderBox(lgray,lgray,1,valueTCPosX-3,valueTC.getBBox().getPosY()-valueTC.getBBox().getHeight()-barBelow,valueTCWidth,1));
         valueTC.addElement(new BorderBox(white,white,0,0,0,0,4));
         valueTC.addElement(new SimpleTextBox(fontN,8,0,0,Part.withCurrency(pc.getFmtTotal(),EntityTag.TWTX,amtSuffix)));
-        valueTCBorders.add(new BorderBox(lgray,lgray,1,valueTCPosX-3,valueTC.getBBox().getPosY()-valueTC.getBBox().getHeight(),valueTCWidth,1));
+        valueTCBorders.add(new BorderBox(lgray,lgray,1,valueTCPosX-3,valueTC.getBBox().getPosY()-valueTC.getBBox().getHeight()-barBelow,valueTCWidth,1));
 
-        new BorderBox(lgray,white,1,valueTCPosX-3,posMsgY-valueTC.getBBox().getHeight()-2,valueTCWidth,valueTC.getBBox().getHeight()+1).build(stream,writer);
+        new BorderBox(lgray,white,1,valueTCPosX-3,posMsgY-valueTC.getBBox().getHeight()-2-barBelow,valueTCWidth,valueTC.getBBox().getHeight()+1+barBelow).build(stream,writer);
         for (BorderBox valueBox: valueTCBorders) valueBox.build(stream,writer);
         valueTC.build(stream,writer);
 
@@ -443,9 +450,11 @@ public class CdiscountLayout implements InvoiceLayout {
             new BorderBox(lgray,white,1,124,posTableFooterY-47-13*(sizeTab1),351,14).build(stream,writer);
 
             new SimpleTextBox(fontN,8,189,posTableFooterY-21,"Details of eco-participation and private copy remuneration").build(stream,writer);
-            new SimpleTextBox(fontN,8,170,posTableFooterY-35,"Serial").build(stream,writer);
-            new SimpleTextBox(fontN,8,250,posTableFooterY-35,"ECO-PARTICIPATION Tax").build(stream,writer);
-            new SimpleTextBox(fontN,8,380,posTableFooterY-35,"Private Copy Tax").build(stream,writer);
+            // The head texts start at the bottom of the line above them, as the other texts of the table. Thus the
+            // descenders of a font with a tall font box stay above the line below them.
+            new SimpleTextBox(fontN,8,170,posTableFooterY-34,"Serial").build(stream,writer);
+            new SimpleTextBox(fontN,8,250,posTableFooterY-34,"ECO-PARTICIPATION Tax").build(stream,writer);
+            new SimpleTextBox(fontN,8,380,posTableFooterY-34,"Private Copy Tax").build(stream,writer);
 
             new BorderBox(lgray,lgray,1,240,posTableFooterY-60-14*(sizeTab1-1)+sizeTab1,1,13*(sizeTab1+1)).build(stream,writer);
             new BorderBox(lgray,lgray,1,360,posTableFooterY-60-14*(sizeTab1-1)+sizeTab1,1,13*(sizeTab1+1)).build(stream,writer);
