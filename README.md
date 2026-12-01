@@ -115,7 +115,7 @@ Each job renders its page images at 300 DPI with the renderer that its form give
 - PDFBox (`renderer=pdfbox`, the default) renders the document in Java.
 - PDFium (`renderer=pdfium`) renders the saved PDF file through the Java FFM API. The Docker image has the library: the musl build of [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries), release `chromium/8193` (PDFium 160.0.8193.0), with its licenses in `/usr/share/licenses/pdfium`. On other computers, PDFium is available when the dynamic linker finds `libpdfium.so`, for example in a folder of `LD_LIBRARY_PATH`. PDFium is not thread-safe. Thus, the threads of the pool use PDFium one after the other, and only the JPG encoding is at the same time. For each document in progress, PDFium needs the page image outside the heap (35 MB for an A4 page).
 
-PDFium renders a page in less time than PDFBox, but only one thread at a time can use it. Thus, with 1 thread (`FS_GENERATOR_THREADS=1`), PDFium is faster: an invoice takes about 35 % less time. With the default pool of 6 threads, PDFBox is faster, because its threads render at the same time, and the PDFium threads wait for each other (see the first table below). The PDFium images can look different from the PDFBox images:
+PDFium renders a page in less time than PDFBox, but only one thread at a time can use it. Thus, with 1 thread (`FS_GENERATOR_THREADS=1`), PDFium is faster: an invoice takes about 36 % less time. With the default pool of 6 threads, PDFBox is faster, because its threads render at the same time, and the PDFium threads wait for each other (see the first table below). The PDFium images can look different from the PDFBox images:
 
 - Courier text is thinner: PDFium draws its own Courier, not Liberation Mono. Payslips and receipts use Courier, Helvetica or Times. Their pages with Courier have 18 to 27 % less ink than the PDFBox pages.
 - PDFium scales the images of the page (logos, signatures, stamps and barcodes) without smoothing, as PDFBox does when it enlarges an image. Thus, reduced images have harder edges, and small text in strongly reduced logos can become thin and broken. The barcodes stay readable: the output validator reads each barcode of the PDFium images. (With smoothing, PDFium draws a thin frame around rotated stamps and blurs the bars of the barcodes.)
@@ -141,16 +141,16 @@ INFO  [com.ssdgen.generator.documents.PageImage] (document-1) Only PDFBox can re
 
 Java 24 and later write a warning at the first native call, unless the JVM has the option `--enable-native-access=ALL-UNNAMED`. The manifest of the jar (`java -jar`, also in the Docker image), dev mode (the property `jvm.args` in `pom.xml`) and the tests (the property `argLine` in `pom.xml`) give this option. If you start the app in another way, for example from an IDE, add it to the JVM options.
 
-The two renderers, measured on 2026-12-01 in the Docker image, on Docker Desktop (Apple silicon, a VM with 18 processors and 7.7 GB of memory). libjpeg-turbo encoded the JPGs. The container had no limits: the maximum heap was 1,984 MB, thus 6 threads. Other programs used the computer at the same time (load average 6 to 17). Each run made the jobs of the two renderers in turn in the same container, after a warm-up job of each type and renderer. The values are the medians of 3 runs, with the range in parentheses:
+The two renderers, measured on 2026-12-01 in the Docker image, on Docker Desktop (Apple silicon, a VM with 18 processors and 7.7 GB of memory). libjpeg-turbo encoded the JPGs. The container had no limits: the maximum heap was 1,984 MB, thus 6 threads. No other job used the computer (load average 2 to 4). Each run made the jobs of the two renderers in turn in the same container, after a warm-up job of each type and renderer. The values are the medians of 3 runs, with the range in parentheses:
 
 | Job | 1 thread (`FS_GENERATOR_THREADS=1`), PDFBox | 1 thread, PDFium | 6 threads (default), PDFBox | 6 threads, PDFium |
 | --- | --- | --- | --- | --- |
-| 400 invoices | 81 ms for each invoice (77 to 84) | 53 ms (47 to 58) | 51.2 per second (50.4 to 51.7) | 45.4 per second (41.0 to 48.6) |
-| 200 payslips | 50 ms for each payslip (46 to 54) | 35 ms (32 to 36) | 87.3 per second (65.8 to 88.0) | 72.8 per second (61.1 to 73.2) |
-| 600 receipts | 22 ms for each receipt (18 to 23) | 19 ms (17 to 20) | 181 per second (179 to 210) | 129 per second (123 to 132) |
+| 400 invoices | 66.6 ms for each invoice (65.9 to 68.3) | 42.4 ms (42.0 to 42.8) | 72.8 per second (71.3 to 80.1) | 64.8 per second (64.2 to 66.0) |
+| 200 payslips | 35.3 ms for each payslip (35.2 to 35.4) | 27.4 ms (26.9 to 27.6) | 147 per second (145 to 153) | 115 per second (112 to 119) |
+| 600 receipts | 16.7 ms for each receipt (16.0 to 16.7) | 13.7 ms (13.4 to 14.4) | 315 per second (273 to 323) | 215 per second (211 to 215) |
 
-- With 1 thread, PDFium needs less time for each document: 35 % less for an invoice, 31 % less for a payslip and 15 % less for a receipt. With 6 threads, PDFBox makes 13 % more invoices, 20 % more payslips and 40 % more receipts per second than PDFium. The PDFium speed on 6 threads changes much with the load of the computer, because the speed of one thread at a time sets it.
-- The peak RSS of the JVM was up to 2.3 GB (PDFBox) and 1.4 GB (PDFium) with 1 thread, and up to 2.4 GB and 2.1 GB with 6 threads.
+- With 1 thread, PDFium needs less time for each document: 36 % less for an invoice, 22 % less for a payslip and 18 % less for a receipt. With 6 threads, PDFBox makes 12 % more invoices, 28 % more payslips and 46 % more receipts per second than PDFium. A run on the same day with a load average of 6 to 17 gave the same result (PDFBox 51.2 and PDFium 45.4 invoices per second). The PDFium speed on 6 threads changes much with the load of the computer, because the speed of one thread at a time sets it.
+- The peak RSS of the JVM was up to 2.0 GB (PDFBox) and 1.0 GB (PDFium) with 1 thread, and up to 2.4 GB and 2.0 GB with 6 threads.
 
 The two encoders (PDFBox renders), measured on 2026-11-30 in the same way. The ImageIO runs used the image of the earlier version, in turn with the libjpeg-turbo runs:
 
