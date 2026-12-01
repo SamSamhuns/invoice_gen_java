@@ -58,7 +58,7 @@ bash scripts/build_docker.sh
 bash scripts/run_docker.sh -p EXPOSED_HTTP_PORT  # optionally set the container name with -n CONTAINER_NAME (default: ssd_gen_cont)
 ```
 
-The build uses Maven to make the jar. Docker keeps the dependencies in a layer, and uses it again while `pom.xml` does not change. The image has only a Java runtime (`eclipse-temurin:25-jre-alpine`), the jar with the resources in it, the Liberation fonts and libjpeg-turbo (see "Speed and memory"). It does not have Maven or the sources. Build the image again after each change of the sources or the resources.
+The build uses Maven to make the jar. Docker keeps the dependencies in a layer, and uses it again while `pom.xml` does not change. The image has only a Java runtime (`eclipse-temurin:25-jre-alpine`), the jar with the resources in it, the Liberation fonts, libjpeg-turbo and PDFium (see "Speed and memory"). It does not have Maven or the sources. Build the image again after each change of the sources or the resources.
 
 The container does not run as root: `run_docker.sh` gives it the user id and the group id of your user. The container keeps its database in memory. Thus, each start makes a new database: the list of jobs is empty, but the documents in `generated_data/` stay.
 
@@ -73,6 +73,14 @@ The API will be hosted at <http://localhost:EXPOSED_HTTP_PORT/api/ws/> that can 
 The default accounts are `admin/admin`, `sheldon/sheldon` and `penny/penny`. Use them only on localhost. The database keeps the passwords as bcrypt hashes. Each user can open only the workspace of that user. This is also true for `admin`.
 
 Generate the desired SSD with the `Generate Content` button (1 to 10000 documents for each job) and refresh the page after a while. The generated documents will appear on the page. The jobs list (`active / total job(s)`) shows the result of each job, with the number of documents that failed. The app deletes the files of a document that failed. Thus, the workspace has only complete documents.
+
+Each job form also has the renderer of the page images: PDFBox (the default) or PDFium. With 1 thread, PDFium is faster. With the default pool of 6 threads, PDFBox is faster. The PDFium images can look different, but the PDF, the XML and the JSON do not change (see "Speed and memory"). If the server cannot load PDFium, the forms show PDFium as not available.
+
+The forms send the parameters `qty` (a whole number from 1 to 10000) and `renderer` (`pdfbox` or `pdfium`) to `POST /api/ws/<id>/jobs` (invoices), `/api/ws/<id>/payslip/jobs` and `/api/ws/<id>/receipt/jobs`, where `<id>` is the number of the workspace (`/api/ws/` sends you to `/api/ws/<id>`). Without `renderer`, the job uses PDFBox. Another value gives HTTP 400 with a short message. If the server cannot load PDFium, `pdfium` also gives HTTP 400. The job keeps its renderer in its parameters. For example:
+
+```shell
+curl -u admin:admin -d qty=100 -d renderer=pdfium http://localhost:EXPOSED_HTTP_PORT/api/ws/1/receipt/jobs
+```
 
 The file names have the form `<type>[_<layout>]_<number>.<extension>`, for example `invoice_Amazon_12.pdf`, `payslip_3.xml` and `receipt_7.pdf`. The files of one document have the same name before the extension. The numbers continue after the highest number of the same type in the workspace. Thus, a new job does not overwrite the documents of an earlier job.
 
@@ -102,16 +110,49 @@ FS_GENERATOR_THREADS=8 bash scripts/run_docker.sh -p EXPOSED_HTTP_PORT
 
 For more threads than the formula gives, give the JVM more heap: about 250 MB for each thread.
 
-PDFBox renders each page at 300 DPI. libjpeg-turbo encodes the JPG through the Java FFM API when the computer has the library `libturbojpeg.so.0` with the TurboJPEG 3 API (libjpeg-turbo 3.0 or later). The Docker image has it (Alpine package `libturbojpeg`). On other computers, the app uses ImageIO, for example on macOS, and on Ubuntu 24.04, which has libjpeg-turbo 2.1 (the Maven image of the tests). The two encoders use quality 100, 4:2:0 chroma subsampling and 300 DPI, and give the same pixels. libjpeg-turbo encodes an A4 page in about 15 ms, ImageIO in about 95 ms. For each document in progress, libjpeg-turbo needs a copy of the page image outside the heap (35 MB for an A4 page) for a short time. At the first document, the log tells which encoder the app uses:
+Each job renders its page images at 300 DPI with the renderer that its form gives (see "Generating SSDs"):
+
+- PDFBox (`renderer=pdfbox`, the default) renders the document in Java.
+- PDFium (`renderer=pdfium`) renders the saved PDF file through the Java FFM API. The Docker image has the library: the musl build of [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries), release `chromium/8193` (PDFium 160.0.8193.0), with its licenses in `/usr/share/licenses/pdfium`. On other computers, PDFium is available when the dynamic linker finds `libpdfium.so`, for example in a folder of `LD_LIBRARY_PATH`. PDFium is not thread-safe. Thus, the threads of the pool use PDFium one after the other, and only the JPG encoding is at the same time. For each document in progress, PDFium needs the page image outside the heap (35 MB for an A4 page).
+
+PDFium renders a page in less time than PDFBox, but only one thread at a time can use it. Thus, with 1 thread (`FS_GENERATOR_THREADS=1`), PDFium is faster: an invoice takes about 35 % less time. With the default pool of 6 threads, PDFBox is faster, because its threads render at the same time, and the PDFium threads wait for each other (see the first table below). The PDFium images can look different from the PDFBox images:
+
+- Courier text is thinner: PDFium draws its own Courier, not Liberation Mono. Payslips and receipts use Courier, Helvetica or Times. Their pages with Courier have 18 to 27 % less ink than the PDFBox pages.
+- PDFium scales the images of the page (logos, signatures, stamps and barcodes) without smoothing, as PDFBox does when it enlarges an image. Thus, reduced images have harder edges, and small text in strongly reduced logos can become thin and broken. The barcodes stay readable: the output validator reads each barcode of the PDFium images. (With smoothing, PDFium draws a thin frame around rotated stamps and blurs the bars of the barcodes.)
+- PDFium also draws its own Helvetica and Times. They are near the PDFBox text: pages with Helvetica have 3 to 8 % more ink, pages with Times up to 4 % less. The fonts that the PDF embeds (the invoices) look the same.
+
+The renderer changes only the JPG. The layout writes the PDF, the XML zones (also the word boxes) and the JSON before the page image, thus they do not depend on the renderer. For the same seeds, the XML and JSON files of the two renderers are the same, and the image has the same size in pixels, also with the crop box of a receipt.
+
+libjpeg-turbo encodes the JPG of both renderers through the Java FFM API when the computer has the library `libturbojpeg.so.0` with the TurboJPEG 3 API (libjpeg-turbo 3.0 or later). The Docker image has it (Alpine package `libturbojpeg`). On other computers, the app uses ImageIO, for example on macOS, and on Ubuntu 24.04, which has libjpeg-turbo 2.1 (the Maven image of the tests). The two encoders use quality 100, 4:2:0 chroma subsampling and 300 DPI, and give the same pixels. libjpeg-turbo encodes an A4 page in about 15 ms, ImageIO in about 95 ms. For each document in progress, libjpeg-turbo needs a copy of the PDFBox page image outside the heap (35 MB for an A4 page) for a short time.
+
+When the app uses the page images for the first time (the first workspace page or the first document), the log tells which renderers and which encoder the app can use:
 
 ```text
-INFO  [com.ssdgen.generator.documents.PageImage] (document-1) libjpeg-turbo encodes the page images
+INFO  [com.ssdgen.generator.documents.PageImage] (executor-thread-1) libjpeg-turbo encodes the page images
+INFO  [com.ssdgen.generator.documents.PageImage] (executor-thread-1) PDFBox and PDFium can render the page images
+```
+
+Without the libraries, the lines are:
+
+```text
 INFO  [com.ssdgen.generator.documents.PageImage] (document-1) ImageIO encodes the page images, because libjpeg-turbo with the TurboJPEG 3 API is not available: Cannot open library: libturbojpeg.so.0
+INFO  [com.ssdgen.generator.documents.PageImage] (document-1) Only PDFBox can render the page images, because PDFium is not available: Cannot open library: libpdfium.so
 ```
 
 Java 24 and later write a warning at the first native call, unless the JVM has the option `--enable-native-access=ALL-UNNAMED`. The manifest of the jar (`java -jar`, also in the Docker image), dev mode (the property `jvm.args` in `pom.xml`) and the tests (the property `argLine` in `pom.xml`) give this option. If you start the app in another way, for example from an IDE, add it to the JVM options.
 
-Measured on 2026-11-30 in the Docker image, on Docker Desktop (Apple silicon, a VM with 18 processors and 7.7 GB of memory). The container had no limits: the maximum heap was 1,984 MB, thus 6 threads. Other programs used the computer at the same time. The values are the medians of 3 runs, with the range in parentheses. The ImageIO runs used the image of the earlier version, in turn with the libjpeg-turbo runs:
+The two renderers, measured on 2026-12-01 in the Docker image, on Docker Desktop (Apple silicon, a VM with 18 processors and 7.7 GB of memory). libjpeg-turbo encoded the JPGs. The container had no limits: the maximum heap was 1,984 MB, thus 6 threads. Other programs used the computer at the same time (load average 6 to 17). Each run made the jobs of the two renderers in turn in the same container, after a warm-up job of each type and renderer. The values are the medians of 3 runs, with the range in parentheses:
+
+| Job | 1 thread (`FS_GENERATOR_THREADS=1`), PDFBox | 1 thread, PDFium | 6 threads (default), PDFBox | 6 threads, PDFium |
+| --- | --- | --- | --- | --- |
+| 400 invoices | 81 ms for each invoice (77 to 84) | 53 ms (47 to 58) | 51.2 per second (50.4 to 51.7) | 45.4 per second (41.0 to 48.6) |
+| 200 payslips | 50 ms for each payslip (46 to 54) | 35 ms (32 to 36) | 87.3 per second (65.8 to 88.0) | 72.8 per second (61.1 to 73.2) |
+| 600 receipts | 22 ms for each receipt (18 to 23) | 19 ms (17 to 20) | 181 per second (179 to 210) | 129 per second (123 to 132) |
+
+- With 1 thread, PDFium needs less time for each document: 35 % less for an invoice, 31 % less for a payslip and 15 % less for a receipt. With 6 threads, PDFBox makes 13 % more invoices, 20 % more payslips and 40 % more receipts per second than PDFium. The PDFium speed on 6 threads changes much with the load of the computer, because the speed of one thread at a time sets it.
+- The peak RSS of the JVM was up to 2.3 GB (PDFBox) and 1.4 GB (PDFium) with 1 thread, and up to 2.4 GB and 2.1 GB with 6 threads.
+
+The two encoders (PDFBox renders), measured on 2026-11-30 in the same way. The ImageIO runs used the image of the earlier version, in turn with the libjpeg-turbo runs:
 
 | Job | 1 thread (`FS_GENERATOR_THREADS=1`), libjpeg-turbo | 1 thread, ImageIO | 6 threads (default), libjpeg-turbo | 6 threads, ImageIO |
 | --- | --- | --- | --- | --- |
@@ -177,6 +218,8 @@ mvn test
 ```
 
 `mvn test` also runs the tests of the web API (the `@QuarkusTest` classes in `src/test/java/com/ssdgen/generator`). These tests start the app with a database in memory and a workspace folder in `target/test-home`.
+
+The tests of libjpeg-turbo and PDFium run only where the computer has the library, for example in the Maven image `maven:3.9-eclipse-temurin-25-alpine` with the Alpine packages `libturbojpeg` and `font-liberation` and the PDFium library of the Dockerfile in `/usr/local/lib`. Elsewhere, JUnit skips them. The test that a server without PDFium refuses `renderer=pdfium` runs only where the computer does not have PDFium.
 
 To run tests for a particular test file inside `src/test/java/com/ssdgen/generator/documents` and generate the desired number of SSDs:
 

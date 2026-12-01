@@ -18,6 +18,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -115,13 +116,25 @@ public class Fixtures {
 
     @Transactional
     public Long insertJob(String owner, Job.Status status, String message) {
+        return insertJob(owner, status, message, Map.of());
+    }
+
+    @Transactional
+    public Long insertJob(String owner, Job.Status status, String message, Map<String, String> params) {
         Job job = new Job();
         job.owner = owner;
         job.type = "test.generate";
         job.status = status;
         job.message = message;
+        job.params.putAll(params);
         job.persist();
         return job.id;
+    }
+
+    /** A copy of the parameters that the database keeps for the job. */
+    @Transactional
+    public Map<String, String> jobParams(Long id) {
+        return new HashMap<>(Job.<Job>findById(id).params);
     }
 
     @Transactional

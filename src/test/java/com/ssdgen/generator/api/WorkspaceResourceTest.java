@@ -1,5 +1,6 @@
 package com.ssdgen.generator.api;
 
+import com.ssdgen.generator.documents.PageImage;
 import com.ssdgen.generator.job.entity.Job;
 import com.ssdgen.generator.support.Fixtures;
 import io.quarkus.test.junit.QuarkusTest;
@@ -32,6 +33,7 @@ import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /** SEC-1, WEB-2, WEB-3, WEB-4 and WEB-6, with the users of the workspaces kept apart (Q4). */
@@ -104,6 +106,44 @@ class WorkspaceResourceTest {
     }
 
     @Test
+    void theRendererIsPdfboxWithoutAValueAndElseAKnownValue() throws Exception {
+        for (String jobs : List.of("/jobs", "/payslip/jobs", "/receipt/jobs")) {
+            for (String renderer : List.of("", "PDFBox", "ghostscript")) {
+                as("penny").formParam("qty", "1").formParam("renderer", renderer).post("/api/ws/" + penny + jobs)
+                        .then().statusCode(400).body(equalTo("renderer must be pdfbox or pdfium.\n"));
+            }
+        }
+        // The job keeps the renderer in its parameters, also when the request has no renderer
+        assertEquals(Map.of("qty", "1", "renderer", "pdfbox"), submitReceiptJob(Map.of("qty", "1")));
+        assertEquals(Map.of("qty", "1", "renderer", "pdfbox"),
+                submitReceiptJob(Map.of("qty", "1", "renderer", "pdfbox")));
+        // Each job form selects PDFBox
+        String page = as("penny").get("/api/ws/" + penny).then().statusCode(200).extract().asString();
+        assertEquals(3, count(page, "<option value=\"pdfbox\" selected>PDFBox (default)</option>"), page);
+    }
+
+    @Test
+    void withPdfiumTheJobKeepsPdfiumAndTheFormsOfferIt() throws Exception {
+        assumeTrue(PageImage.pdfiumAvailable(), "PDFium is not available");
+        assertEquals(Map.of("qty", "1", "renderer", "pdfium"),
+                submitReceiptJob(Map.of("qty", "1", "renderer", "pdfium")));
+        String page = as("penny").get("/api/ws/" + penny).then().statusCode(200).extract().asString();
+        assertEquals(3, count(page, "<option value=\"pdfium\">PDFium</option>"), page);
+    }
+
+    @Test
+    void withoutPdfiumTheApiRefusesPdfiumAndTheFormsShowItAsNotAvailable() {
+        assumeFalse(PageImage.pdfiumAvailable(), "PDFium is available");
+        for (String jobs : List.of("/jobs", "/payslip/jobs", "/receipt/jobs")) {
+            as("penny").formParam("qty", "1").formParam("renderer", "pdfium").post("/api/ws/" + penny + jobs)
+                    .then().statusCode(400).body(equalTo("PDFium is not available on this server. Use pdfbox.\n"));
+        }
+        String page = as("penny").get("/api/ws/" + penny).then().statusCode(200).extract().asString();
+        assertEquals(3, count(page, "<option value=\"pdfium\" disabled>PDFium (not available on this server)</option>"),
+                page);
+    }
+
+    @Test
     void zipHasTheFilesOfTheUserOnly() throws IOException {
         Map<String, String> files = Map.of("invoice_Amazon_1.json", "{}", "invoice_Amazon_1.xml", "<GEDI/>",
                 "payslip_2.pdf", "%PDF payslip");
@@ -163,6 +203,20 @@ class WorkspaceResourceTest {
 
         as("admin").formParam("wsname", "").post("/api/ws/" + admin + "/purge").then().statusCode(400);
         assertTrue(Files.exists(file));
+    }
+
+    // Submits a receipt job of penny with the form values and waits until it ends. Gives the parameters of the job.
+    private Map<String, String> submitReceiptJob(Map<String, String> form) throws InterruptedException {
+        as("penny").formParams(form).redirects().follow(false).post("/api/ws/" + penny + "/receipt/jobs")
+                .then().statusCode(303);
+        Long id = fixtures.latestJob("penny").id;
+        fixtures.awaitEnd(id, 120);
+        return fixtures.jobParams(id);
+    }
+
+    // The number of times that the text occurs in the page
+    private static int count(String page, String text) {
+        return page.split(Pattern.quote(text), -1).length - 1;
     }
 
     private static long openHandlesOn(Path fds, Path dir) throws IOException {

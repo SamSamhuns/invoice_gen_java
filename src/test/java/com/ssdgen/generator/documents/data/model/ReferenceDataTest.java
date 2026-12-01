@@ -2,6 +2,7 @@ package com.ssdgen.generator.documents.data.model;
 
 import com.google.gson.reflect.TypeToken;
 import com.ssdgen.generator.documents.InvoiceGenerator;
+import com.ssdgen.generator.documents.PageImage.Renderer;
 import com.ssdgen.generator.documents.PayslipGenerator;
 import com.ssdgen.generator.documents.ReceiptGenerator;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
@@ -217,16 +218,19 @@ public class ReferenceDataTest {
         Path dir = tmp.newFolder("round" + round).toPath();
         InvoiceGenerator.getInstance().generateInvoice(new AmazonLayout(),
                 new InvoiceModel.Generator().generate(GenerationContext.generate()),
-                dir.resolve("i.pdf"), dir.resolve("i.xml"), dir.resolve("i.jpg"), dir.resolve("i.json"));
+                dir.resolve("i.pdf"), dir.resolve("i.xml"), dir.resolve("i.jpg"), dir.resolve("i.json"),
+                Renderer.PDFBOX);
         InvoiceSSDGenerator.getInstance().generateInvoice(new InvoiceSSDLayout(),
                 new InvoiceModel.Generator().generate(GenerationContext.generate()),
                 dir.resolve("s.pdf"), dir.resolve("s.xml"), dir.resolve("s.jpg"), dir.resolve("s-eval.xml"));
         PayslipGenerator.getInstance().generatePayslip(new GenericPayslipLayout(),
                 new PayslipModel.Generator().generate(GenerationContext.generate()),
-                dir.resolve("p.pdf"), dir.resolve("p.xml"), dir.resolve("p.jpg"), dir.resolve("p.json"), null);
+                dir.resolve("p.pdf"), dir.resolve("p.xml"), dir.resolve("p.jpg"), dir.resolve("p.json"), null,
+                Renderer.PDFBOX);
         ReceiptGenerator.getInstance().generateReceipt(new GenericReceiptLayout(),
                 new ReceiptModel.Generator().generate(GenerationContext.generate()),
-                dir.resolve("r.pdf"), dir.resolve("r.xml"), dir.resolve("r.jpg"), dir.resolve("r.json"), null);
+                dir.resolve("r.pdf"), dir.resolve("r.xml"), dir.resolve("r.jpg"), dir.resolve("r.json"), null,
+                Renderer.PDFBOX);
     }
 
     // The size of each static collection in the model, generator, element and layout classes. The helper classes

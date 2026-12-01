@@ -1,6 +1,7 @@
 package com.ssdgen.generator.documents.element;
 
 import com.ssdgen.generator.documents.InvoiceGenerator;
+import com.ssdgen.generator.documents.PageImage.Renderer;
 import com.ssdgen.generator.documents.data.helper.HelperCommon;
 import com.ssdgen.generator.documents.element.EntityTag;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBox;
@@ -121,6 +122,6 @@ public class TestSimpleTextBoxFontRender implements InvoiceLayout {
 
         GenerationContext ctx = GenerationContext.generate();
         InvoiceModel model = new InvoiceModel.Generator().generate(ctx);
-        InvoiceGenerator.getInstance().generateInvoice(this, model, pdf, xml, img, json);
+        InvoiceGenerator.getInstance().generateInvoice(this, model, pdf, xml, img, json, Renderer.PDFBOX);
     }
 }

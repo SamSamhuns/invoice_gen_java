@@ -1,5 +1,6 @@
 package com.ssdgen.generator.job.handler;
 
+import com.ssdgen.generator.documents.PageImage.Renderer;
 import com.ssdgen.generator.job.DocumentPool;
 import com.ssdgen.generator.job.JobManager;
 import com.ssdgen.generator.job.entity.Job;
@@ -13,6 +14,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CompletionService;
 import java.util.concurrent.ExecutorCompletionService;
@@ -41,6 +43,7 @@ public abstract class GenerationJobHandler implements JobHandler {
     private static final Logger LOGGER = Logger.getLogger(GenerationJobHandler.class.getName());
 
     private static final String PARAM_QTY = "qty";
+    private static final String PARAM_RENDERER = "renderer";
 
     /**
      * The job stops when this number of documents fail one after the other, in the sequence in which they end. Then
@@ -83,6 +86,11 @@ public abstract class GenerationJobHandler implements JobHandler {
      * this method at the same time for different documents.
      */
     protected abstract void generate(Path dir, String stem, int number) throws Exception;
+
+    /** The renderer of the page images, from the job parameter. WorkspaceResource makes sure that it is valid. */
+    protected Renderer renderer() {
+        return Renderer.valueOf(params.get(PARAM_RENDERER).toUpperCase(Locale.ROOT));
+    }
 
     @Override
     public boolean canHandle(Job job) {

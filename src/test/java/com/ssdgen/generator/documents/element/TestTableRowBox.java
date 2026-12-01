@@ -1,6 +1,7 @@
 package com.ssdgen.generator.documents.element;
 
 import com.ssdgen.generator.documents.InvoiceGenerator;
+import com.ssdgen.generator.documents.PageImage.Renderer;
 import com.ssdgen.generator.documents.common.StandardFonts;
 import com.ssdgen.generator.documents.layout.InvoiceLayout;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
@@ -122,6 +123,6 @@ public class TestTableRowBox implements InvoiceLayout {
 
         GenerationContext ctx = GenerationContext.generate();
         InvoiceModel model = new InvoiceModel.Generator().generate(ctx);
-        InvoiceGenerator.getInstance().generateInvoice(this, model, pdf, xml, img, json);
+        InvoiceGenerator.getInstance().generateInvoice(this, model, pdf, xml, img, json, Renderer.PDFBOX);
     }
 }

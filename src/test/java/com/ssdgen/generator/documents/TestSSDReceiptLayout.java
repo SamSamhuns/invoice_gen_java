@@ -1,5 +1,6 @@
 package com.ssdgen.generator.documents;
 
+import com.ssdgen.generator.documents.PageImage.Renderer;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.model.ReceiptModel;
 import com.ssdgen.generator.documents.layout.receipt.GenericReceiptLayout;
@@ -42,7 +43,8 @@ public void test() throws Exception {
                 GenerationContext ctx = GenerationContext.generate();
                 ReceiptModel model = new ReceiptModel.Generator().generate(ctx);
                 GenericReceiptLayout layout = new GenericReceiptLayout();
-                ReceiptGenerator.getInstance().generateReceipt(layout, model, pdf, xml, img, json, xmlForEval);
+                ReceiptGenerator.getInstance().generateReceipt(layout, model, pdf, xml, img, json, xmlForEval,
+                        Renderer.PDFBOX);
         }
 }
 }

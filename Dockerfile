@@ -19,8 +19,23 @@ FROM eclipse-temurin:25-jre-alpine
 #   bundled LiberationSans, so Times and Courier text comes out as spaced-out sans.
 # - libturbojpeg: libjpeg-turbo with the TurboJPEG 3 API (/usr/lib/libturbojpeg.so.0). It encodes the JPGs, about 6
 #   times faster than ImageIO, with the same pixels (README, "Speed and memory").
+# - PDFium renders the page images of the jobs that choose it. Alpine has no package for it. The musl build of
+#   pdfium-binaries (https://github.com/bblanchon/pdfium-binaries) goes to /usr/local/lib, and its licenses go to
+#   /usr/share/licenses/pdfium. To change the version, change the release and the SHA-256 of the two architectures.
 # - The documents go to /data/workspaces. The default user (uid 1000) can write there.
 RUN apk add --no-cache font-liberation libturbojpeg \
+    && case "$(apk --print-arch)" in \
+         x86_64) pdfium=x64; sha=9e99b29db7d665e0f437bd3757f5c1c5d927bd730f0cb7b34fe33d541f7c6c08 ;; \
+         aarch64) pdfium=arm64; sha=01893124efc5a9e6d8a56666937c4df59a7030d4858e10c03d2cc7e137b50b1a ;; \
+         *) echo "No PDFium build for $(apk --print-arch)"; exit 1 ;; \
+       esac \
+    && wget -q -O /tmp/pdfium.tgz \
+         "https://github.com/bblanchon/pdfium-binaries/releases/download/chromium/8193/pdfium-linux-musl-$pdfium.tgz" \
+    && echo "$sha  /tmp/pdfium.tgz" | sha256sum -c - \
+    && tar --no-same-owner -xzf /tmp/pdfium.tgz -C /usr/local lib/libpdfium.so \
+    && mkdir -p /usr/share/licenses/pdfium \
+    && tar --no-same-owner -xzf /tmp/pdfium.tgz -C /usr/share/licenses/pdfium LICENSE licenses \
+    && rm /tmp/pdfium.tgz \
     && mkdir -p /data/workspaces \
     && chown -R 1000:1000 /data
 

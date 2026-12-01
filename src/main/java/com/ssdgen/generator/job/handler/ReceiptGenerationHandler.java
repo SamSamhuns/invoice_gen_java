@@ -63,7 +63,7 @@ public class ReceiptGenerationHandler extends GenerationJobHandler {
         GenerationContext ctx = GenerationContext.generate();
         ReceiptModel model = new ReceiptModel.Generator().generate(ctx);
         ReceiptGenerator.getInstance().generateReceipt(new GenericReceiptLayout(), model, dir.resolve(stem + ".pdf"),
-                dir.resolve(stem + ".xml"), dir.resolve(stem + ".jpg"), dir.resolve(stem + ".json"), null);
+                dir.resolve(stem + ".xml"), dir.resolve(stem + ".jpg"), dir.resolve(stem + ".json"), null, renderer());
     }
 
 }

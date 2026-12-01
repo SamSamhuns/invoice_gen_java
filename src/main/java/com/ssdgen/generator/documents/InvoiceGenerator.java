@@ -1,5 +1,6 @@
 package com.ssdgen.generator.documents;
 
+import com.ssdgen.generator.documents.PageImage.Renderer;
 import com.ssdgen.generator.documents.layout.ldlc.LDLCLayout;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.model.InvoiceModel;
@@ -46,8 +47,8 @@ public class InvoiceGenerator {
     private InvoiceGenerator() {
     }
 
-    public void generateInvoice(InvoiceLayout layout, InvoiceModel model, Path pdf, Path xml, Path img, Path json)
-            throws Exception {
+    public void generateInvoice(InvoiceLayout layout, InvoiceModel model, Path pdf, Path xml, Path img, Path json,
+            Renderer renderer) throws Exception {
 
         GenerationContext ctx = model.getContext();
         Boolean areInitFieldsNull = true; // if set to false, empty fields are also exported to json annot
@@ -83,7 +84,7 @@ public class InvoiceGenerator {
                 gsonBuilder.toJson(annot, jsonFile);
             }
 
-            PageImage.write(document, img);
+            PageImage.write(document, pdf, renderer, img);
 
             xmlOut.writeEndElement();
             xmlOut.writeEndElement();
@@ -119,7 +120,7 @@ public class InvoiceGenerator {
             GenerationContext ctx = GenerationContext.generate();
             InvoiceModel model = new InvoiceModel.Generator().generate(ctx);
             InvoiceGenerator.getInstance().generateInvoice(availablesLayout.get(i % availablesLayout.size()), model,
-                    pdf, xml, img, json);
+                    pdf, xml, img, json, Renderer.PDFBOX);
             System.out.println("current: " + i);
         }
     }

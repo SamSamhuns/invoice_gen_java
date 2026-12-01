@@ -1,5 +1,6 @@
 package com.ssdgen.generator.documents;
 
+import com.ssdgen.generator.documents.PageImage.Renderer;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.model.PayslipModel;
 import com.ssdgen.generator.documents.layout.payslip.GenericPayslipLayout;
@@ -43,7 +44,8 @@ public void test() throws Exception {
                 GenerationContext ctx = GenerationContext.generate();
                 PayslipModel model = new PayslipModel.Generator().generate(ctx);
                 GenericPayslipLayout layout = new GenericPayslipLayout();
-                PayslipGenerator.getInstance().generatePayslip(layout, model, pdf, xml, img, json, xmlForEval);
+                PayslipGenerator.getInstance().generatePayslip(layout, model, pdf, xml, img, json, xmlForEval,
+                        Renderer.PDFBOX);
         }
 }
 }

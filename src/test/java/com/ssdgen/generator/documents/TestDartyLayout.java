@@ -1,5 +1,6 @@
 package com.ssdgen.generator.documents;
 
+import com.ssdgen.generator.documents.PageImage.Renderer;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.model.InvoiceModel;
 import com.ssdgen.generator.documents.layout.InvoiceLayout;
@@ -46,7 +47,7 @@ public void test() throws Exception {
                 ctx.setCountry("FR");
                 ctx.setLanguage("fr");
                 InvoiceLayout layout = new DartyLayout();
-                InvoiceGenerator.getInstance().generateInvoice(layout, model, pdf, xml, img, json);
+                InvoiceGenerator.getInstance().generateInvoice(layout, model, pdf, xml, img, json, Renderer.PDFBOX);
         }
 }
 }

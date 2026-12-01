@@ -45,7 +45,7 @@ public class InvoiceSSDGenerator {
             XMLStreamWriter xmloutEval = startXml(evalFile, ctx, img);
             ctx.runLayout(() -> layout.builtSSD(model, document, xmlout, xmloutEval));
             document.save(pdf.toFile());
-            PageImage.write(document, img);
+            PageImage.write(document, pdf, PageImage.Renderer.PDFBOX, img);
 
             endXml(xmlout);
             endXml(xmloutEval);

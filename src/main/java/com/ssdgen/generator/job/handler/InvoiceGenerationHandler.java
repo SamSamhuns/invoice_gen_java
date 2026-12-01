@@ -75,7 +75,7 @@ public class InvoiceGenerationHandler extends GenerationJobHandler {
         GenerationContext ctx = GenerationContext.generate();
         InvoiceModel model = new InvoiceModel.Generator().generate(ctx);
         InvoiceGenerator.getInstance().generateInvoice(layoutFor(number), model, dir.resolve(stem + ".pdf"),
-                dir.resolve(stem + ".xml"), dir.resolve(stem + ".jpg"), dir.resolve(stem + ".json"));
+                dir.resolve(stem + ".xml"), dir.resolve(stem + ".jpg"), dir.resolve(stem + ".json"), renderer());
     }
 
     private InvoiceLayout layoutFor(int number) {

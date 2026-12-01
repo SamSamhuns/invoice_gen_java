@@ -63,7 +63,7 @@ public class PayslipGenerationHandler extends GenerationJobHandler {
         GenerationContext ctx = GenerationContext.generate();
         PayslipModel model = new PayslipModel.Generator().generate(ctx);
         PayslipGenerator.getInstance().generatePayslip(new GenericPayslipLayout(), model, dir.resolve(stem + ".pdf"),
-                dir.resolve(stem + ".xml"), dir.resolve(stem + ".jpg"), dir.resolve(stem + ".json"), null);
+                dir.resolve(stem + ".xml"), dir.resolve(stem + ".jpg"), dir.resolve(stem + ".json"), null, renderer());
     }
 
 }

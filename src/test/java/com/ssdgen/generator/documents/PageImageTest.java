@@ -1,5 +1,6 @@
 package com.ssdgen.generator.documents;
 
+import com.ssdgen.generator.documents.PageImage.Renderer;
 import com.ssdgen.generator.documents.element.ElementBox;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -21,6 +22,8 @@ import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
 import java.awt.Color;
 import java.awt.image.BufferedImage;
+import java.lang.foreign.Arena;
+import java.lang.foreign.MemorySegment;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -31,6 +34,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
+import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -39,12 +43,12 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeTrue;
 
 /**
- * Tests of the page images (PERF-1). The test page has a crop box with a position and a size that are not whole
- * pixels, as a receipt has (RCPT-2), and three filled rectangles.
+ * Tests of the page images. The test page has a crop box with a position and a size that are not whole pixels, as a
+ * receipt has, and three filled rectangles.
  * <p>
  * The tests use the encoder that the computer has: libjpeg-turbo in the Docker image and in the Alpine Maven image
  * with the libturbojpeg package, else ImageIO. The test that compares the two encoders runs only where libjpeg-turbo
- * is available. Elsewhere, JUnit skips it.
+ * is available, and the test of PDFium only where PDFium is available. Elsewhere, JUnit skips them.
  */
 public class PageImageTest {
 
@@ -72,27 +76,37 @@ public class PageImageTest {
     }
 
     @Test
+    public void withoutTheLibraryPdfiumIsNotAvailable() {
+        assertNull(PageImage.Pdfium.load("libno-such-library.so"));
+        // A library without the functions of PDFium
+        String jvmLibrary = Path.of(System.getProperty("java.home"), "lib", System.mapLibraryName("java")).toString();
+        assertNull(PageImage.Pdfium.load(jvmLibrary));
+    }
+
+    @Test
     public void imageShowsTheCropBoxAt300Dpi() throws Exception {
-        Path img = tmp.getRoot().toPath().resolve("page.jpg");
-        try (PDDocument document = boxesPage(0)) {
-            PageImage.write(document, img);
-        }
-        BufferedImage image = ImageIO.read(img.toFile());
-        assertEquals(ElementBox.pixels(CROP.getWidth()), image.getWidth());
-        assertEquals(ElementBox.pixels(CROP.getHeight()), image.getHeight());
-        assertEquals(List.of("1", "300", "300"), density(img));
-        assertTrue("white", near(Color.WHITE, image.getRGB(10, 10), 8));
-        for (Box box : BOXES) {
-            int row = box.row() + box.height() / 2;
-            int col = box.col() + box.width() / 2;
-            assertTrue(box + ": " + new Color(image.getRGB(col, row)), near(box.color(), image.getRGB(col, row), 8));
-            // The box has its place in pixels, as the XML zones have it
-            assertEquals(box + " left", box.col(), firstOf(box.color(), image, row, true, 0, 1));
-            assertEquals(box + " right", box.col() + box.width() - 1,
-                    firstOf(box.color(), image, row, true, image.getWidth() - 1, -1));
-            assertEquals(box + " top", box.row(), firstOf(box.color(), image, col, false, 0, 1));
-            assertEquals(box + " bottom", box.row() + box.height() - 1,
-                    firstOf(box.color(), image, col, false, image.getHeight() - 1, -1));
+        assertShowsTheBoxes(writeBoxesPage(Renderer.PDFBOX));
+    }
+
+    @Test
+    public void pdfiumImageHasTheSizeAndTheBoxesOfThePdfboxImage() throws Exception {
+        assumeTrue("PDFium is not available", PageImage.pdfiumAvailable());
+        BufferedImage pdfium = assertShowsTheBoxes(writeBoxesPage(Renderer.PDFIUM));
+        BufferedImage pdfbox = ImageIO.read(writeBoxesPage(Renderer.PDFBOX).toFile());
+        assertEquals(pdfbox.getWidth(), pdfium.getWidth());
+        assertEquals(pdfbox.getHeight(), pdfium.getHeight());
+    }
+
+    @Test
+    public void bgrxPixelsGiveTheImageThatImageIOEncodes() {
+        // PDFium renders BGRX pixels. Without libjpeg-turbo, ImageIO encodes them as a TYPE_INT_RGB image.
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment pixels = arena.allocate(JAVA_INT, 2);
+            pixels.asByteBuffer().put(new byte[] {0x01, 0x02, 0x03, (byte) 0xFF, 0x10, 0x20, 0x30, 0x00});
+            BufferedImage image = PageImage.image(pixels, 2, 1);
+            assertEquals(BufferedImage.TYPE_INT_RGB, image.getType());
+            assertEquals(0x030201, image.getRGB(0, 0) & 0xFFFFFF);
+            assertEquals(0x302010, image.getRGB(1, 0) & 0xFFFFFF);
         }
     }
 
@@ -146,10 +160,43 @@ public class PageImageTest {
         }
     }
 
+    // Writes the image of the test page with the renderer and gives the JPG file
+    private Path writeBoxesPage(Renderer renderer) throws Exception {
+        Path pdf = tmp.getRoot().toPath().resolve(renderer + ".pdf");
+        Path img = tmp.getRoot().toPath().resolve(renderer + ".jpg");
+        try (PDDocument document = boxesPage(0)) {
+            document.save(pdf.toFile());
+            PageImage.write(document, pdf, renderer, img);
+        }
+        return img;
+    }
+
+    // The image has the size of the crop box at 300 DPI, 300 DPI in its header, and each box at its pixels
+    private static BufferedImage assertShowsTheBoxes(Path img) throws Exception {
+        BufferedImage image = ImageIO.read(img.toFile());
+        assertEquals(ElementBox.pixels(CROP.getWidth()), image.getWidth());
+        assertEquals(ElementBox.pixels(CROP.getHeight()), image.getHeight());
+        assertEquals(List.of("1", "300", "300"), density(img));
+        assertTrue("white", near(Color.WHITE, image.getRGB(10, 10), 8));
+        for (Box box : BOXES) {
+            int row = box.row() + box.height() / 2;
+            int col = box.col() + box.width() / 2;
+            assertTrue(box + ": " + new Color(image.getRGB(col, row)), near(box.color(), image.getRGB(col, row), 8));
+            // The box has its place in pixels, as the XML zones have it
+            assertEquals(box + " left", box.col(), firstOf(box.color(), image, row, true, 0, 1));
+            assertEquals(box + " right", box.col() + box.width() - 1,
+                    firstOf(box.color(), image, row, true, image.getWidth() - 1, -1));
+            assertEquals(box + " top", box.row(), firstOf(box.color(), image, col, false, 0, 1));
+            assertEquals(box + " bottom", box.row() + box.height() - 1,
+                    firstOf(box.color(), image, col, false, image.getHeight() - 1, -1));
+        }
+        return image;
+    }
+
     // Writes the page image of a PDF file and gives the bytes of the JPG
     private static byte[] write(Path pdf, Path img) throws Exception {
         try (PDDocument document = Loader.loadPDF(pdf.toFile())) {
-            PageImage.write(document, img);
+            PageImage.write(document, pdf, Renderer.PDFBOX, img);
         }
         return Files.readAllBytes(img);
     }

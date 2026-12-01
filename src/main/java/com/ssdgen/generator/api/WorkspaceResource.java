@@ -1,5 +1,6 @@
 package com.ssdgen.generator.api;
 
+import com.ssdgen.generator.documents.PageImage;
 import com.ssdgen.generator.job.AlreadyActiveJobException;
 import com.ssdgen.generator.job.JobManager;
 import com.ssdgen.generator.job.MissingParameterException;
@@ -32,8 +33,8 @@ import jakarta.ws.rs.core.UriInfo;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
-import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -79,7 +80,7 @@ public class WorkspaceResource {
     @Produces(MediaType.TEXT_HTML)
     public TemplateInstance getWorkspace(@PathParam("wsid") Long wsid, @QueryParam("page") @DefaultValue("1") int page)
             throws WorkspaceNotFoundException, WorkspaceManagerException, AccessDeniedException {
-        return workspace.data("workspace", workspaceManager.load(wsid, page));
+        return workspacePage(workspaceManager.load(wsid, page));
     }
 
     @POST
@@ -93,7 +94,7 @@ public class WorkspaceResource {
         Workspace ws = workspaceManager.get(wsid);
         if (ws.owner.equalsIgnoreCase(wsname)) {
             workspaceManager.purge(wsid);
-            return workspace.data("workspace", workspaceManager.load(wsid, 1));
+            return workspacePage(workspaceManager.load(wsid, 1));
         } else {
             throw new MissingParameterException(
                     "Purge not confirmed. Type the workspace name (" + ws.owner + ") to confirm.");
@@ -140,11 +141,12 @@ public class WorkspaceResource {
     @Path("/{wsid}/jobs")
     @RolesAllowed({ "silver", "gold", "platinum" })
     @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
-    public Response submitJob(@Context UriInfo uriInfo, @PathParam("wsid") Long wsid, @FormParam("qty") String qty)
+    public Response submitJob(@Context UriInfo uriInfo, @PathParam("wsid") Long wsid, @FormParam("qty") String qty,
+            @FormParam("renderer") String renderer)
             throws UnsupportedJobException, WorkspaceNotFoundException, WorkspaceManagerException,
             AccessDeniedException, AlreadyActiveJobException, MissingParameterException {
         Workspace ws = workspaceManager.get(wsid);
-        jobManager.submit(ws, "invoice.generate", Collections.singletonMap("qty", validQty(qty)));
+        jobManager.submit(ws, "invoice.generate", jobParams(qty, renderer));
         URI created = uriInfo.getBaseUriBuilder().path(WorkspaceResource.class).path(wsid.toString()).build();
         return Response.seeOther(created).build();
     }
@@ -153,11 +155,12 @@ public class WorkspaceResource {
     @Path("/{wsid}/payslip/jobs")
     @RolesAllowed({ "silver", "gold", "platinum" })
     @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
-    public Response submitJobP(@Context UriInfo uriInfo, @PathParam("wsid") Long wsid, @FormParam("qty") String qty)
+    public Response submitJobP(@Context UriInfo uriInfo, @PathParam("wsid") Long wsid, @FormParam("qty") String qty,
+            @FormParam("renderer") String renderer)
             throws UnsupportedJobException, WorkspaceNotFoundException, WorkspaceManagerException,
             AccessDeniedException, AlreadyActiveJobException, MissingParameterException {
         Workspace ws = workspaceManager.get(wsid);
-        jobManager.submit(ws, "payslip.generate", Collections.singletonMap("qty", validQty(qty)));
+        jobManager.submit(ws, "payslip.generate", jobParams(qty, renderer));
         URI created = uriInfo.getBaseUriBuilder().path(WorkspaceResource.class).path(wsid.toString()).build();
         return Response.seeOther(created).build();
     }
@@ -166,13 +169,24 @@ public class WorkspaceResource {
     @Path("/{wsid}/receipt/jobs")
     @RolesAllowed({ "silver", "gold", "platinum" })
     @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
-    public Response submitJobR(@Context UriInfo uriInfo, @PathParam("wsid") Long wsid, @FormParam("qty") String qty)
+    public Response submitJobR(@Context UriInfo uriInfo, @PathParam("wsid") Long wsid, @FormParam("qty") String qty,
+            @FormParam("renderer") String renderer)
             throws UnsupportedJobException, WorkspaceNotFoundException, WorkspaceManagerException,
             AccessDeniedException, AlreadyActiveJobException, MissingParameterException {
         Workspace ws = workspaceManager.get(wsid);
-        jobManager.submit(ws, "receipt.generate", Collections.singletonMap("qty", validQty(qty)));
+        jobManager.submit(ws, "receipt.generate", jobParams(qty, renderer));
         URI created = uriInfo.getBaseUriBuilder().path(WorkspaceResource.class).path(wsid.toString()).build();
         return Response.seeOther(created).build();
+    }
+
+    /** The workspace page. The job forms offer PDFium only when the server has the library. */
+    private TemplateInstance workspacePage(Workspace ws) {
+        return workspace.data("workspace", ws).data("pdfium", PageImage.pdfiumAvailable());
+    }
+
+    /** The parameters of a generation job: the number of documents, and the renderer of the page images. */
+    private static Map<String, String> jobParams(String qty, String renderer) throws MissingParameterException {
+        return Map.of("qty", validQty(qty), "renderer", validRenderer(renderer));
     }
 
     /** Returns qty if it is a whole number from 1 to MAX_QTY. */
@@ -184,5 +198,19 @@ public class WorkspaceResource {
             }
         }
         throw new MissingParameterException("qty must be a whole number from 1 to " + MAX_QTY + ".");
+    }
+
+    /** Returns the renderer: pdfbox when the request has no renderer, or pdfium when the server has PDFium. */
+    private static String validRenderer(String renderer) throws MissingParameterException {
+        if (renderer == null || renderer.equals("pdfbox")) {
+            return "pdfbox";
+        }
+        if (!renderer.equals("pdfium")) {
+            throw new MissingParameterException("renderer must be pdfbox or pdfium.");
+        }
+        if (!PageImage.pdfiumAvailable()) {
+            throw new MissingParameterException("PDFium is not available on this server. Use pdfbox.");
+        }
+        return renderer;
     }
 }

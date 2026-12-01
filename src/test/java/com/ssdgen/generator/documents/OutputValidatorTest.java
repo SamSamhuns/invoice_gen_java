@@ -2,6 +2,7 @@ package com.ssdgen.generator.documents;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.ssdgen.generator.documents.PageImage.Renderer;
 import com.ssdgen.generator.documents.common.StandardFonts;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.model.InvoiceModel;
@@ -76,17 +77,20 @@ public class OutputValidatorTest {
             String stem = "invoice_" + layout.name() + "_" + i;
             InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(i, NOW));
             InvoiceGenerator.getInstance().generateInvoice(layout, model, dir.resolve(stem + ".pdf"),
-                    dir.resolve(stem + ".xml"), dir.resolve(stem + ".jpg"), dir.resolve(stem + ".json"));
+                    dir.resolve(stem + ".xml"), dir.resolve(stem + ".jpg"), dir.resolve(stem + ".json"),
+                    Renderer.PDFBOX);
         }
         for (int i = 1; i <= 6; i++) {
             PayslipModel payslip = new PayslipModel.Generator().generate(GenerationContext.generate(100 + i, NOW));
             PayslipGenerator.getInstance().generatePayslip(new GenericPayslipLayout(), payslip,
                     dir.resolve("payslip_" + i + ".pdf"), dir.resolve("payslip_" + i + ".xml"),
-                    dir.resolve("payslip_" + i + ".jpg"), dir.resolve("payslip_" + i + ".json"), null);
+                    dir.resolve("payslip_" + i + ".jpg"), dir.resolve("payslip_" + i + ".json"), null,
+                    Renderer.PDFBOX);
             ReceiptModel receipt = new ReceiptModel.Generator().generate(GenerationContext.generate(200 + i, NOW));
             ReceiptGenerator.getInstance().generateReceipt(new GenericReceiptLayout(), receipt,
                     dir.resolve("receipt_" + i + ".pdf"), dir.resolve("receipt_" + i + ".xml"),
-                    dir.resolve("receipt_" + i + ".jpg"), dir.resolve("receipt_" + i + ".json"), null);
+                    dir.resolve("receipt_" + i + ".jpg"), dir.resolve("receipt_" + i + ".json"), null,
+                    Renderer.PDFBOX);
         }
         assertEnforcedRulesPass(dir);
     }

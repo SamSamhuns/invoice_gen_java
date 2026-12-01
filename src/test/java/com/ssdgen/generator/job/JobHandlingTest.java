@@ -132,8 +132,9 @@ class JobHandlingTest {
 
     @Test
     void interruptedJobsAreMarkedFailedAtStartup() {
-        Long pending = fixtures.insertJob("stale-user", Job.Status.PENDING, null);
-        Long running = fixtures.insertJob("stale-user", Job.Status.RUNNING, null);
+        Map<String, String> params = Map.of("qty", "3", "renderer", "pdfium");
+        Long pending = fixtures.insertJob("stale-user", Job.Status.PENDING, null, params);
+        Long running = fixtures.insertJob("stale-user", Job.Status.RUNNING, null, params);
         Long done = fixtures.insertJob("stale-user", Job.Status.DONE, "Generated 1 of 1 invoices (numbers 1 to 1).");
 
         assertEquals(2, recovery.failStaleJobs()); // the StartupEvent observer calls this method
@@ -142,6 +143,8 @@ class JobHandlingTest {
             Job job = fixtures.job(id);
             assertEquals(Job.Status.FAILED, job.status);
             assertEquals(JobRecovery.INTERRUPTED_MESSAGE, job.message);
+            // The job keeps its parameters, for example the renderer of the page images
+            assertEquals(params, fixtures.jobParams(id));
         }
         assertEquals(Job.Status.DONE, fixtures.job(done).status);
     }

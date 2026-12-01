@@ -1,5 +1,6 @@
 package com.ssdgen.generator.documents;
 
+import com.ssdgen.generator.documents.PageImage.Renderer;
 import com.ssdgen.generator.documents.common.StandardFonts;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.helper.HelperCommon;
@@ -253,7 +254,7 @@ public class TextMeasurementTest {
             Path xml = folder.resolve(stem + ".xml");
             InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
             InvoiceGenerator.getInstance().generateInvoice(new DartyLayout(), model, pdf, xml,
-                    folder.resolve(stem + ".jpg"), folder.resolve(stem + ".json"));
+                    folder.resolve(stem + ".jpg"), folder.resolve(stem + ".json"), Renderer.PDFBOX);
             List<Zone> zones = zones(Files.readString(xml));
             for (RotatedWord word : rotatedWords(pdf)) {
                 Zone z = zones.stream().filter(c -> c.contents().equals(word.text()))

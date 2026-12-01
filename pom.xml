@@ -36,8 +36,8 @@
     <version.commons-csv>1.14.1</version.commons-csv>
     <version.datafaker>2.7.0</version.datafaker>
 
-    <!-- PageImage calls libjpeg-turbo through the Java FFM API. Without this permission, Java 24 and later write a
-         warning at the first native call. The packaged jar gets the same permission (manifest, see
+    <!-- PageImage calls PDFium and libjpeg-turbo through the Java FFM API. Without this permission, Java 24 and later
+         write a warning at the first native call. The packaged jar gets the same permission (manifest, see
          application.properties). -->
     <native-access>--enable-native-access=ALL-UNNAMED</native-access>
     <!-- JVM arguments of the tests. Surefire uses this property, and the Quarkus Maven extension adds its own

@@ -1,5 +1,6 @@
 package com.ssdgen.generator.documents;
 
+import com.ssdgen.generator.documents.PageImage.Renderer;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.model.InvoiceModel;
 import com.ssdgen.generator.documents.layout.InvoiceLayout;
@@ -43,7 +44,7 @@ public void test() throws Exception {
                 ctx.setMaxProductNum(10);  // increase max number of products to 10
                 InvoiceModel model = new InvoiceModel.Generator().generate(ctx);
                 InvoiceLayout layout = new NatureDecouvertesLayout();
-                InvoiceGenerator.getInstance().generateInvoice(layout, model, pdf, xml, img, json);
+                InvoiceGenerator.getInstance().generateInvoice(layout, model, pdf, xml, img, json, Renderer.PDFBOX);
         }
 }
 

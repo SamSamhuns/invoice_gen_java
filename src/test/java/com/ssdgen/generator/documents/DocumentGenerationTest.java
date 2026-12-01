@@ -9,6 +9,7 @@ import com.google.zxing.DecodeHintType;
 import com.google.zxing.MultiFormatReader;
 import com.google.zxing.client.j2se.BufferedImageLuminanceSource;
 import com.google.zxing.common.HybridBinarizer;
+import com.ssdgen.generator.documents.PageImage.Renderer;
 import com.ssdgen.generator.documents.common.StandardFonts;
 import com.ssdgen.generator.documents.common.VerifCharEncoding;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
@@ -89,6 +90,7 @@ import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
@@ -104,6 +106,8 @@ import static org.junit.Assume.assumeTrue;
  * <li>the same seed gives the same XML and JSON files (IMP-4),</li>
  * <li>the zone ids of each XML file start at 1 (ANN-5),</li>
  * <li>documents that threads make at the same time do not change each other (STAB-2),</li>
+ * <li>PDFium changes only the page image: the XML, the JSON and the image size do not change, also for documents
+ * that threads make at the same time,</li>
  * <li>the XML header shows the time of the generation (VAL-3),</li>
  * <li>the JSON has the text that the page shows (ANN-2),</li>
  * <li>the barcode annotation is the barcode on the page image (ANN-6),</li>
@@ -242,6 +246,52 @@ public class DocumentGenerationTest {
     }
 
     @Test
+    public void pdfiumChangesOnlyTheImageAlsoForDocumentsMadeAtTheSameTime() throws Exception {
+        requireBundle();
+        assumeTrue("PDFium is not available", PageImage.pdfiumAvailable());
+        int count = 12;
+        Type[] types = Type.values();
+        List<byte[]> oneByOne = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            Type type = types[i % types.length];
+            Path pdfbox = folder("pdfbox_" + i);
+            Path pdfium = folder("pdfium_" + i);
+            Output expected = generate(type, 100 + i, pdfbox, Renderer.PDFBOX);
+            // The XML and the JSON come from the layout and the PDF, not from the renderer
+            assertEquals(type + " " + i, expected, generate(type, 100 + i, pdfium, Renderer.PDFIUM));
+            // The image has the XML page size, also for a receipt, which shows the crop box of the page
+            Matcher page = PAGE_SIZE.matcher(expected.xml());
+            assertTrue(page.find());
+            for (Path folder : List.of(pdfbox, pdfium)) {
+                BufferedImage image = ImageIO.read(folder.resolve("d.jpg").toFile());
+                assertEquals(folder + " width", Integer.parseInt(page.group(1)), image.getWidth());
+                assertEquals(folder + " height", Integer.parseInt(page.group(2)), image.getHeight());
+            }
+            oneByOne.add(Files.readAllBytes(pdfium.resolve("d.jpg")));
+        }
+        // PDFium is not thread-safe. Thus, the documents that threads make at the same time must have the images of
+        // the documents made one by one.
+        ExecutorService threads = Executors.newFixedThreadPool(6);
+        try {
+            List<Future<Path>> results = new ArrayList<>();
+            for (int i = 0; i < count; i++) {
+                int n = i;
+                Path folder = folder("pdfium_same_time_" + n);
+                results.add(threads.submit(() -> {
+                    generate(types[n % types.length], 100 + n, folder, Renderer.PDFIUM);
+                    return folder.resolve("d.jpg");
+                }));
+            }
+            for (int i = 0; i < count; i++) {
+                assertArrayEquals("document " + i, oneByOne.get(i),
+                        Files.readAllBytes(results.get(i).get(5, TimeUnit.MINUTES)));
+            }
+        } finally {
+            threads.shutdownNow();
+        }
+    }
+
+    @Test
     public void filterKeepsWinAnsiCharactersAndRemovesOtherCharacters() throws Exception {
         // Before the fix, the filter removed "–", "€", "’" and "™" (WinAnsi characters above U+00FF)
         assertEquals("A–B€C’D™ ", VerifCharEncoding.shownText("A–B€C’D™ Жук", StandardFonts.HELVETICA));
@@ -267,7 +317,8 @@ public class DocumentGenerationTest {
         InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(11, NOW));
         model.getClient().setBillingName("Олена – O’Brien");
         InvoiceGenerator.getInstance().generateInvoice(INVOICE_LAYOUTS.get(Type.AMAZON), model,
-                folder.resolve("d.pdf"), folder.resolve("d.xml"), folder.resolve("d.jpg"), folder.resolve("d.json"));
+                folder.resolve("d.pdf"), folder.resolve("d.xml"), folder.resolve("d.jpg"), folder.resolve("d.json"),
+                Renderer.PDFBOX);
 
         // The page cannot show the Cyrillic letters. Before the fix, the JSON had the full name.
         String name = JsonParser.parseString(Files.readString(folder.resolve("d.json"))).getAsJsonObject()
@@ -744,13 +795,13 @@ public class DocumentGenerationTest {
         List<ThrowingRunnable> generations = List.of(
                 () -> InvoiceGenerator.getInstance().generateInvoice(invoice, new InvoiceModel.Generator()
                         .generate(ctx), folder.resolve("i.pdf"), folder.resolve("i.xml"), folder.resolve("i.jpg"),
-                        folder.resolve("i.json")),
+                        folder.resolve("i.json"), Renderer.PDFBOX),
                 () -> PayslipGenerator.getInstance().generatePayslip(payslip, new PayslipModel.Generator()
                         .generate(ctx), folder.resolve("p.pdf"), folder.resolve("p.xml"), folder.resolve("p.jpg"),
-                        folder.resolve("p.json"), folder.resolve("p_eval.xml")),
+                        folder.resolve("p.json"), folder.resolve("p_eval.xml"), Renderer.PDFBOX),
                 () -> ReceiptGenerator.getInstance().generateReceipt(receipt, new ReceiptModel.Generator()
                         .generate(ctx), folder.resolve("r.pdf"), folder.resolve("r.xml"), folder.resolve("r.jpg"),
-                        folder.resolve("r.json"), folder.resolve("r_eval.xml")),
+                        folder.resolve("r.json"), folder.resolve("r_eval.xml"), Renderer.PDFBOX),
                 () -> InvoiceSSDGenerator.getInstance().generateInvoice(ssd, new InvoiceModel.Generator()
                         .generate(ctx), folder.resolve("s.pdf"), folder.resolve("s.xml"), folder.resolve("s.jpg"),
                         folder.resolve("s_eval.xml")));
@@ -1137,7 +1188,7 @@ public class DocumentGenerationTest {
             ReceiptModel model = new ReceiptModel.Generator().generate(GenerationContext.generate(seed, NOW));
             ReceiptGenerator.getInstance().generateReceipt(new GenericReceiptLayout(), model,
                     folder.resolve(stem + ".pdf"), folder.resolve(stem + ".xml"), folder.resolve(stem + ".jpg"),
-                    folder.resolve(stem + ".json"), eval == null ? null : eval.resolve(stem + ".xml"));
+                    folder.resolve(stem + ".json"), eval == null ? null : eval.resolve(stem + ".xml"), Renderer.PDFBOX);
         }
     }
 
@@ -1147,7 +1198,8 @@ public class DocumentGenerationTest {
             String stem = "invoice_" + layout.name() + "_" + seed;
             InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
             InvoiceGenerator.getInstance().generateInvoice(layout, model, folder.resolve(stem + ".pdf"),
-                    folder.resolve(stem + ".xml"), folder.resolve(stem + ".jpg"), folder.resolve(stem + ".json"));
+                    folder.resolve(stem + ".xml"), folder.resolve(stem + ".jpg"), folder.resolve(stem + ".json"),
+                    Renderer.PDFBOX);
         }
     }
 
@@ -1157,8 +1209,13 @@ public class DocumentGenerationTest {
         return folder;
     }
 
-    // Makes one document with the files d.pdf, d.xml, d.jpg and d.json in the folder
+    // Makes one document with the files d.pdf, d.xml, d.jpg and d.json in the folder. PDFBox renders the image.
     private static Output generate(Type type, long seed, Path folder) throws Exception {
+        return generate(type, seed, folder, Renderer.PDFBOX);
+    }
+
+    // Makes one document with the files d.pdf, d.xml, d.jpg and d.json in the folder
+    private static Output generate(Type type, long seed, Path folder, Renderer renderer) throws Exception {
         GenerationContext ctx = GenerationContext.generate(seed, NOW);
         Path pdf = folder.resolve("d.pdf");
         Path xml = folder.resolve("d.xml");
@@ -1166,11 +1223,11 @@ public class DocumentGenerationTest {
         Path json = folder.resolve("d.json");
         switch (type) {
             case PAYSLIP -> PayslipGenerator.getInstance().generatePayslip(new GenericPayslipLayout(),
-                    new PayslipModel.Generator().generate(ctx), pdf, xml, jpg, json, null);
+                    new PayslipModel.Generator().generate(ctx), pdf, xml, jpg, json, null, renderer);
             case RECEIPT -> ReceiptGenerator.getInstance().generateReceipt(new GenericReceiptLayout(),
-                    new ReceiptModel.Generator().generate(ctx), pdf, xml, jpg, json, null);
+                    new ReceiptModel.Generator().generate(ctx), pdf, xml, jpg, json, null, renderer);
             default -> InvoiceGenerator.getInstance().generateInvoice(INVOICE_LAYOUTS.get(type),
-                    new InvoiceModel.Generator().generate(ctx), pdf, xml, jpg, json);
+                    new InvoiceModel.Generator().generate(ctx), pdf, xml, jpg, json, renderer);
         }
         return new Output(Files.readString(xml), Files.exists(json) ? Files.readString(json) : "");
     }

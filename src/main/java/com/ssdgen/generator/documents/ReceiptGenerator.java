@@ -1,6 +1,7 @@
 package com.ssdgen.generator.documents;
 
 import com.google.gson.GsonBuilder;
+import com.ssdgen.generator.documents.PageImage.Renderer;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.model.ReceiptAnnotModel;
 import com.ssdgen.generator.documents.data.model.ReceiptModel;
@@ -35,7 +36,7 @@ public class ReceiptGenerator {
     }
 
     public void generateReceipt(ReceiptLayout layout, ReceiptModel model, Path pdf, Path xml, Path img, Path json,
-            Path xmlForEvaluation) throws Exception {
+            Path xmlForEvaluation, Renderer renderer) throws Exception {
 
         GenerationContext ctx = model.getContext();
         ReceiptAnnotModel annot = new ReceiptAnnotModel();
@@ -56,7 +57,7 @@ public class ReceiptGenerator {
                 new GsonBuilder().setPrettyPrinting().create().toJson(annot, jsonWriter);
             }
 
-            PageImage.write(document, img);
+            PageImage.write(document, pdf, renderer, img);
 
             endXml(xmlout);
             if (xmloutEval != null) {
@@ -111,7 +112,7 @@ public class ReceiptGenerator {
             GenerationContext ctx = GenerationContext.generate();
             ReceiptModel model = new ReceiptModel.Generator().generate(ctx);
             ReceiptGenerator.getInstance().generateReceipt(new GenericReceiptLayout(), model, pdf, xml, img, json,
-                    xmlForEval);
+                    xmlForEval, Renderer.PDFBOX);
             System.out.println("current: " + i);
         }
     }

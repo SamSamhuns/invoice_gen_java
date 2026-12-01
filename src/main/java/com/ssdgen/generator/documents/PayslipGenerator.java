@@ -1,6 +1,7 @@
 package com.ssdgen.generator.documents;
 
 import com.google.gson.GsonBuilder;
+import com.ssdgen.generator.documents.PageImage.Renderer;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.model.PayslipAnnotModel;
 import com.ssdgen.generator.documents.data.model.PayslipModel;
@@ -35,7 +36,7 @@ public class PayslipGenerator {
     }
 
     public void generatePayslip(PayslipLayout layout, PayslipModel model, Path pdf, Path xml, Path img, Path json,
-            Path xmlForEvaluation) throws Exception {
+            Path xmlForEvaluation, Renderer renderer) throws Exception {
 
         GenerationContext ctx = model.getContext();
         PayslipAnnotModel annot = new PayslipAnnotModel();
@@ -55,7 +56,7 @@ public class PayslipGenerator {
                 new GsonBuilder().setPrettyPrinting().create().toJson(annot, jsonWriter);
             }
 
-            PageImage.write(document, img);
+            PageImage.write(document, pdf, renderer, img);
 
             endXml(xmlout);
             if (xmloutEval != null) {
@@ -109,7 +110,7 @@ public class PayslipGenerator {
             GenerationContext ctx = GenerationContext.generate();
             PayslipModel model = new PayslipModel.Generator().generate(ctx);
             PayslipGenerator.getInstance().generatePayslip(new GenericPayslipLayout(), model, pdf, xml, img, json,
-                    xmlEval);
+                    xmlEval, Renderer.PDFBOX);
             System.out.println("current: " + i);
         }
     }

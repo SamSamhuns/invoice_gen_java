@@ -1,6 +1,7 @@
 package com.ssdgen.generator.documents.container;
 
 import com.ssdgen.generator.documents.InvoiceGenerator;
+import com.ssdgen.generator.documents.PageImage.Renderer;
 import com.ssdgen.generator.documents.common.StandardFonts;
 import com.ssdgen.generator.documents.element.border.BorderBox;
 import com.ssdgen.generator.documents.element.container.VerticalContainer;
@@ -86,7 +87,7 @@ public class TestVerticalContainer implements InvoiceLayout {
 
         GenerationContext ctx = GenerationContext.generate();
         InvoiceModel model = new InvoiceModel.Generator().generate(ctx);
-        InvoiceGenerator.getInstance().generateInvoice(this, model, pdf, xml, img, json);
+        InvoiceGenerator.getInstance().generateInvoice(this, model, pdf, xml, img, json, Renderer.PDFBOX);
     }
 
 }

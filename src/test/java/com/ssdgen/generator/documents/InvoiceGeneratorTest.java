@@ -1,5 +1,6 @@
 package com.ssdgen.generator.documents;
 
+import com.ssdgen.generator.documents.PageImage.Renderer;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.model.InvoiceModel;
 import com.ssdgen.generator.documents.layout.InvoiceLayout;
@@ -54,7 +55,8 @@ public void generateUsingRoundRobinOnAllLayout() throws Exception {
 
                 GenerationContext ctx = GenerationContext.generate();
                 InvoiceModel model = new InvoiceModel.Generator().generate(ctx);
-                InvoiceGenerator.getInstance().generateInvoice(availablesLayout.get(i % availablesLayout.size()), model, pdf, xml, img, json);
+                InvoiceGenerator.getInstance().generateInvoice(availablesLayout.get(i % availablesLayout.size()), model,
+                        pdf, xml, img, json, Renderer.PDFBOX);
         }
 
 }
