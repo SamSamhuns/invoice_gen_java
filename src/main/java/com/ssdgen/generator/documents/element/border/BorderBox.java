@@ -40,11 +40,6 @@ public class BorderBox extends ElementBox {
     }
 
     @Override
-    public void setHeight(float height) throws Exception {
-        this.getBBox().setHeight(height);
-    }
-
-    @Override
     public void build(PDPageContentStream stream, XMLStreamWriter writer) throws Exception {
         stream.setNonStrokingColor(borderColor);
         stream.addRect(box.getPosX(), box.getPosY(), box.getWidth(), box.getHeight());

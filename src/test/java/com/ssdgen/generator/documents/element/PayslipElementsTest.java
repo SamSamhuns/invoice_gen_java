@@ -2,7 +2,6 @@ package com.ssdgen.generator.documents.element;
 
 import com.ssdgen.generator.documents.common.StandardFonts;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
-import com.ssdgen.generator.documents.data.model.EmployeeInformation;
 import com.ssdgen.generator.documents.data.model.InvoiceAnnotModel;
 import com.ssdgen.generator.documents.data.model.PayslipAnnotModel;
 import com.ssdgen.generator.documents.data.model.PayslipModel;
@@ -11,7 +10,6 @@ import com.ssdgen.generator.documents.element.container.VerticalContainer;
 import com.ssdgen.generator.documents.element.footer.SumUpSalaryPayslipBox;
 import com.ssdgen.generator.documents.element.head.CompanyInfoBoxPayslip;
 import com.ssdgen.generator.documents.element.head.EmployeeInfoPayslipBox;
-import com.ssdgen.generator.documents.element.head.LeaveInfoPayslipBox;
 import com.ssdgen.generator.documents.element.image.ImageBox;
 import com.ssdgen.generator.documents.element.line.HorizontalLineBox;
 import com.ssdgen.generator.documents.element.line.VerticalLineBox;
@@ -118,8 +116,8 @@ public class PayslipElementsTest {
     public void employeeTablesNameEachOfTheirBlocks() throws Exception {
         requireBundle();
         PayslipModel model = new PayslipModel.Generator().generate(GenerationContext.generate(1, NOW));
-        EmployeeInfoPayslipBox box = new EmployeeInfoPayslipBox(StandardFonts.HELVETICA, StandardFonts.HELVETICA_BOLD,
-                9, model, new PayslipAnnotModel());
+        EmployeeInfoPayslipBox box = new EmployeeInfoPayslipBox(StandardFonts.HELVETICA, 9, model,
+                new PayslipAnnotModel());
         // The evaluation file has one class for each block that the table shows, in the order of the blocks: the rows
         // of table 1, the lines of table 2 and the columns of tables 3 to 8. A value has the same class in all the
         // tables. Before the fix, table 3 had no class for the registration number, the hourly rate was "HourRate" in
@@ -150,28 +148,13 @@ public class PayslipElementsTest {
     }
 
     @Test
-    public void leaveDateHasAPayslipDateFormat() throws Exception {
-        requireBundle();
-        GenerationContext ctx = GenerationContext.generate(3, NOW);
-        PayslipModel model = new PayslipModel.Generator().generate(ctx);
-        try (PDDocument document = new PDDocument()) {
-            LeaveInfoPayslipBox box = new LeaveInfoPayslipBox(StandardFonts.HELVETICA, StandardFonts.HELVETICA_BOLD,
-                    9, model);
-            String text = shownText(ctx, document, box.getLeaveDateBlock());
-            // Before the fix, the block showed Date.toString(), for example "Mon Dec 30 15:04:05 UTC 2019"
-            assertTrue(text, EmployeeInformation.Generator.dateFormats.stream()
-                    .anyMatch(format -> text.contains(compact(format.format(NOW.toLocalDate())))));
-        }
-    }
-
-    @Test
     public void netPayIsTheShownNetPayBeforeTaxMinusTheShownTax() throws Exception {
         requireBundle();
         for (int seed = 0; seed < 100; seed++) {
             PayslipModel model = new PayslipModel.Generator().generate(GenerationContext.generate(seed, NOW));
             PayslipAnnotModel annot = new PayslipAnnotModel();
             try (PDDocument document = new PDDocument()) {
-                new SumUpSalaryPayslipBox(StandardFonts.HELVETICA, StandardFonts.HELVETICA_BOLD, 9, model, annot)
+                new SumUpSalaryPayslipBox(StandardFonts.HELVETICA, 9, model, annot)
                         .getSumUpSalaryTable1();
             }
             InvoiceAnnotModel.Total total = annot.getTotal();
@@ -222,8 +205,8 @@ public class PayslipElementsTest {
     // The text of an element of the employee information box, on a page of its own
     private static String employeeInfoText(GenerationContext ctx, PayslipModel model, Block block) throws Exception {
         try (PDDocument document = new PDDocument()) {
-            EmployeeInfoPayslipBox box = new EmployeeInfoPayslipBox(StandardFonts.HELVETICA,
-                    StandardFonts.HELVETICA_BOLD, 9, model, new PayslipAnnotModel());
+            EmployeeInfoPayslipBox box = new EmployeeInfoPayslipBox(StandardFonts.HELVETICA, 9, model,
+                    new PayslipAnnotModel());
             return shownText(ctx, document, block.of(box));
         }
     }

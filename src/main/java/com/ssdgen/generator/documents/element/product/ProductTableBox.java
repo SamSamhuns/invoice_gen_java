@@ -86,21 +86,11 @@ public class ProductTableBox extends ElementBox {
                     ", ValueFooter=" + ValueFooter +
                     '}';
         }
-
-        /*
-         * ColumnProduct{
-         * widthWeight=1.5
-         * labelHeader=VAT Amt
-         * labelFooter=VAT Total Amt
-         * ValueFooter=100
-         * }
-         */
     }
 
     private final int candSize;
     private final PDFont fontN;
     private final PDFont fontB;
-    private final PDFont fontI;
     private final float fontSizeSmall;
     private final float fontSizeBig;
     private final float width;
@@ -117,10 +107,7 @@ public class ProductTableBox extends ElementBox {
     private final List<HorizontalLineBox> hLines = new ArrayList<HorizontalLineBox>();
     private final List<VerticalLineBox> vLines = new ArrayList<VerticalLineBox>();
 
-    private String tableTopInfo;
-    private List<String> tableHeaders;
     private float[] configRow;
-    private Map<String, ColItem> itemMap;
 
     private final Random rnd;
     private static final Collection<String> numericalHdrs = Arrays.asList("ItemRate", "Disc", "Tax", "SubTotal",
@@ -189,24 +176,22 @@ public class ProductTableBox extends ElementBox {
     @Override
     public String toString() {
         return "ProductTableBox{" +
-                "tableTopInfo=" + tableTopInfo +
-                "tableHeaders=" + tableHeaders +
                 "configRow=" + configRow +
                 '}';
     }
 
-    public ProductTableBox(PDFont fontN, PDFont fontB, PDFont fontI,
+    public ProductTableBox(PDFont fontN, PDFont fontB,
             float fontSizeSmall, float fontSizeBig,
             float width, Color lineStrokeColor,
             float tableTopPosX, float tableTopPosY, float tableWidth,
             InvoiceModel model, InvoiceAnnotModel annot, Map<String, Boolean> proba) throws Exception {
         // All tableHeaders are considered
-        this(candidateTableHeaders.size(), fontN, fontB, fontI, fontSizeSmall, fontSizeBig,
+        this(candidateTableHeaders.size(), fontN, fontB, fontSizeSmall, fontSizeBig,
                 width, lineStrokeColor, tableTopPosX, tableTopPosY, tableWidth, model, annot, proba);
     }
 
     public ProductTableBox(int candTableSize,
-            PDFont fontN, PDFont fontB, PDFont fontI,
+            PDFont fontN, PDFont fontB,
             float fontSizeSmall, float fontSizeBig,
             float width, Color lineStrokeColor,
             float tableTopPosX, float tableTopPosY, float tableWidth,
@@ -217,7 +202,6 @@ public class ProductTableBox extends ElementBox {
 
         this.fontN = fontN;
         this.fontB = fontB;
-        this.fontI = fontI;
         this.fontSizeSmall = fontSizeSmall;
         this.fontSizeBig = fontSizeBig;
         this.width = width;
@@ -617,10 +601,7 @@ public class ProductTableBox extends ElementBox {
                     lineStrokeColor));
         }
 
-        this.tableTopInfo = tableTopText;
-        this.tableHeaders = tableHeaders;
         this.configRow = configRow;
-        this.itemMap = itemMap;
     }
 
     /**
@@ -648,11 +629,6 @@ public class ProductTableBox extends ElementBox {
     @Override
     public void setWidth(float width) throws Exception {
         vContainer.getBBox().setWidth(width);
-    }
-
-    @Override
-    public void setHeight(float height) throws Exception {
-        throw new Exception("Not allowed");
     }
 
     @Override

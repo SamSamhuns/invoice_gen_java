@@ -11,7 +11,6 @@ import com.ssdgen.generator.documents.data.model.InvoiceAnnotModel;
 import com.ssdgen.generator.documents.data.model.ProductContainer;
 import com.ssdgen.generator.documents.data.model.PaymentInfo;
 import com.ssdgen.generator.documents.data.model.Company;
-import com.ssdgen.generator.documents.data.model.Client;
 
 import com.ssdgen.generator.documents.element.ElementBox;
 import com.ssdgen.generator.documents.element.EntityTag;
@@ -87,7 +86,6 @@ public class NatureDecouvertesLayout implements InvoiceLayout {
 
         // set frequently accessed vars
         Random rnd = model.getRandom();
-        Client client = model.getClient();
         Company company = model.getCompany();
         PaymentInfo payment = model.getPaymentInfo();
         ProductContainer pc = model.getProductContainer();
@@ -103,7 +101,6 @@ public class NatureDecouvertesLayout implements InvoiceLayout {
         HelperCommon.PDCustomFonts fontSet = HelperCommon.getRandomPDFontFamily(document, rnd);
         PDFont fontN = fontSet.getFontNormal();
         PDFont fontB = fontSet.getFontBold();
-        PDFont fontI = fontSet.getFontItalic();
         PDFont fontNB = (rnd.nextBoolean()) ? fontN: fontB;
 
         // Page coords
@@ -155,7 +152,7 @@ public class NatureDecouvertesLayout implements InvoiceLayout {
         ElementBox topBox; // the box at the top right
         // company/vendor info top (switch with billing address sometimes)
         if (proba.get("vendor_address_top")) {
-            VendorInfoBox vendorInfoBox = new VendorInfoBox(fontN,fontB,fontI,9,11,250,lineStrokeColor,model,annot,proba);
+            VendorInfoBox vendorInfoBox = new VendorInfoBox(fontN,fontB,9,11,250,lineStrokeColor,model,annot,proba);
             vendorInfoBox.translate(topAddrX, topAddrY);
             vendorInfoBox.build(stream,writer);
             topBox = vendorInfoBox;
@@ -166,7 +163,7 @@ public class NatureDecouvertesLayout implements InvoiceLayout {
             float pAY = topAddrY;
             proba.put("vendor_tax_number_top", proba.get("vendor_address_tax_number"));
 
-            PaymentInfoBox paymentBox = new PaymentInfoBox(fontN,fontB,fontI,8,9,pAW,lineStrokeColor,model,annot,proba);
+            PaymentInfoBox paymentBox = new PaymentInfoBox(fontN,fontB,8,9,pAW,lineStrokeColor,model,annot,proba);
             paymentBox.translate(pAX, pAY);
             paymentBox.build(stream,writer);
             topBox = paymentBox;
@@ -184,12 +181,12 @@ public class NatureDecouvertesLayout implements InvoiceLayout {
         float shipX = rightAddrX; float shipY = billY;
 
         // billing address
-        BillingInfoBox billingInfoBox = new BillingInfoBox(fontN,fontNB,fontI,9,11,250,lineStrokeColor,model,annot,proba);
+        BillingInfoBox billingInfoBox = new BillingInfoBox(fontN,fontNB,9,11,250,lineStrokeColor,model,annot,proba);
         billingInfoBox.translate(billX, billY);
         billingInfoBox.build(stream,writer);
 
         // shipping address
-        ShippingInfoBox shippingInfoBox = new ShippingInfoBox(fontN,fontNB,fontI,9,11,250,lineStrokeColor,model,annot,proba);
+        ShippingInfoBox shippingInfoBox = new ShippingInfoBox(fontN,fontNB,9,11,250,lineStrokeColor,model,annot,proba);
         shippingInfoBox.translate(shipX, shipY);
         shippingInfoBox.build(stream,writer);
 
@@ -235,7 +232,7 @@ public class NatureDecouvertesLayout implements InvoiceLayout {
         float tableWidth = pageWidth - leftPageMargin - rightPageMargin;
         int maxHdrNum = 14;
         ProductTableBox productTableBox = new ProductTableBox(
-                maxHdrNum, fontN, fontB, fontI, 8, 8, 600, lineStrokeColor, tableTopPosX, tableTopPosY, tableWidth, model, annot, proba);
+                maxHdrNum, fontN, fontB, 8, 8, 600, lineStrokeColor, tableTopPosX, tableTopPosY, tableWidth, model, annot, proba);
         productTableBox.build(stream,writer);
 
         float xPos = leftPageMargin;
@@ -400,7 +397,7 @@ public class NatureDecouvertesLayout implements InvoiceLayout {
 
         // footer company name, info, address & contact information at bottom center
         if (proba.get("vendor_info_footer")) {
-            FootCompanyBox footCompanyBox = new FootCompanyBox(fontN,fontB,fontI,7,8, themeColor, pageWidth-leftPageMargin-rightPageMargin,model,annot,proba);
+            FootCompanyBox footCompanyBox = new FootCompanyBox(fontN,fontB,7, pageWidth-leftPageMargin-rightPageMargin,model,annot,proba);
             float fW = footCompanyBox.getBBox().getWidth();
             footCompanyBox.alignElements(HAlign.CENTER, fW);
             footCompanyBox.translate(pageMiddleX-fW/2,55);

@@ -41,14 +41,6 @@ public class HorizontalContainer extends ElementBox {
         this.box.setWidth(this.box.getWidth() + element.getBBox().getWidth());
     }
 
-    public void setBorderThickness(float thick) {
-        this.borderThickness = thick;
-    }
-
-    public void setBorderColor(Color color) {
-        this.borderColor = color;
-    }
-
     public void setBackgroundColor(Color color) {
         this.backgroundColor = color;
     }
@@ -88,10 +80,8 @@ public class HorizontalContainer extends ElementBox {
         this.box.setWidth(width);
     }
 
-    @Override
-    public void setHeight(float height) throws Exception {
+    public void setHeight(float height) {
         this.box.setHeight(height);
-        // throw new Exception("Not allowed");
     }
 
     @Override

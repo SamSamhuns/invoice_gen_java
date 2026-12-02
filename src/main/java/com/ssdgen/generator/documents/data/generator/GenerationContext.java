@@ -30,19 +30,12 @@ public class GenerationContext {
     private static final ThreadLocal<GenerationContext> LAYOUT = new ThreadLocal<>();
 
     static {
-        // countries.add("FR");
-        // countries.add("LU");
-        // countries.add("BE");
-        // countries.add("UK");
-        // countries.add("US_west");
         countries.add("AE_en");
     }
     static {
-        // languages.add("fr");
         languages.add("en");
     }
     static {
-        // locales.add("fr");
         locales.add("en");
         locales.add("en-MS");
         locales.add("en-CA");
@@ -53,11 +46,8 @@ public class GenerationContext {
     }
     static {
         currencies.add("EUR");
-        // currencies.add("€");
         currencies.add("USD");
         currencies.add("$");
-        // currencies.add("Rs.");
-        // currencies.add("₹");
         currencies.add("Yuan");
         currencies.add("¥");
         currencies.add("AED");
@@ -65,7 +55,6 @@ public class GenerationContext {
         currencies.add("Dhs");
         currencies.add("DH");
         currencies.add("Dh");
-        // currencies.add("د.إ");
     }
 
     // All the random values of the document come from this generator.

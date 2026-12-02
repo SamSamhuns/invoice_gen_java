@@ -167,88 +167,16 @@ public class PaymentInfo {
         return valueAccountCurrency;
     }
 
-    public void setAddressHeader(String addressHeader) {
-        this.addressHeader = addressHeader;
-    }
-
-    public void setLabelPaymentTerm(String labelPaymentTerm) {
-        this.labelPaymentTerm = labelPaymentTerm;
-    }
-
-    public void setValuePaymentTerm(String valuePaymentTerm) {
-        this.valuePaymentTerm = valuePaymentTerm;
-    }
-
-    public void setLabelPaymentType(String labelPaymentType) {
-        this.labelPaymentType = labelPaymentType;
-    }
-
     public void setValuePaymentType(String valuePaymentType) {
         this.valuePaymentType = valuePaymentType;
-    }
-
-    public void setLabelBankName(String labelBankName) {
-        this.labelBankName = labelBankName;
     }
 
     public void setValueBankName(String valueBankName) {
         this.valueBankName = valueBankName;
     }
 
-    public void setLabelAccountName(String labelAccountName) {
-        this.labelAccountName = labelAccountName;
-    }
-
     public void setValueAccountName(String valueAccountName) {
         this.valueAccountName = valueAccountName;
-    }
-
-    public void setLabelAccountNumber(String labelAccountNumber) {
-        this.labelAccountNumber = labelAccountNumber;
-    }
-
-    public void setValueAccountNumber(String valueAccountNumber) {
-        this.valueAccountNumber = valueAccountNumber;
-    }
-
-    public void setLabelBranchName(String labelBranchName) {
-        this.labelBranchName = labelBranchName;
-    }
-
-    public void setValueBranchName(String valueBranchName) {
-        this.valueBranchName = valueBranchName;
-    }
-
-    public void setLabelIBANNumber(String labelIBANNumber) {
-        this.labelIBANNumber = labelIBANNumber;
-    }
-
-    public void setValueIBANNumber(String valueIBANNumber) {
-        this.valueIBANNumber = valueIBANNumber;
-    }
-
-    public void setLabelRoutingNumber(String labelRoutingNumber) {
-        this.labelRoutingNumber = labelRoutingNumber;
-    }
-
-    public void setValueRoutingNumber(String valueRoutingNumber) {
-        this.valueRoutingNumber = valueRoutingNumber;
-    }
-
-    public void setLabelSwiftCode(String labelSwiftCode) {
-        this.labelSwiftCode = labelSwiftCode;
-    }
-
-    public void setValueSwiftCode(String valueSwiftCode) {
-        this.valueSwiftCode = valueSwiftCode;
-    }
-
-    public void setLabelAccountCurrency(String labelAccountCurrency) {
-        this.labelAccountCurrency = labelAccountCurrency;
-    }
-
-    public void setValueAccountCurrency(String valueAccountCurrency) {
-        this.valueAccountCurrency = valueAccountCurrency;
     }
 
     @Override

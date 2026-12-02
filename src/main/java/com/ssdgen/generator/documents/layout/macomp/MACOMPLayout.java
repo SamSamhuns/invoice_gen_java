@@ -8,7 +8,6 @@ import com.ssdgen.generator.documents.layout.InvoiceLayout;
 import com.ssdgen.generator.documents.data.model.InvoiceModel;
 import com.ssdgen.generator.documents.data.model.PaymentInfo;
 import com.ssdgen.generator.documents.data.model.InvoiceNumber;
-import com.ssdgen.generator.documents.data.model.Client;
 import com.ssdgen.generator.documents.data.model.Company;
 import com.ssdgen.generator.documents.data.model.ProductContainer;
 
@@ -84,12 +83,10 @@ public class MACOMPLayout implements InvoiceLayout {
 
         // set frequently accessed vars
         Random rnd = model.getRandom();
-        Client client = model.getClient();
         Company company = model.getCompany();
         InvoiceNumber ref = model.getReference();
         PaymentInfo payment = model.getPaymentInfo();
         ProductContainer pc = model.getProductContainer();
-        String cur = pc.getCurrency();
 
         // get gen config probability map loading from config json file, int value out of 100, 60 -> 60% proba
         Map<String, Boolean> proba = HelperCommon.getMatchedConfigMap(model.getConfigMaps(), this.name(), rnd);
@@ -101,7 +98,6 @@ public class MACOMPLayout implements InvoiceLayout {
         HelperCommon.PDCustomFonts fontSet = HelperCommon.getRandomPDFontFamily(document, rnd);
         PDFont fontN = fontSet.getFontNormal();
         PDFont fontB = fontSet.getFontBold();
-        PDFont fontI = fontSet.getFontItalic();
         PDFont fontNB = (rnd.nextBoolean()) ? fontN: fontB;
 
         // Page coords
@@ -167,15 +163,15 @@ public class MACOMPLayout implements InvoiceLayout {
         annot.getInvoice().setInvoiceId(ref.getValueInvoice());
 
         // Vendor/company address
-        VendorInfoBox vendorInfoBox = new VendorInfoBox(fontN,fontB,fontI,9,10,vendorWidth,lineStrokeColor,model,annot,proba);
+        VendorInfoBox vendorInfoBox = new VendorInfoBox(fontN,fontB,9,10,vendorWidth,lineStrokeColor,model,annot,proba);
         vendorInfoBox.translate(leftPageMargin, pageHeight-topPageMargin);
         vendorInfoBox.build(stream,writer);
 
         // Billing Address
-        BillingInfoBox billingInfoBox = new BillingInfoBox(fontN,fontNB,fontI,8,9,260,lineStrokeColor,model,annot,proba);
+        BillingInfoBox billingInfoBox = new BillingInfoBox(fontN,fontNB,8,9,260,lineStrokeColor,model,annot,proba);
 
         // Shipping Address
-        ShippingInfoBox shippingInfoBox = new ShippingInfoBox(fontN,fontNB,fontI,8,9,260,lineStrokeColor,model,annot,proba);
+        ShippingInfoBox shippingInfoBox = new ShippingInfoBox(fontN,fontNB,8,9,260,lineStrokeColor,model,annot,proba);
 
         // check if billing and shipping addresses should be switched. The upper address box starts at y = 700, the
         // lower one at y = 600 or below the upper one (VAL-7).
@@ -198,7 +194,7 @@ public class MACOMPLayout implements InvoiceLayout {
             float pAW = Math.min(300, pageWidth - rightPageMargin - pAX); // the box ends in the page (VAL-10)
             proba.put("vendor_tax_number_top", proba.get("vendor_address_tax_number"));
 
-            PaymentInfoBox paymentBox = new PaymentInfoBox(fontN,fontB,fontI,8,9,pAW,lineStrokeColor,model,annot,proba);
+            PaymentInfoBox paymentBox = new PaymentInfoBox(fontN,fontB,8,9,pAW,lineStrokeColor,model,annot,proba);
             paymentBox.translate(pAX, pAY);
             paymentBox.build(stream,writer);
             // the invoice info starts below the payment box (VAL-7)
@@ -262,7 +258,7 @@ public class MACOMPLayout implements InvoiceLayout {
                 addressBottom) - 10;
         float tableWidth = pageWidth-rightPageMargin-leftPageMargin;
         ProductTableBox productTableBox = new ProductTableBox(
-                fontN, fontB, fontI, 8, 8, 600, lineStrokeColor, tableTopPosX, tableTopPosY, tableWidth, model, annot, proba);
+                fontN, fontB, 8, 8, 600, lineStrokeColor, tableTopPosX, tableTopPosY, tableWidth, model, annot, proba);
         productTableBox.build(stream,writer);
         float tableBottom = productTableBox.getBBox().getPosY() - productTableBox.getBBox().getHeight();
 
@@ -362,7 +358,7 @@ public class MACOMPLayout implements InvoiceLayout {
         // footer company name, info, address & contact information at bottom center
         if (proba.get("vendor_info_footer")) {
             FootCompanyBox footCompanyBox = new FootCompanyBox(
-                        fontN,fontB,fontI,7,8, themeColor, footerWidth,
+                        fontN,fontB,7, footerWidth,
                         model,annot,proba);
             float fW = footCompanyBox.getBBox().getWidth();
             footCompanyBox.alignElements(HAlign.CENTER, fW);

@@ -530,7 +530,7 @@ public class DocumentGenerationTest {
             try (PDDocument document = new PDDocument()) {
                 XMLStreamWriter writer = XMLOutputFactory.newInstance().createXMLStreamWriter(new StringWriter());
                 model.getContext().runLayout(() -> new CdiscountLayout().buildInvoice(model, document, writer,
-                        new InvoiceAnnotModel(true)));
+                        new InvoiceAnnotModel()));
                 long boxes = TextMeasurementTest.operands(document.getPage(0), "re").stream()
                         .filter(rectangle -> rectangle[2] == 227).count();
                 assertEquals("seed " + seed, shipping ? 2 : 1, boxes);
@@ -558,7 +558,7 @@ public class DocumentGenerationTest {
                 InvoiceLayout invoice = invoices.get(i);
                 InvoiceModel model = new InvoiceModel.Generator().generate(ctx);
                 name = invoice.name();
-                layout = () -> invoice.buildInvoice(model, document, writer, new InvoiceAnnotModel(true));
+                layout = () -> invoice.buildInvoice(model, document, writer, new InvoiceAnnotModel());
             } else if (i == invoices.size()) {
                 PayslipModel model = new PayslipModel.Generator().generate(ctx);
                 name = "payslip";
@@ -829,11 +829,6 @@ public class DocumentGenerationTest {
         };
         PayslipLayout payslip = new PayslipLayout() {
             @Override
-            public String name() {
-                return "Failing";
-            }
-
-            @Override
             public void builtPayslip(PayslipModel model, PDDocument document, XMLStreamWriter writer,
                     XMLStreamWriter writerEval, PayslipAnnotModel annot) throws Exception {
                 documents.add(document);
@@ -841,11 +836,6 @@ public class DocumentGenerationTest {
             }
         };
         ReceiptLayout receipt = new ReceiptLayout() {
-            @Override
-            public String name() {
-                return "Failing";
-            }
-
             @Override
             public void builtReceipt(ReceiptModel model, PDDocument document, XMLStreamWriter writer,
                     XMLStreamWriter writerEval, ReceiptAnnotModel annot) throws Exception {
@@ -972,13 +962,12 @@ public class DocumentGenerationTest {
         PayslipModel model = new PayslipModel.Generator().generate(ctx);
         String v = "gypsy";
         model.setEmployeeInformation(new EmployeeInformation(v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v,
-                v, NOW.toLocalDate(), v, ctx.getRandom()));
+                NOW.toLocalDate(), v, ctx.getRandom()));
         PDFont font = StandardFonts.HELVETICA_OBLIQUE;
-        PDFont bold = StandardFonts.HELVETICA_BOLD;
         PayslipAnnotModel annot = new PayslipAnnotModel();
-        EmployeeInfoPayslipBox employee = new EmployeeInfoPayslipBox(font, bold, 9.5f, model, annot);
-        SumUpSalaryPayslipBox sumUp = new SumUpSalaryPayslipBox(font, bold, 9.5f, model, annot);
-        LeaveInfoPayslipBox leave = new LeaveInfoPayslipBox(font, bold, 9.5f, model);
+        EmployeeInfoPayslipBox employee = new EmployeeInfoPayslipBox(font, 9.5f, model, annot);
+        SumUpSalaryPayslipBox sumUp = new SumUpSalaryPayslipBox(font, 9.5f, model, annot);
+        LeaveInfoPayslipBox leave = new LeaveInfoPayslipBox(font, 9.5f, model);
         // The tables that draw lines. In the layout, the employee tables 7 and 8 are directly below a text, and the
         // other tables are below a space.
         List<ElementBox> tables = List.of(employee.getEmployeeInformationTable7(),
@@ -1005,15 +994,15 @@ public class DocumentGenerationTest {
     @Test
     public void employeeTable8HeadsAreLabelsAndItsCellsAreModelValues() throws Exception {
         // Each value of the employee information is a different word. Thus the test can find the values on the page.
-        String[] v = IntStream.range(0, 21).mapToObj(i -> "value" + i).toArray(String[]::new);
+        String[] v = IntStream.range(0, 20).mapToObj(i -> "value" + i).toArray(String[]::new);
         GenerationContext ctx = GenerationContext.generate(1, NOW);
         EmployeeInformation info = new EmployeeInformation(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8],
-                v[9], v[10], v[11], v[12], v[13], v[14], v[15], v[16], v[17], v[18], v[19], NOW.toLocalDate(), v[20],
+                v[9], v[10], v[11], v[12], v[13], v[14], v[15], v[16], v[17], v[18], NOW.toLocalDate(), v[19],
                 ctx.getRandom());
         PayslipModel model = new PayslipModel(ctx);
         model.setEmployeeInformation(info);
-        EmployeeInfoPayslipBox employee = new EmployeeInfoPayslipBox(StandardFonts.HELVETICA_OBLIQUE,
-                StandardFonts.HELVETICA_BOLD, 9.5f, model, new PayslipAnnotModel());
+        EmployeeInfoPayslipBox employee = new EmployeeInfoPayslipBox(StandardFonts.HELVETICA_OBLIQUE, 9.5f, model,
+                new PayslipAnnotModel());
         List<String> words = wordsOf(employee.getEmployeeInformationTable8());
         // The row of the heads comes first, then the row of the cells. Before the fix, the last cell was a random
         // number from 0 to 34.
@@ -1062,11 +1051,11 @@ public class DocumentGenerationTest {
                         return Math.min(index, bound - 1);
                     }
                 };
-                LeaveInformation info = new LeaveInformation(NOW.toLocalDate(), new int[] {33, 21, 12},
-                        new int[] {30, 10, 20}, labelIndex);
+                LeaveInformation info = new LeaveInformation(new int[] {33, 21, 12}, new int[] {30, 10, 20},
+                        labelIndex);
                 PayslipModel model = new PayslipModel(GenerationContext.generate(1, NOW));
                 model.setLeaveInformation(info);
-                LeaveInfoPayslipBox leave = new LeaveInfoPayslipBox(font, font, 9.5f, model);
+                LeaveInfoPayslipBox leave = new LeaveInfoPayslipBox(font, 9.5f, model);
                 List<String> earned = List.of(info.getAquisLabel().split(" "));
                 List<String> taken = List.of(info.getPrisLabel().split(" "));
                 List<String> balance = List.of(info.getSoldeLabel().split(" "));
@@ -1106,8 +1095,8 @@ public class DocumentGenerationTest {
                 GenerationContext ctx = GenerationContext.generate(1, NOW);
                 PayslipModel model = new PayslipModel(ctx);
                 model.setEmployeeInformation(new EmployeeInformation(v, v, v, v, v, job, v, v, v, v, v, v, v, v, v, v,
-                        v, v, v, v, NOW.toLocalDate(), v, ctx.getRandom()));
-                EmployeeInfoPayslipBox employee = new EmployeeInfoPayslipBox(font, font, 9.5f, model,
+                        v, v, v, NOW.toLocalDate(), v, ctx.getRandom()));
+                EmployeeInfoPayslipBox employee = new EmployeeInfoPayslipBox(font, 9.5f, model,
                         new PayslipAnnotModel());
                 List<ElementBox> tables = new ArrayList<>(List.of(employee.getEmployeeInformationTable1(),
                         employee.getEmployeeInformationTable2(), employee.getEmployeeInformationTable7()));
@@ -1228,7 +1217,7 @@ public class DocumentGenerationTest {
         XMLStreamWriter writer = XMLOutputFactory.newInstance().createXMLStreamWriter(xml);
         try (PDDocument document = new PDDocument()) {
             model.getContext().runLayout(() -> layout.buildInvoice(model, document, writer,
-                    new InvoiceAnnotModel(true)));
+                    new InvoiceAnnotModel()));
         }
         writer.close();
         return xmlFile(xml.toString());
@@ -1244,7 +1233,7 @@ public class DocumentGenerationTest {
         Set<String> fonts = new HashSet<>();
         try (PDDocument document = new PDDocument()) {
             model.getContext().runLayout(() -> layout.buildInvoice(model, document, writer,
-                    new InvoiceAnnotModel(true)));
+                    new InvoiceAnnotModel()));
             PDResources resources = document.getPage(0).getResources();
             for (COSName name : resources.getFontNames()) {
                 fonts.add(resources.getFont(name).getName());

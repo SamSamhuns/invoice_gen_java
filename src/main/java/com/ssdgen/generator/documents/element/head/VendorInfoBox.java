@@ -28,7 +28,6 @@ public class VendorInfoBox extends ElementBox {
 
     private final PDFont fontN;
     private final PDFont fontB;
-    private final PDFont fontI;
     private final float fontSizeSmall;
     private final float fontSizeBig;
     private final float width;
@@ -40,25 +39,12 @@ public class VendorInfoBox extends ElementBox {
 
     private VerticalContainer vContainer;
 
-    public void setBorderThickness(float thick) {
-        vContainer.setBorderThickness(thick);
-    }
-
-    public void setBorderColor(Color color) {
-        vContainer.setBorderColor(color);
-    }
-
-    public void setBackgroundColor(Color color) {
-        vContainer.setBackgroundColor(color);
-    }
-
-    public VendorInfoBox(PDFont fontN, PDFont fontB, PDFont fontI,
+    public VendorInfoBox(PDFont fontN, PDFont fontB,
             float fontSizeSmall, float fontSizeBig,
             float width, Color lineStrokeColor,
             InvoiceModel model, InvoiceAnnotModel annot, Map<String, Boolean> proba) throws Exception {
         this.fontN = fontN;
         this.fontB = fontB;
-        this.fontI = fontI;
         this.fontSizeSmall = fontSizeSmall;
         this.fontSizeBig = fontSizeBig;
         this.width = width;
@@ -71,8 +57,6 @@ public class VendorInfoBox extends ElementBox {
     }
 
     private void init() throws Exception {
-        PDFont fontNB = model.getRandom().nextBoolean() ? fontN : fontB;
-
         vContainer = new VerticalContainer(0, 0, width);
 
         Company company = model.getCompany();
@@ -123,11 +107,6 @@ public class VendorInfoBox extends ElementBox {
 
     @Override
     public void setWidth(float width) throws Exception {
-        throw new Exception("Not allowed");
-    }
-
-    @Override
-    public void setHeight(float height) throws Exception {
         throw new Exception("Not allowed");
     }
 

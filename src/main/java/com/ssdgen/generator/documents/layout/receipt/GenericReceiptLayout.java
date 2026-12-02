@@ -59,11 +59,6 @@ public class GenericReceiptLayout implements ReceiptLayout {
     private boolean companyInfoAvailable;
     private int pos_element;
 
-
-    @Override
-    public String name() {
-        return "Generic Receipt";
-    }
     private static final List<PDFont[]> FONTS = new ArrayList<>();
     static {
         FONTS.add(new PDFont[] {StandardFonts.HELVETICA, StandardFonts.HELVETICA_BOLD, StandardFonts.HELVETICA_OBLIQUE} );
@@ -130,7 +125,7 @@ public class GenericReceiptLayout implements ReceiptLayout {
         }
 
         // sets of table row possible sizes
-        float[] configRow1v1 = {300f};//500f};
+        float[] configRow1v1 = {300f};
         if(modeEval) {
             writerEval.writeStartElement("DL_PAGE");
             writerEval.writeAttribute("gedi_type", "DL_PAGE");
@@ -428,7 +423,6 @@ public class GenericReceiptLayout implements ReceiptLayout {
             totalTax.addElement(new SimpleTextBox(fonts[0], fontSize, 0, 0,
                     Part.withCurrency(products.getFmtTotalTax(), EntityTag.TTX, amountSuffix), Color.BLACK, null, HAlign.CENTER));
             annot.getTotal().setTaxPrice(products.getFmtTotalTax());
-            //totalTax.setHeight(5);
             a6.addElement(totalTax);
             if(modeEval) {
                 pos_element++;

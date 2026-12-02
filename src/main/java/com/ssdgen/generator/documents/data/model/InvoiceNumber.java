@@ -81,10 +81,6 @@ public class InvoiceNumber {
         return valueBarcode;
     }
 
-    public void setValueBarcode(String valueBarcode) {
-        this.valueBarcode = valueBarcode;
-    }
-
     @Override
     public String toString() {
         return "InvoiceNumber{" +

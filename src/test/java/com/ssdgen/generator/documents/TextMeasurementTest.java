@@ -307,7 +307,7 @@ public class TextMeasurementTest {
                                 : STANDARD_FAMILIES.get(family - TTF_FAMILIES.size());
                         InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(1, NOW));
                         model.getPaymentInfo().setValueAccountName(name);
-                        InvoiceAnnotModel annot = new InvoiceAnnotModel(true);
+                        InvoiceAnnotModel annot = new InvoiceAnnotModel();
                         annot.setVendor(new InvoiceAnnotModel.Vendor());
                         Map<String, Boolean> proba = new HashMap<>();
                         for (String key : List.of("payment_account_number", "payment_branch_name",
@@ -319,7 +319,7 @@ public class TextMeasurementTest {
                         proba.put("payment_address_tabular", tabular);
                         // Before the fix, a table row more than 30 pt too wide threw "Not allowed", and the other
                         // rows went out of the box
-                        PaymentInfoBox box = new PaymentInfoBox(fonts.get(0), fonts.get(1), fonts.get(2), 9, 10,
+                        PaymentInfoBox box = new PaymentInfoBox(fonts.get(0), fonts.get(1), 9, 10,
                                 width, Color.BLACK, model, annot, proba);
                         box.translate(x, 700);
                         for (Zone z : build(document, box).zones()) {
@@ -422,7 +422,7 @@ public class TextMeasurementTest {
             proba.put("table_center_align_items", true);
             proba.put("draw_table_vertical_lines", true);
             proba.put("table_footer_single_row", true);
-            InvoiceAnnotModel annot = new InvoiceAnnotModel(true);
+            InvoiceAnnotModel annot = new InvoiceAnnotModel();
             try (PDDocument document = new PDDocument()) {
                 List<Zone> zones = build(document, narrowTable(model, proba, annot)).zones();
                 List<float[]> lines = verticalLines(document.getPage(0));
@@ -485,7 +485,7 @@ public class TextMeasurementTest {
             float pageHeight;
             try (PDDocument document = new PDDocument()) {
                 model.getContext().runLayout(() -> new NatureDecouvertesLayout().buildInvoice(model, document, writer,
-                        new InvoiceAnnotModel(true)));
+                        new InvoiceAnnotModel()));
                 lines = verticalLines(document.getPage(0));
                 pageHeight = document.getPage(0).getMediaBox().getHeight();
             }
@@ -691,7 +691,7 @@ public class TextMeasurementTest {
             float bodyTop;
             try (PDDocument document = new PDDocument()) {
                 model.getContext().runLayout(() -> new CdiscountLayout().buildInvoice(model, document, writer,
-                        new InvoiceAnnotModel(true)));
+                        new InvoiceAnnotModel()));
                 // the body box is the rectangle at x = 34 and y = 34
                 bodyTop = operands(document.getPage(0), "re").stream().filter(r -> r[0] == 34 && r[1] == 34)
                         .map(r -> r[1] + r[3]).findFirst().orElseThrow();
@@ -1287,7 +1287,7 @@ public class TextMeasurementTest {
 
     // A product table of 400 pt in a bold font: its columns are often at their minimum width
     private static ProductTableBox narrowTable(InvoiceModel model, Map<String, Boolean> proba) throws Exception {
-        return narrowTable(model, proba, new InvoiceAnnotModel(true));
+        return narrowTable(model, proba, new InvoiceAnnotModel());
     }
 
     // The narrow table. It writes the items and the totals to the annotation.
@@ -1296,7 +1296,7 @@ public class TextMeasurementTest {
         annot.setTotal(new InvoiceAnnotModel.Total());
         annot.setItems(new ArrayList<>());
         PDFont bold = StandardFonts.HELVETICA_BOLD;
-        return new ProductTableBox(bold, bold, bold, 8, 8, 400, Color.BLACK, 50, 700, 400, model, annot, proba);
+        return new ProductTableBox(bold, bold, 8, 8, 400, Color.BLACK, 50, 700, 400, model, annot, proba);
     }
 
     // The vertical lines of the page, in points: x, the lowest y and the highest y. Each line is a move (m) and one

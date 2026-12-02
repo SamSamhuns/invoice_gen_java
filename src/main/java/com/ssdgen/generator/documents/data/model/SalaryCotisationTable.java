@@ -114,7 +114,7 @@ public class SalaryCotisationTable {
                 '}';
     }
 
-    public static class Generator {// implements ModelGenerator<SalaryCotisationTable> {
+    public static class Generator {
 
         private static final Map<String, List<String>> codeElementHeads = Map.of(
                 "fr", List.of("Élément"),

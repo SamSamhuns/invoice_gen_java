@@ -12,12 +12,8 @@ import java.util.Locale;
 public class Product {
 
     private String name;
-    private String description;
     private String ean;
-    private String sku;
-    private String brand;
     private String language;
-    private String currency;
 
     private BigDecimal price;
     // assigned during generation
@@ -26,11 +22,6 @@ public class Product {
     private BigDecimal taxRate = BigDecimal.ZERO;
     private BigDecimal discountRate = BigDecimal.ZERO;
 
-    // Added later
-    private String taxType;
-    private int taxReference;
-    private String deliveryType;
-
     public Product() {
     }
 
@@ -38,10 +29,7 @@ public class Product {
     public Product copy() {
         Product copy = new Product();
         copy.name = name;
-        copy.description = description;
         copy.ean = ean;
-        copy.sku = sku;
-        copy.brand = brand;
         copy.language = language;
         copy.price = price;
         return copy;
@@ -63,36 +51,8 @@ public class Product {
         this.code = code;
     }
 
-    public String getDescription() {
-        return description;
-    }
-
-    public void setDescription(String description) {
-        this.description = description;
-    }
-
     public String getEan() {
         return ean;
-    }
-
-    public void setEan(String ean) {
-        this.ean = ean;
-    }
-
-    public String getSku() {
-        return sku;
-    }
-
-    public void setSku(String sku) {
-        this.sku = sku;
-    }
-
-    public String getBrand() {
-        return brand;
-    }
-
-    public void setBrand(String brand) {
-        this.brand = brand;
     }
 
     public String getLanguage() {
@@ -101,14 +61,6 @@ public class Product {
 
     public void setLanguage(String language) {
         this.language = language;
-    }
-
-    public String getCurrency() {
-        return currency;
-    }
-
-    public void setCurrency(String currency) {
-        this.currency = currency;
     }
 
     public BigDecimal getPrice() {
@@ -131,30 +83,6 @@ public class Product {
 
     public void setQuantity(int quantity) {
         this.quantity = quantity;
-    }
-
-    public String getTaxType() {
-        return taxType;
-    }
-
-    public void setTaxType(String taxType) {
-        this.taxType = taxType;
-    }
-
-    public int getTaxReference() {
-        return taxReference;
-    }
-
-    public void setTaxReference(int taxReference) {
-        this.taxReference = taxReference;
-    }
-
-    public String getDeliveryType() {
-        return deliveryType;
-    }
-
-    public void setDeliveryType(String deliveryType) {
-        this.deliveryType = deliveryType;
     }
 
     public BigDecimal getTaxRate() {
@@ -238,14 +166,7 @@ public class Product {
         return "Product{" +
                 "name='" + name + '\'' +
                 ", code='" + code + '\'' +
-                ", description ='" + description + '\'' +
                 ", ean='" + ean + '\'' +
-                ", sku='" + sku + '\'' +
-                ", brand='" + brand + '\'' +
-                ", currency='" + currency + '\'' +
-                ", taxType='" + taxType + '\'' +
-                ", taxReference=" + taxReference +
-                ", deliveryType='" + deliveryType + '\'' +
                 ", price=" + price +
                 ", quantity=" + quantity +
                 ", taxRate=" + taxRate +

@@ -33,11 +33,11 @@ public class RotatedTextBox extends ElementBox {
      */
     public RotatedTextBox(PDFont font, float fontSize, float posX, float posY, float rotAngle, float pageWidth,
             String text) throws Exception {
-        this(font, fontSize, posX, posY, rotAngle, pageWidth, text, Color.BLACK, EntityTag.undefined, true);
+        this(font, fontSize, posX, posY, rotAngle, pageWidth, text, Color.BLACK, EntityTag.undefined);
     }
 
     public RotatedTextBox(PDFont font, float fontSize, float posX, float posY, float rotAngle, float pageWidth,
-            String text, Color textColor, EntityTag entityName, Boolean useANSIEncoding) throws Exception {
+            String text, Color textColor, EntityTag entityName) throws Exception {
         this.font = font;
         this.fontSize = fontSize;
         this.rotAngle = rotAngle;
@@ -45,7 +45,7 @@ public class RotatedTextBox extends ElementBox {
         if (text == null) {
             text = "";
         }
-        this.text = useANSIEncoding ? VerifCharEncoding.shownText(text, font) : text;
+        this.text = VerifCharEncoding.shownText(text, font);
         this.entityName = entityName;
 
         this.textWidth = font.getStringWidth(this.text) / 1000;
@@ -62,11 +62,6 @@ public class RotatedTextBox extends ElementBox {
 
     @Override
     public void setWidth(float width) throws Exception {
-        throw new Exception("Not allowed");
-    }
-
-    @Override
-    public void setHeight(float height) throws Exception {
         throw new Exception("Not allowed");
     }
 

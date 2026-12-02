@@ -41,9 +41,7 @@ public class InvoiceSSDLayout implements SSDLayout {
     // 1 available, 0 not available, -1 used
     private int invoiceNumAvailable;
     private int iDateAvailable;
-    private int ciDAvailable;
     private int compContactAvailable;
-    private int shipAddAvailable;
     private int clNumAvailable;
     private int oNumAvailable;
     private int pInfoAvailable;
@@ -55,11 +53,6 @@ public class InvoiceSSDLayout implements SSDLayout {
         FONTS.add(new PDFont[] {StandardFonts.HELVETICA, StandardFonts.HELVETICA_BOLD, StandardFonts.HELVETICA_OBLIQUE} );
         FONTS.add(new PDFont[] {StandardFonts.COURIER, StandardFonts.COURIER_BOLD, StandardFonts.COURIER_OBLIQUE} );
         FONTS.add(new PDFont[] {StandardFonts.TIMES_ROMAN, StandardFonts.TIMES_BOLD, StandardFonts.TIMES_ITALIC} );
-    }
-
-    @Override
-    public String name() {
-        return "Generic";
     }
 
     @Override
@@ -78,7 +71,6 @@ public class InvoiceSSDLayout implements SSDLayout {
         this.model = (InvoiceModel)model;
         this.invoiceNumAvailable = model.getRandom().nextInt(2);
         this.iDateAvailable = model.getRandom().nextInt(2);
-        this.ciDAvailable = model.getRandom().nextInt(2);
         this.compContactAvailable = model.getRandom().nextInt(2);
         this.clNumAvailable = model.getRandom().nextInt(2);
         this.oNumAvailable = model.getRandom().nextInt(2);
@@ -87,7 +79,7 @@ public class InvoiceSSDLayout implements SSDLayout {
         this.leftInfoClasses = new ArrayList<String>();
         float[] configRow2 = {255f, 255f};
         float[] configRow2v1 = {150f, 360f};
-        float[] configRow1v1 = {500f};//500f};
+        float[] configRow1v1 = {500f};
         float[] configRow2v2 = {360f, 150f};
         float[] configRow3 = {170f, 170f, 170f};
         this.fonts = FONTS.get(model.getRandom().nextInt(FONTS.size()));
@@ -168,7 +160,6 @@ public class InvoiceSSDLayout implements SSDLayout {
                 for(int i =0; i < list.length; i++)
                     firstPart.addElement(compElements.get(list[i]), false);
                 this.compContactAvailable = -1;
-                this.ciDAvailable = -1;
             }
         }
         else

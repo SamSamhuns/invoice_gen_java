@@ -48,7 +48,7 @@ public class SimpleTextBox extends ElementBox {
     private record Line(int start, int end) {
     }
 
-    private Color textColor;
+    private final Color textColor;
     private Color backgroundColor;
     private final PDFont font;
     private final float fontSize;
@@ -80,17 +80,6 @@ public class SimpleTextBox extends ElementBox {
         this(font, fontSize, posX, posY, text, Color.BLACK, null, halign, EntityTag.undefined);
     }
 
-    public SimpleTextBox(PDFont font, float fontSize, float posX, float posY, String text, EntityTag tag,
-            boolean useANSIEncoding) throws Exception {
-        this(font, fontSize, posX, posY, List.of(new Part(text, tag)), Color.BLACK, null, HAlign.LEFT,
-                useANSIEncoding);
-    }
-
-    public SimpleTextBox(PDFont font, float fontSize, float posX, float posY, String text, HAlign halign,
-            EntityTag tag) throws Exception {
-        this(font, fontSize, posX, posY, text, Color.BLACK, null, halign, tag);
-    }
-
     public SimpleTextBox(PDFont font, float fontSize, float posX, float posY, String text, Color textColor,
             Color backgroundColor) throws Exception {
         this(font, fontSize, posX, posY, text, textColor, backgroundColor, HAlign.LEFT, EntityTag.undefined);
@@ -108,20 +97,15 @@ public class SimpleTextBox extends ElementBox {
 
     public SimpleTextBox(PDFont font, float fontSize, float posX, float posY, String text, Color textColor,
             Color backgroundColor, HAlign halign, EntityTag tag) throws Exception {
-        this(font, fontSize, posX, posY, List.of(new Part(text, tag)), textColor, backgroundColor, halign, true);
+        this(font, fontSize, posX, posY, List.of(new Part(text, tag)), textColor, backgroundColor, halign);
     }
 
     public SimpleTextBox(PDFont font, float fontSize, float posX, float posY, List<Part> parts) throws Exception {
-        this(font, fontSize, posX, posY, parts, Color.BLACK, null, HAlign.LEFT, true);
+        this(font, fontSize, posX, posY, parts, Color.BLACK, null, HAlign.LEFT);
     }
 
     public SimpleTextBox(PDFont font, float fontSize, float posX, float posY, List<Part> parts, Color textColor,
             Color backgroundColor, HAlign halign) throws Exception {
-        this(font, fontSize, posX, posY, parts, textColor, backgroundColor, halign, true);
-    }
-
-    private SimpleTextBox(PDFont font, float fontSize, float posX, float posY, List<Part> parts, Color textColor,
-            Color backgroundColor, HAlign halign, boolean useANSIEncoding) throws Exception {
         this.padding = new Padding();
         this.font = font;
         this.fontSize = fontSize;
@@ -129,7 +113,7 @@ public class SimpleTextBox extends ElementBox {
         StringBuilder shown = new StringBuilder();
         for (Part part : parts) {
             String partText = part.text() == null ? "" : part.text();
-            partText = useANSIEncoding ? shownLines(partText, font) : partText;
+            partText = shownLines(partText, font);
             shownParts.add(new Part(partText, part.tag()));
             shown.append(partText);
         }
@@ -256,11 +240,6 @@ public class SimpleTextBox extends ElementBox {
 
     private boolean fits(String s, float maxWidth) throws IOException {
         return width(s) <= maxWidth + FIT_TOLERANCE;
-    }
-
-    @Override
-    public void setHeight(float height) throws Exception {
-        throw new Exception("Not allowed");
     }
 
     /** Sets the space around the text. The text keeps its width and its lines, and the box gets bigger (PAY-1). */

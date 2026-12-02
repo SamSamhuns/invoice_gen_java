@@ -22,31 +22,23 @@ import java.awt.Color;
 public class SumUpSalaryPayslipBox extends ElementBox {
 
     private PDFont font;
-    private PDFont fontB;
     private float fontSize;
     private PayslipModel model;
     private VerticalContainer container;
-    private HorizontalContainer hcontainer;
     private PayslipAnnotModel annot;
-
-    public SumUpSalaryPayslipBox(HorizontalContainer hcontainer) {
-        this.hcontainer = hcontainer;
-    }
 
     public SumUpSalaryPayslipBox(VerticalContainer container) {
         this.container = container;
     }
 
     /** The annotation gets the text of each block that the page shows. Call a block method only for such a block. */
-    public SumUpSalaryPayslipBox(PDFont font, PDFont fontB, float fontSize, PayslipModel model,
+    public SumUpSalaryPayslipBox(PDFont font, float fontSize, PayslipModel model,
             PayslipAnnotModel annot) {
         this.font = font;
-        this.fontB = fontB;
         this.fontSize = fontSize;
         this.model = model;
         this.annot = annot;
         this.container = new VerticalContainer(0, 0, 0);
-        this.hcontainer = new HorizontalContainer(0, 0);
     }
 
     // The net pay before income tax, as the page shows it
@@ -76,10 +68,8 @@ public class SumUpSalaryPayslipBox extends ElementBox {
         idContainer.addElement(container);
         idContainer.addElement(emptyBox);
         idContainer.addElement(new HorizontalLineBox(0, 0, configRow[0] + configRow[1] + 15, 0));
-        idContainer.addElement(new VerticalLineBox(0, 0, 0, idContainer.getBBox().getHeight())); // sumUp.getBBox().getPosY()
-        idContainer.addElement(new VerticalLineBox(0, 0, configRow[0], idContainer.getBBox().getHeight())); // sumUp.getBBox().getPosY()
-        // idContainer.addElement(new VerticalLineBox(0,0, configRow[0]+configRow[1]+15,
-        // idContainer.getBBox().getHeight())); // sumUp.getBBox().getPosY()
+        idContainer.addElement(new VerticalLineBox(0, 0, 0, idContainer.getBBox().getHeight()));
+        idContainer.addElement(new VerticalLineBox(0, 0, configRow[0], idContainer.getBBox().getHeight()));
 
         return idContainer;
     }
@@ -108,10 +98,8 @@ public class SumUpSalaryPayslipBox extends ElementBox {
         idContainer.addElement(container);
         idContainer.addElement(emptyBox);
         idContainer.addElement(new HorizontalLineBox(0, 0, configRow[0] + configRow[1] + 15, 0));
-        idContainer.addElement(new VerticalLineBox(0, 0, 0, idContainer.getBBox().getHeight())); // sumUp.getBBox().getPosY()
-        idContainer.addElement(new VerticalLineBox(0, 0, configRow[0], idContainer.getBBox().getHeight())); // sumUp.getBBox().getPosY()
-        // idContainer.addElement(new VerticalLineBox(0,0, configRow[0]+configRow[1]+15,
-        // idContainer.getBBox().getHeight())); // sumUp.getBBox().getPosY()
+        idContainer.addElement(new VerticalLineBox(0, 0, 0, idContainer.getBBox().getHeight()));
+        idContainer.addElement(new VerticalLineBox(0, 0, configRow[0], idContainer.getBBox().getHeight()));
 
         return idContainer;
     }
@@ -187,9 +175,9 @@ public class SumUpSalaryPayslipBox extends ElementBox {
         idContainer.addElement(getNetAPayerBlock());
 
         idContainer.addElement(new HorizontalLineBox(0, 0, getNetAvantImpotBlock().getBBox().getWidth() + 10, 0));
-        idContainer.addElement(new VerticalLineBox(0, 0, 0, idContainer.getBBox().getHeight())); // sumUp.getBBox().getPosY()
+        idContainer.addElement(new VerticalLineBox(0, 0, 0, idContainer.getBBox().getHeight()));
         idContainer.addElement(new VerticalLineBox(0, 0, getNetAvantImpotBlock().getBBox().getWidth() + 10,
-                idContainer.getBBox().getHeight())); // sumUp.getBBox().getPosY()
+                idContainer.getBBox().getHeight()));
 
         return idContainer;
     }
@@ -198,8 +186,6 @@ public class SumUpSalaryPayslipBox extends ElementBox {
         float[] configRow = { 170f, 110f, 110f, 110f };
         VerticalContainer idContainer = new VerticalContainer(0, 0, 0);
         HorizontalContainer titleContainer = new HorizontalContainer(0, 0);
-        HorizontalContainer encours = new HorizontalContainer(0, 0);
-        HorizontalContainer encours1 = new HorizontalContainer(0, 0);
         HorizontalContainer acquis = new HorizontalContainer(0, 0);
 
         idContainer.addElement(new HorizontalLineBox(0, 0, 500, 0));
@@ -267,45 +253,29 @@ public class SumUpSalaryPayslipBox extends ElementBox {
         idContainer.addElement(getNetAPayerBlock());
 
         idContainer.addElement(new HorizontalLineBox(0, 0, 500, 0));
-        idContainer.addElement(new VerticalLineBox(0, 0, 0, idContainer.getBBox().getHeight())); // sumUp.getBBox().getPosY()
-        idContainer.addElement(new VerticalLineBox(0, 0, 500, idContainer.getBBox().getHeight())); // sumUp.getBBox().getPosY()
+        idContainer.addElement(new VerticalLineBox(0, 0, 0, idContainer.getBBox().getHeight()));
+        idContainer.addElement(new VerticalLineBox(0, 0, 500, idContainer.getBBox().getHeight()));
 
         return idContainer;
     }
 
     @Override
     public BoundingBox getBBox() {
-        if (container != null)
-            return container.getBBox();
-        return hcontainer.getBBox();
+        return container.getBBox();
     }
 
     @Override
     public void setWidth(float width) throws Exception {
-        if (container == null)
-            hcontainer.getBBox().setWidth(width);
-        else
-            container.getBBox().setWidth(width);
-    }
-
-    @Override
-    public void setHeight(float height) throws Exception {
-        throw new Exception("Not allowed");
+        container.getBBox().setWidth(width);
     }
 
     @Override
     public void translate(float offsetX, float offsetY) {
-        if (container == null)
-            hcontainer.translate(offsetX, offsetY);
-        else
-            container.translate(offsetX, offsetY);
+        container.translate(offsetX, offsetY);
     }
 
     @Override
     public void build(PDPageContentStream stream, XMLStreamWriter writer) throws Exception {
-        if (container == null)
-            hcontainer.build(stream, writer);
-        else
-            container.build(stream, writer);
+        container.build(stream, writer);
     }
 }

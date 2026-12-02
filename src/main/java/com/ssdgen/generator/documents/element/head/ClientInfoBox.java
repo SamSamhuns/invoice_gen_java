@@ -54,8 +54,6 @@ public class ClientInfoBox extends ElementBox {
 
         container.addElement(heading);
 
-        // container.addElement(new BorderBox(Color.WHITE,Color.WHITE, 0,0, 0, 0, 5));
-
         SimpleTextBox name = new SimpleTextBox(fontB, fontSize, 0, 0,
                 model.callviaName(client_obj, "get" + addressType + "Name").toString(), nameTag);
         container.addElement(name);
@@ -110,11 +108,6 @@ public class ClientInfoBox extends ElementBox {
     @Override
     public void setWidth(float width) throws Exception {
         container.getBBox().setWidth(width);
-    }
-
-    @Override
-    public void setHeight(float height) throws Exception {
-        throw new Exception("Not allowed");
     }
 
     @Override

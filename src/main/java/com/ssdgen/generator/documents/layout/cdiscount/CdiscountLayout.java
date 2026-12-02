@@ -8,13 +8,11 @@ import com.ssdgen.generator.documents.data.model.Client;
 import com.ssdgen.generator.documents.data.model.Company;
 import com.ssdgen.generator.documents.data.model.Product;
 import com.ssdgen.generator.documents.data.model.ProductContainer;
-import com.ssdgen.generator.documents.data.model.PaymentInfo;
 import com.ssdgen.generator.documents.data.model.InvoiceModel;
 import com.ssdgen.generator.documents.data.model.InvoiceAnnotModel;
 
 import com.ssdgen.generator.documents.element.ElementBox;
 import com.ssdgen.generator.documents.element.EntityTag;
-import com.ssdgen.generator.documents.element.HAlign;
 import com.ssdgen.generator.documents.element.head.VendorInfoBox;
 import com.ssdgen.generator.documents.element.head.BillingInfoBox;
 import com.ssdgen.generator.documents.element.head.ShippingInfoBox;
@@ -85,7 +83,6 @@ public class CdiscountLayout implements InvoiceLayout {
         Random rnd = model.getRandom();
         Client client = model.getClient();
         Company company = model.getCompany();
-        PaymentInfo payment = model.getPaymentInfo();
         ProductContainer pc = model.getProductContainer();
         String cur = pc.getCurrency();
 
@@ -136,7 +133,7 @@ public class CdiscountLayout implements InvoiceLayout {
 
         // top left info
         // vendor address
-        VendorInfoBox vendorInfoBox = new VendorInfoBox(fontN,fontB,fontI,8,9,250,lineStrokeColor,model,annot,proba);
+        VendorInfoBox vendorInfoBox = new VendorInfoBox(fontN,fontB,8,9,250,lineStrokeColor,model,annot,proba);
         vendorInfoBox.translate(leftPageMargin+2, posLogoY-logoHeight-4);
         vendorInfoBox.build(stream,writer);
 
@@ -182,7 +179,7 @@ public class CdiscountLayout implements InvoiceLayout {
             float pAY = containerDate.getBBox().getPosY() - containerDate.getBBox().getHeight() - 5;
             float pAW = Math.min(400, pageWidth - rightPageMargin - pAX); // the box ends in the page (VAL-10)
 
-            PaymentInfoBox paymentBox = new PaymentInfoBox(fontN,fontB,fontI,7,9,pAW,lineStrokeColor,model,annot,proba);
+            PaymentInfoBox paymentBox = new PaymentInfoBox(fontN,fontB,7,9,pAW,lineStrokeColor,model,annot,proba);
             paymentBox.translate(pAX, pAY);
             paymentBox.build(stream,writer);
             addrTop = Math.min(addrTop, pAY - paymentBox.getBBox().getHeight() - 8);
@@ -207,11 +204,11 @@ public class CdiscountLayout implements InvoiceLayout {
         Boolean origBorderMode = proba.get("addresses_bordered");
         proba.put("addresses_bordered", false);
         // Billing address
-        BillingInfoBox billingInfoBox = new BillingInfoBox(fontN,fontNB,fontI,7,8,250,themeColor,model,annot,proba);
+        BillingInfoBox billingInfoBox = new BillingInfoBox(fontN,fontNB,7,8,250,themeColor,model,annot,proba);
         billingInfoBox.translate(billX, billY);
 
         // Shipping Address
-        ShippingInfoBox shippingInfoBox = new ShippingInfoBox(fontN,fontNB,fontI,7,8,250,themeColor,model,annot,proba);
+        ShippingInfoBox shippingInfoBox = new ShippingInfoBox(fontN,fontNB,7,8,250,themeColor,model,annot,proba);
         shippingInfoBox.translate(shipX, shipY);
 
         // draw borders around bill+ship addresses & then build addresses. The borders have the height of the taller
@@ -338,7 +335,7 @@ public class CdiscountLayout implements InvoiceLayout {
         float tableWidth = pageWidth - leftPageMargin - rightPageMargin - 5;
         int maxHdrNum = 14;
         ProductTableBox productTableBox = new ProductTableBox(
-                maxHdrNum, fontN, fontB, fontI, 8, 8, 600, lineStrokeColor, tableTopPosX, tableTopPosY, tableWidth, model, annot, proba);
+                maxHdrNum, fontN, fontB, 8, 8, 600, lineStrokeColor, tableTopPosX, tableTopPosY, tableWidth, model, annot, proba);
         productTableBox.build(stream,writer);
 
         // tabel footer returns information
@@ -479,7 +476,7 @@ public class CdiscountLayout implements InvoiceLayout {
             float pAY = bottomPageMargin + 120 + rnd.nextInt(5);
             float pAW = Math.min(400, pageWidth - rightPageMargin - pAX); // the box ends in the page (VAL-10)
 
-            PaymentInfoBox paymentBox = new PaymentInfoBox(fontN,fontB,fontI,7,9,pAW,lineStrokeColor,model,annot,proba);
+            PaymentInfoBox paymentBox = new PaymentInfoBox(fontN,fontB,7,9,pAW,lineStrokeColor,model,annot,proba);
             if (pAY <= bodyBottom - 3 && pAY - paymentBox.getBBox().getHeight() >= (note ? 63 : bottomPageMargin + 2)) {
                 paymentBox.translate(pAX, pAY);
                 paymentBox.build(stream,writer);

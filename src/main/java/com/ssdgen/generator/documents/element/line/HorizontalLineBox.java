@@ -19,7 +19,7 @@ public class HorizontalLineBox extends ElementBox {
     private final float dx;
     private final float lineWidth;
     private final BoundingBox box;
-    private Color strokeColor;
+    private final Color strokeColor;
 
     public HorizontalLineBox(float posX, float posY, float targetX, float targetY) {
         this(posX, posY, targetX, targetY, 1f, Color.BLACK);
@@ -27,10 +27,6 @@ public class HorizontalLineBox extends ElementBox {
 
     public HorizontalLineBox(float posX, float posY, float targetX, float targetY, Color strokeColor) {
         this(posX, posY, targetX, targetY, 1f, strokeColor);
-    }
-
-    public HorizontalLineBox(float posX, float posY, float targetX, float targetY, float lineWidth) {
-        this(posX, posY, targetX, targetY, lineWidth, Color.BLACK);
     }
 
     public HorizontalLineBox(float posX, float posY, float targetX, float targetY, float lineWidth, Color strokeColor) {
@@ -53,11 +49,6 @@ public class HorizontalLineBox extends ElementBox {
     @Override
     public void setWidth(float width) throws Exception {
         this.getBBox().setWidth(width);
-    }
-
-    @Override
-    public void setHeight(float height) throws Exception {
-        this.getBBox().setHeight(height);
     }
 
     @Override

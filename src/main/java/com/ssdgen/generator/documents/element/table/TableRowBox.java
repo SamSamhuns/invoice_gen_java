@@ -118,11 +118,6 @@ public class TableRowBox extends ElementBox {
     }
 
     @Override
-    public void setHeight(float height) throws Exception {
-        throw new Exception("Not allowed");
-    }
-
-    @Override
     public void translate(float offsetX, float offsetY) {
         for (ElementBox element : elements) {
             element.translate(offsetX, offsetY);
@@ -149,10 +144,6 @@ public class TableRowBox extends ElementBox {
         }
 
         for (ElementBox element : this.elements) {
-            // if(element.getBBox().getHeight() < this.getBBox().getHeight()) {
-            // element.translate(0, this.getBBox().getHeight() -
-            // element.getBBox().getHeight());
-            // }
             element.build(stream, writer);
         }
     }

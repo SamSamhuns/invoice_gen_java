@@ -213,11 +213,6 @@ public class ReceiptProductBox extends ElementBox {
     }
 
     @Override
-    public void setHeight(float height) throws Exception {
-        throw new Exception("Not allowed");
-    }
-
-    @Override
     public void translate(float offsetX, float offsetY) {
         this.container.translate(offsetX, offsetY);
     }

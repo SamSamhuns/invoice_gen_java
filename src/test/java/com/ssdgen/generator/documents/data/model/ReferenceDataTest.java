@@ -117,21 +117,18 @@ public class ReferenceDataTest {
 
     @Test
     public void filesWithNfdNamesOpen() throws IOException {
-        assertEquals(entries("common/logo/ae_en/metadata.json") + entries("common/logo/fr/metadata.json"),
-                Logo.getLogoList().size());
-        assertEquals(entries("common/stamp/ae_en/metadata.json"), Stamp.getStampList().size());
         GenerationContext ctx = GenerationContext.generate();
         ctx.setCountry("AE_en");
         for (String company : List.of("Engel & Völkers Dubai", "Fäm Properties Dubai")) {
-            assertTrue(HelperCommon.readResource("common/logo/" + new Logo(ctx, company).getFullPath()).length > 0);
-            assertTrue(HelperCommon.readResource("common/stamp/" + new Stamp(ctx, company).getFullPath()).length > 0);
+            // The company gets its own logo and stamp. If the index lost the entry of a file with an NFD name, the
+            // company would get a logo or a stamp of another company.
+            Logo logo = new Logo(ctx, company);
+            assertEquals(company, logo.getName());
+            assertTrue(HelperCommon.readResource("common/logo/" + logo.getFullPath()).length > 0);
+            Stamp stamp = new Stamp(ctx, company);
+            assertEquals(Logo.companyKey(company), Logo.companyKey(stamp.getName().replaceFirst("_rect$", "")));
+            assertTrue(HelperCommon.readResource("common/stamp/" + stamp.getFullPath()).length > 0);
         }
-    }
-
-    private static int entries(String metadataFile) throws IOException {
-        List<Object> entries = HelperCommon.readJson(metadataFile, new TypeToken<List<Object>>() {
-        }.getType());
-        return entries.size();
     }
 
     // Makes one document of each type. Thus the code of each element that has static collections runs.
@@ -161,12 +158,15 @@ public class ReferenceDataTest {
         for (String file : SALARY_FILES) {
             salaryGroups(file).forEach(group -> group.forEach(line -> texts.add((String) line.get("heading"))));
         }
-        List<CategoryEmployee> categories = HelperCommon.readJson("payslips/employee/employeeCode.json",
-                new TypeToken<List<CategoryEmployee>>() {
+        // The generator does not read the name of a job category, thus the test reads the rows as maps
+        List<Map<String, Object>> categories = HelperCommon.readJson("payslips/employee/employeeCode.json",
+                new TypeToken<List<Map<String, Object>>>() {
                 }.getType());
-        for (CategoryEmployee category : categories) {
-            texts.add(category.getCategorie());
-            category.getList_job().forEach(job -> texts.add(job.getLabel()));
+        for (Map<String, Object> category : categories) {
+            texts.add((String) category.get("category"));
+            for (Object job : (List<?>) category.get("list_job")) {
+                texts.add((String) ((Map<?, ?>) job).get("label"));
+            }
         }
         for (String text : texts) {
             assertTrue(text, text.chars().allMatch(c -> c < 128));

@@ -7,9 +7,7 @@ import com.ssdgen.generator.documents.data.helper.HelperImage;
 
 import com.ssdgen.generator.documents.layout.InvoiceLayout;
 import com.ssdgen.generator.documents.data.model.InvoiceModel;
-import com.ssdgen.generator.documents.data.model.PaymentInfo;
 import com.ssdgen.generator.documents.data.model.InvoiceNumber;
-import com.ssdgen.generator.documents.data.model.Client;
 import com.ssdgen.generator.documents.data.model.Address;
 import com.ssdgen.generator.documents.data.model.IDNumbers;
 import com.ssdgen.generator.documents.data.model.Company;
@@ -86,10 +84,8 @@ public class LDLCLayout implements InvoiceLayout {
 
         // set frequently accessed vars
         Random rnd = model.getRandom();
-        Client client = model.getClient();
         Company company = model.getCompany();
         InvoiceNumber ref = model.getReference();
-        PaymentInfo payment = model.getPaymentInfo();
         ProductContainer pc = model.getProductContainer();
         String cur = pc.getCurrency();
         Address address = company.getAddress();
@@ -105,7 +101,6 @@ public class LDLCLayout implements InvoiceLayout {
         HelperCommon.PDCustomFonts fontSet = HelperCommon.getRandomPDFontFamily(document, rnd);
         PDFont fontN = fontSet.getFontNormal();
         PDFont fontB = fontSet.getFontBold();
-        PDFont fontI = fontSet.getFontItalic();
         PDFont fontNB = (rnd.nextBoolean()) ? fontN: fontB;
 
         // Page coords
@@ -254,11 +249,11 @@ public class LDLCLayout implements InvoiceLayout {
         float shipX = rightX; float shipY = infoCompanyCont.getBBox().getPosY() - infoCompanyCont.getBBox().getHeight() - 10;
 
         // Billing Address, in its 170 pt border (VAL-7)
-        BillingInfoBox billingInfoBox = new BillingInfoBox(fontN,fontNB,fontI,9,9,160,lineStrokeColor,model,annot,proba);
+        BillingInfoBox billingInfoBox = new BillingInfoBox(fontN,fontNB,9,9,160,lineStrokeColor,model,annot,proba);
         billingInfoBox.translate(billX+5, billY-10);
 
         // Shipping Address, in its 170 pt border
-        ShippingInfoBox shippingInfoBox = new ShippingInfoBox(fontN,fontNB,fontI,9,9,160,lineStrokeColor,model,annot,proba);
+        ShippingInfoBox shippingInfoBox = new ShippingInfoBox(fontN,fontNB,9,9,160,lineStrokeColor,model,annot,proba);
         shippingInfoBox.translate(shipX+5, shipY-10);
 
         float billH = billingInfoBox.getBBox().getHeight();
@@ -285,7 +280,7 @@ public class LDLCLayout implements InvoiceLayout {
         float tableTopPosY = posGuaY - 10;
         float tableWidth = pageWidth-rightPageMargin-leftPageMargin;
         ProductTableBox productTableBox = new ProductTableBox(
-                12, fontN, fontB, fontI, 8, 8, 600, lineStrokeColor, tableTopPosX, tableTopPosY, tableWidth, model, annot, proba);
+                12, fontN, fontB, 8, 8, 600, lineStrokeColor, tableTopPosX, tableTopPosY, tableWidth, model, annot, proba);
         productTableBox.build(stream,writer);
 
         // The totals and the payment boxes have their places from y = 260 down. A long table ends below y = 260, thus
@@ -367,7 +362,7 @@ public class LDLCLayout implements InvoiceLayout {
         // bottom left payment address
         float pAW = 300, pAX = leftPageMargin, pAY = 140-down;
         proba.put("addresses_bordered", true);
-        PaymentInfoBox paymentBox = new PaymentInfoBox(fontN,fontB,fontI,8,9,pAW,lineStrokeColor,model,annot,proba);
+        PaymentInfoBox paymentBox = new PaymentInfoBox(fontN,fontB,8,9,pAW,lineStrokeColor,model,annot,proba);
         paymentBox.translate(pAX, pAY);
         paymentBox.build(stream,writer);
 

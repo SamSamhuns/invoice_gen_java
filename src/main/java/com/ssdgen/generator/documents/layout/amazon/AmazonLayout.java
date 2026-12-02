@@ -8,7 +8,6 @@ import com.ssdgen.generator.documents.layout.InvoiceLayout;
 import com.ssdgen.generator.documents.data.model.InvoiceModel;
 import com.ssdgen.generator.documents.data.model.InvoiceAnnotModel;
 import com.ssdgen.generator.documents.data.model.PaymentInfo;
-import com.ssdgen.generator.documents.data.model.Client;
 import com.ssdgen.generator.documents.data.model.Company;
 import com.ssdgen.generator.documents.data.model.ProductContainer;
 
@@ -84,7 +83,6 @@ public class AmazonLayout implements InvoiceLayout {
 
         // set frequently accessed vars
         Random rnd = model.getRandom();
-        Client client = model.getClient();
         Company company = model.getCompany();
         PaymentInfo payment = model.getPaymentInfo();
         ProductContainer pc = model.getProductContainer();
@@ -100,7 +98,6 @@ public class AmazonLayout implements InvoiceLayout {
         HelperCommon.PDCustomFonts fontSet = HelperCommon.getRandomPDFontFamily(document, rnd);
         PDFont fontN = fontSet.getFontNormal();
         PDFont fontB = fontSet.getFontBold();
-        PDFont fontI = fontSet.getFontItalic();
         PDFont fontNB = (rnd.nextBoolean()) ? fontN: fontB;
 
         // Page coords
@@ -183,7 +180,7 @@ public class AmazonLayout implements InvoiceLayout {
 
         // Vendor/Company Address
         proba.put("vendor_address_tax_number", false);
-        VendorInfoBox vendorInfoBox = new VendorInfoBox(fontN,fontB,fontI,9,10,300,lineStrokeColor,model,annot,proba);
+        VendorInfoBox vendorInfoBox = new VendorInfoBox(fontN,fontB,9,10,300,lineStrokeColor,model,annot,proba);
         vendorInfoBox.translate(leftPageMargin, 760);
         vendorInfoBox.build(stream,writer);
 
@@ -254,12 +251,12 @@ public class AmazonLayout implements InvoiceLayout {
         float shipX = rightAddrX; float shipY = 645;
 
         // Billing Address
-        BillingInfoBox billingInfoBox = new BillingInfoBox(fontN,fontNB,fontI,9,9,250,lineStrokeColor,model,annot,proba);
+        BillingInfoBox billingInfoBox = new BillingInfoBox(fontN,fontNB,9,9,250,lineStrokeColor,model,annot,proba);
         billingInfoBox.translate(billX, billY);
         billingInfoBox.build(stream,writer);
 
         // Shipping Address
-        ShippingInfoBox shippingInfoBox = new ShippingInfoBox(fontN,fontNB,fontI,9,9,250,lineStrokeColor,model,annot,proba);
+        ShippingInfoBox shippingInfoBox = new ShippingInfoBox(fontN,fontNB,9,9,250,lineStrokeColor,model,annot,proba);
         shippingInfoBox.translate(shipX, shipY);
         shippingInfoBox.build(stream,writer);
 
@@ -270,7 +267,7 @@ public class AmazonLayout implements InvoiceLayout {
                 shippingInfoBox.getBBox().getPosY() - shippingInfoBox.getBBox().getHeight()) - 15;
         float tableWidth = pageWidth-rightPageMargin-leftPageMargin;
         ProductTableBox productTableBox = new ProductTableBox(
-                fontN, fontB, fontI, 8, 8, 600, lineStrokeColor, tableTopPosX, tableTopPosY, tableWidth, model, annot, proba);
+                fontN, fontB, 8, 8, 600, lineStrokeColor, tableTopPosX, tableTopPosY, tableWidth, model, annot, proba);
         productTableBox.build(stream,writer);
 
         // Payment Info and Address, on the other side from the signature. The footer area is below y = 140: the
@@ -281,7 +278,7 @@ public class AmazonLayout implements InvoiceLayout {
             float pAW = Math.min(350, pageWidth - rightPageMargin - pAX); // the box ends in the page (VAL-10)
             float pAY = productTableBox.getBBox().getPosY() - productTableBox.getBBox().getHeight() - 10;
 
-            PaymentInfoBox paymentBox = new PaymentInfoBox(fontN,fontB,fontI,9,10,pAW,lineStrokeColor,model,annot,proba);
+            PaymentInfoBox paymentBox = new PaymentInfoBox(fontN,fontB,9,10,pAW,lineStrokeColor,model,annot,proba);
             if (pAY - paymentBox.getBBox().getHeight() >= 140) {
                 paymentBox.translate(pAX, pAY);
                 paymentBox.build(stream,writer);

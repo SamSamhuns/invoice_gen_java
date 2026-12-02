@@ -24,7 +24,6 @@ public class PaymentInfoBox extends ElementBox {
 
     private final PDFont fontN;
     private final PDFont fontB;
-    private final PDFont fontI;
     private final float fontSizeSmall;
     private final float fontSizeBig;
     private final float width;
@@ -40,13 +39,12 @@ public class PaymentInfoBox extends ElementBox {
     private final InvoiceAnnotModel.Paymentto paymentto = new InvoiceAnnotModel.Paymentto();
     private String vendorTrn;
 
-    public PaymentInfoBox(PDFont fontN, PDFont fontB, PDFont fontI,
+    public PaymentInfoBox(PDFont fontN, PDFont fontB,
             float fontSizeSmall, float fontSizeBig,
             float width, Color lineStrokeColor,
             InvoiceModel model, InvoiceAnnotModel annot, Map<String, Boolean> proba) throws Exception {
         this.fontN = fontN;
         this.fontB = fontB;
-        this.fontI = fontI;
         this.fontSizeSmall = fontSizeSmall;
         this.fontSizeBig = fontSizeBig;
         this.width = width;
@@ -246,11 +244,6 @@ public class PaymentInfoBox extends ElementBox {
 
     @Override
     public void setWidth(float width) throws Exception {
-        throw new Exception("Not allowed");
-    }
-
-    @Override
-    public void setHeight(float height) throws Exception {
         throw new Exception("Not allowed");
     }
 

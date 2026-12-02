@@ -22,10 +22,8 @@ public class Company {
     private String industry;
     private Address address;
     private ContactNumber contact;
-    private String email;
     private String website;
     private Signature signature;
-    private String addressHeader;
 
     public Company() {
     }
@@ -78,28 +76,12 @@ public class Company {
         this.address = address;
     }
 
-    public String getAddressHeader() {
-        return addressHeader;
-    }
-
-    public void setAddressHeader(String addressHeader) {
-        this.addressHeader = addressHeader;
-    }
-
     public ContactNumber getContact() {
         return contact;
     }
 
     public void setContact(ContactNumber contact) {
         this.contact = contact;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public void setEmail(String email) {
-        this.email = email;
     }
 
     public String getWebsite() {
@@ -127,17 +109,12 @@ public class Company {
                 ", industry='" + industry + '\'' +
                 ", address=" + address +
                 ", contact=" + contact +
-                ", email='" + email + '\'' +
                 ", website='" + website + '\'' +
                 ", signature='" + signature + '\'' +
                 '}';
     }
 
     public static class Generator implements ModelGenerator<Company> {
-
-        private static final Map<String, List<String>> addressHeaders = Map.of(
-                "fr", List.of("Le Fournisseur"),
-                "en", List.of("TAX INVOICE", "Sold by", "Supplier", "Seller", "Vendor", "From"));
 
         // The file of companies for each country
         private static final Map<String, String> companiesFiles = Map.of(
@@ -180,7 +157,6 @@ public class Company {
             company.setIndustry(source.getIndustry());
             company.setAddress(source.getAddress());
             company.setLogo(new Logo(ctx, company.getName()));
-            company.setAddressHeader(ctx.pick(addressHeaders.get(ctx.getLanguage())));
             company.setStamp(new Stamp(ctx, company.getName()));
             company.setIdNumbers(new IDNumbers.Generator().generate(ctx));
             company.setContact(new ContactNumber.Generator().generate(ctx));

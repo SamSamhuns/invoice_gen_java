@@ -12,7 +12,6 @@ import com.ssdgen.generator.workspace.WorkspaceNotFoundException;
 import com.ssdgen.generator.workspace.entity.Workspace;
 import io.quarkus.qute.Template;
 import io.quarkus.qute.TemplateInstance;
-//import sun.misc.JavaxCryptoSealedObjectAccess;
 
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
@@ -41,8 +40,6 @@ import java.util.zip.ZipOutputStream;
 /**
  * Actions availables :
  * - Lunch a new generation job for this workspace
- * - Choose layouts
- * - Choose
  * - List current running job status
  * - Purge Workspace content
  * - Download workspace content

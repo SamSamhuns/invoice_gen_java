@@ -30,24 +30,12 @@ public class ReceiptDate {
         return value;
     }
 
-    public void setValue(String value) {
-        this.value = value;
-    }
-
     public String getLabel() {
         return label;
     }
 
-    public void setLabel(String label) {
-        this.label = label;
-    }
-
     public String getTime() {
         return time;
-    }
-
-    public void setTime(String time) {
-        this.time = time;
     }
 
     public String getTimeLabel() {

@@ -29,13 +29,11 @@ public class CompanyInfoBoxPayslip extends ElementBox {
     private float fontSize;
     private Model model;
     private VerticalContainer container;
-    private HorizontalContainer hcontainer;
     private PDImageXObject logo;
     private IDNumbers idnumObj;
     private String[] idNames;
     private static final List<String[]> idNumbersOrder = new ArrayList<>();
     static {
-        // idNumbersOrder.add(new String[] {"Siret", "Toa", "Vat"} );
         idNumbersOrder.add(new String[] { "Siret", "Toa" });
         idNumbersOrder.add(new String[] { "Toa", "Cid", "Siret", "Vat" });
         idNumbersOrder.add(new String[] { "Siret", "Toa", "Vat" });
@@ -44,10 +42,6 @@ public class CompanyInfoBoxPayslip extends ElementBox {
         idNumbersOrder.add(new String[] { "Toa", "Siret", "Vat" });
         idNumbersOrder.add(new String[] { "Siret", "Toa", "Cid", "Vat" });
         idNumbersOrder.add(new String[] { "Toa", "Rcs", "Siret", "Vat" });
-    }
-
-    public CompanyInfoBoxPayslip(HorizontalContainer hcontainer) {
-        this.hcontainer = hcontainer;
     }
 
     public CompanyInfoBoxPayslip(VerticalContainer container) {
@@ -61,7 +55,6 @@ public class CompanyInfoBoxPayslip extends ElementBox {
         this.fontSize = fontSize;
         this.model = model;
         this.container = new VerticalContainer(0, 0, 0);
-        this.hcontainer = new HorizontalContainer(0, 0);
         this.idnumObj = model.getCompany().getIdNumbers();
         this.logo = HelperCommon.loadImage(document, "common/logo/" + model.getCompany().getLogo().getFullPath());
     }
@@ -202,37 +195,21 @@ public class CompanyInfoBoxPayslip extends ElementBox {
 
     @Override
     public BoundingBox getBBox() {
-        if (container != null)
-            return container.getBBox();
-        return hcontainer.getBBox();
+        return container.getBBox();
     }
 
     @Override
     public void setWidth(float width) throws Exception {
-        if (container == null)
-            hcontainer.getBBox().setWidth(width);
-        else
-            container.getBBox().setWidth(width);
-    }
-
-    @Override
-    public void setHeight(float height) throws Exception {
-        throw new Exception("Not allowed");
+        container.getBBox().setWidth(width);
     }
 
     @Override
     public void translate(float offsetX, float offsetY) {
-        if (container == null)
-            hcontainer.translate(offsetX, offsetY);
-        else
-            container.translate(offsetX, offsetY);
+        container.translate(offsetX, offsetY);
     }
 
     @Override
     public void build(PDPageContentStream stream, XMLStreamWriter writer) throws Exception {
-        if (container == null)
-            hcontainer.build(stream, writer);
-        else
-            container.build(stream, writer);
+        container.build(stream, writer);
     }
 }

@@ -287,7 +287,6 @@ The XML file of an invoice, a payslip or a receipt has a zone for each word (`ge
 | `STOA` | Seller TOA/APE (NAF) code, FR only | invoice, payslip, receipt | – |
 | `SRCS` | Seller RCS number, FR only | invoice, payslip | – |
 | `SWEB` | Seller website | invoice | – |
-| `SEMAIL` | Seller email address | invoice | – |
 | `SCN` | Seller phone number | invoice, receipt | – |
 | `SFAX` | Seller fax number | invoice, receipt | – |
 | `BN` | Billing name | invoice | `billto.customer_name` |
@@ -424,7 +423,7 @@ Under `src/main/java/com/ssdgen/generator`
       │   │       ├── ContactNumber.java         # Stores phone & fax label and regex values
       │   │       ├── IDNumbers.java             # Stores VAT/TRN/TIN labels and values along with French siret and TOA ids
       │   │       ├── InvoiceAnnotModel.java     # Class to store annotations for invoices
-      │   │       ├── InvoiceDate.java           # Invoice date, Order date, Ship date, Payment date, and Payment Due date along with heads
+      │   │       ├── InvoiceDate.java           # Invoice date, Order date, Ship date and Payment Due date along with heads
       │   │       ├── InvoiceModel.java          # High-level container for invoices
       │   │       ├── InvoiceNumber.java         # Invoice number, Order number & Client number along with heads
       │   │       ├── Logo.java                  # Stores logo for each Company in the resources
@@ -444,7 +443,6 @@ Under `src/main/java/com/ssdgen/generator`
       │   │   │   └── BorderBox.java     # rectangle box with border stroke and fill colors
       │   │   ├── container
       │   │   │   ├── HorizontalContainer.java   # horizontal container which can add other SimpleTextBox, ImageBox elements
-      │   │   │   ├── LayeredContainer.java
       │   │   │   └── VerticalContainer.java     # vertical container which can add other SimpleTextBox, ImageBox elements
       │   │   ├── footer
       │   │   │   ├── FootCompanyBox.java        # contains company name, address and information to be displayed at page bottom

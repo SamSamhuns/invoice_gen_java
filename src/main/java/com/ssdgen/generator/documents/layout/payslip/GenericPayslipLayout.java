@@ -45,11 +45,6 @@ public class GenericPayslipLayout implements PayslipLayout {
     private int LeaveInfosAvailable;
     private int employeeInfoAvailable;
     private int pos_element;
-
-    @Override
-    public String name() {
-        return "Generic Payslip";
-    }
     private static final List<PDFont[]> FONTS = new ArrayList<>();
     static {
         FONTS.add(new PDFont[] {StandardFonts.HELVETICA, StandardFonts.HELVETICA_BOLD, StandardFonts.HELVETICA_OBLIQUE} );
@@ -110,11 +105,11 @@ public class GenericPayslipLayout implements PayslipLayout {
         EmployeeInfoBox employeeAddress = new EmployeeInfoBox(employeeInfoBox.getEmployeeAddressBlock());
         ImageBox companyLogo =  companyInfoBox.getLogoBox(12, Color.WHITE); // 42
         // Employee Information Payslip
-        EmployeeInfoPayslipBox employeeInfoPayslipBox = new EmployeeInfoPayslipBox(fonts[2],fonts[1], fontSize, this.model , annot);
+        EmployeeInfoPayslipBox employeeInfoPayslipBox = new EmployeeInfoPayslipBox(fonts[2], fontSize, this.model , annot);
         // Leave Information
-        LeaveInfoPayslipBox leaveInfoPayslipBox = new LeaveInfoPayslipBox(fonts[2],fonts[1], fontSize, this.model);
+        LeaveInfoPayslipBox leaveInfoPayslipBox = new LeaveInfoPayslipBox(fonts[2], fontSize, this.model);
         // SumUp Information
-        SumUpSalaryPayslipBox sumUpSalaryPayslipBox = new SumUpSalaryPayslipBox(fonts[2],fonts[1], fontSize, this.model , annot);
+        SumUpSalaryPayslipBox sumUpSalaryPayslipBox = new SumUpSalaryPayslipBox(fonts[2], fontSize, this.model , annot);
         Boolean leaveInformationInTop = model.getRandom().nextBoolean();
         // Title and date
         SimpleTextBox title = new SimpleTextBox(fonts[1], fontSize, 0, 0, this.model .getHeadTitle(), EntityTag.TITLE);
@@ -162,14 +157,14 @@ public class GenericPayslipLayout implements PayslipLayout {
         CompanyInfoBoxPayslip companyInfoFinal;
         if(conventionWithComp){
             companyInfoFinal = new CompanyInfoBoxPayslip(companyInfoBox.concatContainersVertically
-                    (new ElementBox[]{companyAddIDCont, employeeInfoPayslipBox.getConvCollectBlock() }));//emptyBox
+                    (new ElementBox[]{companyAddIDCont, employeeInfoPayslipBox.getConvCollectBlock() }));
             if(modeEval) {
                 pos_element++;
                 new SimpleTextBoxForEvaluation("CCN", pos_element).build(writerEval);
             }
         }else {
             companyInfoFinal = new CompanyInfoBoxPayslip(companyInfoBox.concatContainersVertically
-                    (new ElementBox[]{companyAddIDCont }));//emptyBox
+                    (new ElementBox[]{companyAddIDCont }));
 
         }
         CompanyInfoBoxPayslip companyInfoEmplFinal;
@@ -194,11 +189,11 @@ public class GenericPayslipLayout implements PayslipLayout {
                 }
             }
             companyInfoEmplFinal = new CompanyInfoBoxPayslip(companyInfoBox.concatContainersVertically
-                    (new ElementBox[]{companyInfoFinal,emptyBox(), employeeInfo }));//emptyBox
+                    (new ElementBox[]{companyInfoFinal,emptyBox(), employeeInfo }));
                     employeeInfoAvailable=1;
         }else {
             companyInfoEmplFinal = new CompanyInfoBoxPayslip(companyInfoBox.concatContainersVertically
-                    (new ElementBox[]{companyInfoFinal}));//emptyBox
+                    (new ElementBox[]{companyInfoFinal}));
             employeeInfoAvailable=2;
         }
         if(modeEval) {
@@ -252,7 +247,7 @@ public class GenericPayslipLayout implements PayslipLayout {
         CompanyInfoBoxPayslip iInfor = new CompanyInfoBoxPayslip(title_period);
         Map<Integer, ElementBox> compElements = new HashMap<>();
         {
-            compElements.put(1, companyInfoEmplFinal); //companyAddIDCont);
+            compElements.put(1, companyInfoEmplFinal);
             compElements.put(2, iInfor); // title
         }
         secondPart = new TableRowBox(configRow2v2, 0, 0);
@@ -295,7 +290,7 @@ public class GenericPayslipLayout implements PayslipLayout {
         fourthPart =  new TableRowBox(configRow2v1,0,0);
             Map<Integer, ElementBox> sumUpElements = new HashMap<>();
             {
-                sumUpElements.put(1, new SumUpSalaryPayslipBox(sumUpSalaryPayslipBox.getSumUpSalaryTable1())); //companyAddIDCont); iSumUpr
+                sumUpElements.put(1, new SumUpSalaryPayslipBox(sumUpSalaryPayslipBox.getSumUpSalaryTable1()));
             }
             evalBelowTable.add("SumUpTable1");
             int rnd = model.getRandom().nextInt(4);
@@ -323,7 +318,7 @@ public class GenericPayslipLayout implements PayslipLayout {
             fourthPart =  new TableRowBox(configRow1v1,0,0);
             Map<Integer, ElementBox> sumUpElements = new HashMap<>();
             {
-                sumUpElements.put(1, new SumUpSalaryPayslipBox(sumUpSalaryPayslipBox.getSumUpSalaryTable2())); //companyAddIDCont); iSumUpr
+                sumUpElements.put(1, new SumUpSalaryPayslipBox(sumUpSalaryPayslipBox.getSumUpSalaryTable2()));
             }
             evalBelowTable.add("SumUpTable2");
             for(int i =0; i < sumUpElements.size(); i++)

@@ -438,7 +438,6 @@ public class ProductContainer {
                 // 8x qty if price < 250
                 quantity = (product.getPrice().compareTo(BigDecimal.valueOf(250)) < 0) ? quantity * 8 : quantity;
                 product.setQuantity(quantity);
-                product.setCurrency(ctx.getCurrency());
 
                 // add tax for each item if taxAvailable
                 if (taxAvailable) {
@@ -462,7 +461,6 @@ public class ProductContainer {
                 BigDecimal price = BigDecimal.valueOf(10 + ctx.getRandom().nextInt(200));
 
                 shippingProduct.setName((ctx.getRandom().nextBoolean()) ? "Shipping" : "SHIPPING");
-                shippingProduct.setCurrency(ctx.getCurrency());
                 shippingProduct.setQuantity(1);
                 shippingProduct.setPrice(price);
                 // vat and discount for shipping are always 0, the default rates of a product

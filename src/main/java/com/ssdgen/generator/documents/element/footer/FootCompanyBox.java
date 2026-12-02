@@ -20,17 +20,13 @@ import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.font.PDFont;
 
 import javax.xml.stream.XMLStreamWriter;
-import java.awt.Color;
 import java.util.Map;
 
 public class FootCompanyBox extends ElementBox {
 
     private final PDFont fontN;
     private final PDFont fontB;
-    private final PDFont fontI;
     private final float fontSizeSmall;
-    private final float fontSizeBig;
-    private final Color fontColor;
     private final float width;
 
     private final InvoiceModel model;
@@ -39,15 +35,12 @@ public class FootCompanyBox extends ElementBox {
 
     private VerticalContainer vContainer;
 
-    public FootCompanyBox(PDFont fontN, PDFont fontB, PDFont fontI,
-            float fontSizeSmall, float fontSizeBig, Color fontColor, float width,
+    public FootCompanyBox(PDFont fontN, PDFont fontB,
+            float fontSizeSmall, float width,
             InvoiceModel model, InvoiceAnnotModel annot, Map<String, Boolean> proba) throws Exception {
         this.fontN = fontN;
         this.fontB = fontB;
-        this.fontI = fontI;
         this.fontSizeSmall = fontSizeSmall;
-        this.fontSizeBig = fontSizeBig;
-        this.fontColor = fontColor;
         this.width = width;
 
         this.model = model;
@@ -117,11 +110,6 @@ public class FootCompanyBox extends ElementBox {
     }
 
     @Override
-    public void setHeight(float height) throws Exception {
-        throw new Exception("Not allowed");
-    }
-
-    @Override
     public void translate(float offsetX, float offsetY) {
         vContainer.translate(offsetX, offsetY);
     }
@@ -129,10 +117,6 @@ public class FootCompanyBox extends ElementBox {
     @Override
     public void build(PDPageContentStream stream, XMLStreamWriter writer) throws Exception {
         vContainer.build(stream, writer);
-    }
-
-    public void alignElements(HAlign align) {
-        vContainer.alignElements(align, this.width);
     }
 
     public void alignElements(HAlign align, float width) {

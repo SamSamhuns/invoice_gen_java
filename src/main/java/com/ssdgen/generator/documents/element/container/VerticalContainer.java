@@ -59,10 +59,6 @@ public class VerticalContainer extends ElementBox {
         this.backgroundColor = color;
     }
 
-    public void alignElements(HAlign align) {
-        alignElements(align, maxWidth);
-    }
-
     /** Aligns each element in a width that starts at the left side of the container. LEFT is the default. */
     public void alignElements(HAlign align, float width) {
         for (ElementBox element : elements) {
@@ -111,10 +107,8 @@ public class VerticalContainer extends ElementBox {
         }
     }
 
-    @Override
-    public void setHeight(float height) throws Exception {
+    public void setHeight(float height) {
         this.box.setHeight(height);
-        // throw new Exception("Not allowed");
     }
 
     @Override

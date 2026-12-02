@@ -25,32 +25,16 @@ public class ContactNumber {
         return phoneLabel;
     }
 
-    public void setPhoneLabel(String phoneLabel) {
-        this.phoneLabel = phoneLabel;
-    }
-
     public String getPhoneValue() {
         return phoneValue;
-    }
-
-    public void setPhoneValue(String phoneValue) {
-        this.phoneValue = phoneValue;
     }
 
     public String getFaxLabel() {
         return faxLabel;
     }
 
-    public void setFaxLabel(String faxLabel) {
-        this.faxLabel = faxLabel;
-    }
-
     public String getFaxValue() {
         return faxValue;
-    }
-
-    public void setFaxValue(String faxValue) {
-        this.faxValue = faxValue;
     }
 
     @Override

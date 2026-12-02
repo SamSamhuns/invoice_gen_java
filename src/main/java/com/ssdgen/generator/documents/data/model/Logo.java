@@ -77,10 +77,6 @@ public class Logo {
         return Normalizer.normalize(name, Normalizer.Form.NFC).replace(' ', '_').replace(".", "").replace(",", "");
     }
 
-    public static List<Logo> getLogoList() {
-        return logoIndex.get().all();
-    }
-
     public Logo(GenerationContext ctx, String companyName) {
         Logos index = logoIndex.get();
         List<Logo> electibleLogos = index.byCountry().getOrDefault(ctx.getCountry(), Map.of())

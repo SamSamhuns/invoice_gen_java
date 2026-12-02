@@ -8,10 +8,7 @@ import com.ssdgen.generator.documents.layout.InvoiceLayout;
 import com.ssdgen.generator.documents.data.model.InvoiceModel;
 import com.ssdgen.generator.documents.data.model.InvoiceAnnotModel;
 import com.ssdgen.generator.documents.data.model.PaymentInfo;
-import com.ssdgen.generator.documents.data.model.Client;
-import com.ssdgen.generator.documents.data.model.Address;
 import com.ssdgen.generator.documents.data.model.Company;
-import com.ssdgen.generator.documents.data.model.IDNumbers;
 import com.ssdgen.generator.documents.data.model.ProductContainer;
 
 import com.ssdgen.generator.documents.element.ElementBox;
@@ -83,13 +80,9 @@ public class MaterielnetLayout implements InvoiceLayout {
 
         // set frequently accessed vars
         Random rnd = model.getRandom();
-        Client client = model.getClient();
         Company company = model.getCompany();
         PaymentInfo payment = model.getPaymentInfo();
         ProductContainer pc = model.getProductContainer();
-        IDNumbers idNumbers = company.getIdNumbers();
-        Address address = company.getAddress();
-        String cur = pc.getCurrency();
 
         // get gen config probability map loading from config json file, int value out of 100, 60 -> 60% proba
         Map<String, Boolean> proba = HelperCommon.getMatchedConfigMap(model.getConfigMaps(), this.name(), rnd);
@@ -107,7 +100,6 @@ public class MaterielnetLayout implements InvoiceLayout {
         float leftPageMargin = 25;
         float rightPageMargin = 25;
         float topPageMargin = 15;
-        float bottomPageMargin = 15;
 
         // colors
         Color white = Color.WHITE;
@@ -162,7 +154,7 @@ public class MaterielnetLayout implements InvoiceLayout {
         float columnWidth = (pageWidth - leftPageMargin - rightPageMargin - 2 * 30) / 3;
 
         // Vendor/Company Address
-        VendorInfoBox vendorInfoBox = new VendorInfoBox(fontN,fontB,fontI,8,10,columnWidth,lineStrokeColor,model,annot,proba);
+        VendorInfoBox vendorInfoBox = new VendorInfoBox(fontN,fontB,8,10,columnWidth,lineStrokeColor,model,annot,proba);
         vendorInfoBox.translate(leftPageMargin, addresses_top);
         vendorInfoBox.build(stream,writer);
 
@@ -183,14 +175,14 @@ public class MaterielnetLayout implements InvoiceLayout {
         // Billing Address, right of the vendor box and of the order number below it (VAL-7)
         float billX = leftPageMargin + Math.max(vendorInfoBox.getBBox().getWidth(), orderNumCont.getBBox().getWidth()) + 30;
         float billY = addresses_top;
-        BillingInfoBox billingInfoBox = new BillingInfoBox(fontN,fontNB,fontI,9,9,columnWidth,lineStrokeColor,model,annot,proba);
+        BillingInfoBox billingInfoBox = new BillingInfoBox(fontN,fontNB,9,9,columnWidth,lineStrokeColor,model,annot,proba);
         billingInfoBox.translate(billX, billY);
         billingInfoBox.build(stream,writer);
 
         // Shipping Address
         float shipX = billX+billingInfoBox.getBBox().getWidth()+30;
         float shipY = addresses_top;
-        ShippingInfoBox shippingInfoBox = new ShippingInfoBox(fontN,fontNB,fontI,9,9,columnWidth,lineStrokeColor,model,annot,proba);
+        ShippingInfoBox shippingInfoBox = new ShippingInfoBox(fontN,fontNB,9,9,columnWidth,lineStrokeColor,model,annot,proba);
         shippingInfoBox.translate(shipX, shipY);
         shippingInfoBox.build(stream,writer);
 
@@ -203,7 +195,7 @@ public class MaterielnetLayout implements InvoiceLayout {
         float tableTopPosY = lowestY - 10;
         float tableWidth = pageWidth-rightPageMargin-leftPageMargin;
         ProductTableBox productTableBox = new ProductTableBox(
-                12, fontN, fontB, fontI, 8, 8, 600, lineStrokeColor, tableTopPosX, tableTopPosY, tableWidth, model, annot, proba);
+                12, fontN, fontB, 8, 8, 600, lineStrokeColor, tableTopPosX, tableTopPosY, tableWidth, model, annot, proba);
         productTableBox.build(stream,writer);
 
         // table footer totals,taxes,discounts info
@@ -256,7 +248,7 @@ public class MaterielnetLayout implements InvoiceLayout {
             float pAY = productTableBox.getBBox().getPosY() - productTableBox.getBBox().getHeight() - 10;
 
             proba.put("vendor_tax_number_top", false);
-            PaymentInfoBox paymentBox = new PaymentInfoBox(fontN,fontB,fontI,9,10,pAW,lineStrokeColor,model,annot,proba);
+            PaymentInfoBox paymentBox = new PaymentInfoBox(fontN,fontB,9,10,pAW,lineStrokeColor,model,annot,proba);
             if (pAY - paymentBox.getBBox().getHeight() >= footerPosY + 23) {
                 paymentBox.translate(pAX, pAY);
                 paymentBox.build(stream,writer);
@@ -335,7 +327,7 @@ public class MaterielnetLayout implements InvoiceLayout {
         // Footer company info
         if (proba.get("vendor_info_footer")) {
             int fSize = 7 + rnd.nextInt(3);
-            FootCompanyBox footCompanyBox = new FootCompanyBox(fontN,fontB,fontI,fSize,fSize+1,themeColor, pageWidth-leftPageMargin-rightPageMargin,model,annot,proba);
+            FootCompanyBox footCompanyBox = new FootCompanyBox(fontN,fontB,fSize, pageWidth-leftPageMargin-rightPageMargin,model,annot,proba);
             float fW = footCompanyBox.getBBox().getWidth();
             footCompanyBox.alignElements(HAlign.CENTER, fW);
             footCompanyBox.translate(pageMiddleX-fW/2,82);

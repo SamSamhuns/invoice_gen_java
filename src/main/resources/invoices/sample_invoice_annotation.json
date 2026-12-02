@@ -38,7 +38,6 @@
     "description": "Item Description",
     "item_code": "Item code i.e. sku, ean",
     "quantity": "Item Quantity",
-    "unit": "Item unit i.e. hours, lbs, kgs",
     "unit_price": "Price per unit, the number only",
     "discount": "Discount Amount, the number only",
     "discount_rate": "Discount Rate",

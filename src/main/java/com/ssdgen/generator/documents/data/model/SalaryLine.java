@@ -44,14 +44,6 @@ public class SalaryLine {
         return employerContributions;
     }
 
-    public void setCodeElement(int codeElement) {
-        this.codeElement = codeElement;
-    }
-
-    public void setHeading(String heading) {
-        this.heading = heading;
-    }
-
     public void setBase(BigDecimal base) {
         this.base = base;
     }
@@ -62,10 +54,6 @@ public class SalaryLine {
 
     public void setEmployeeContributions(BigDecimal employeeContributions) {
         this.employeeContributions = employeeContributions;
-    }
-
-    public void setEmployerRate(BigDecimal employerRate) {
-        this.employerRate = employerRate;
     }
 
     public void setEmployerContributions(BigDecimal employerContributions) {

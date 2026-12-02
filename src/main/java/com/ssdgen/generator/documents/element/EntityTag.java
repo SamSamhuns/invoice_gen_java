@@ -34,7 +34,6 @@ public enum EntityTag {
     STOA, // TOA/APE (NAF) code
     SRCS, // RCS number
     SWEB, // website
-    SEMAIL, // email address
     SCN, // phone number
     SFAX, // fax number
 

@@ -26,7 +26,6 @@ public class StampBox extends ElementBox {
     private final float alpha;
     private double rotAngle;
 
-    private final InvoiceModel model;
     private final PDDocument document;
     private final Company company;
     private final Map<String, Boolean> proba;
@@ -45,7 +44,6 @@ public class StampBox extends ElementBox {
         this.alpha = alpha;
         this.rotAngle = 10 + rnd.nextInt(130);
 
-        this.model = model;
         this.document = document;
         this.company = company;
         this.proba = proba;
@@ -87,11 +85,6 @@ public class StampBox extends ElementBox {
 
     @Override
     public void setWidth(float width) throws Exception {
-        throw new Exception("Not allowed");
-    }
-
-    @Override
-    public void setHeight(float height) throws Exception {
         throw new Exception("Not allowed");
     }
 

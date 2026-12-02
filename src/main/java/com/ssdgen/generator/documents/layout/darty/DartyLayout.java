@@ -9,9 +9,7 @@ import com.ssdgen.generator.documents.data.model.InvoiceModel;
 import com.ssdgen.generator.documents.data.model.InvoiceAnnotModel;
 import com.ssdgen.generator.documents.data.model.PaymentInfo;
 import com.ssdgen.generator.documents.data.model.Client;
-import com.ssdgen.generator.documents.data.model.Address;
 import com.ssdgen.generator.documents.data.model.Company;
-import com.ssdgen.generator.documents.data.model.IDNumbers;
 import com.ssdgen.generator.documents.data.model.ProductContainer;
 
 import com.ssdgen.generator.documents.element.ElementBox;
@@ -90,10 +88,6 @@ public class DartyLayout implements InvoiceLayout {
         PaymentInfo payment = model.getPaymentInfo();
         ProductContainer pc = model.getProductContainer();
 
-        IDNumbers idNumbers = company.getIdNumbers();
-        Address address = company.getAddress();
-        String cur = pc.getCurrency();
-
         // get gen config probability map loading from config json file, int value out of 100, 60 -> 60% proba
         Map<String, Boolean> proba = HelperCommon.getMatchedConfigMap(model.getConfigMaps(), this.name(), rnd);
 
@@ -101,7 +95,6 @@ public class DartyLayout implements InvoiceLayout {
         HelperCommon.PDCustomFonts fontSet = HelperCommon.getRandomPDFontFamily(document, rnd);
         PDFont fontN = fontSet.getFontNormal();
         PDFont fontB = fontSet.getFontBold();
-        PDFont fontI = fontSet.getFontItalic();
         PDFont fontNB = (rnd.nextBoolean()) ? fontN : fontB;
 
         float pageWidth = page.getMediaBox().getWidth();
@@ -141,7 +134,7 @@ public class DartyLayout implements InvoiceLayout {
         logoImgBox.build(stream,writer);
 
         // Vendor/Company Address
-        VendorInfoBox vendorInfoBox = new VendorInfoBox(fontN,fontB,fontI,9,10,300,lineStrokeColor,model,annot,proba);
+        VendorInfoBox vendorInfoBox = new VendorInfoBox(fontN,fontB,9,10,300,lineStrokeColor,model,annot,proba);
         vendorInfoBox.translate(posLogoX, posLogoY-logoImgBox.getBBox().getHeight()-5);
         vendorInfoBox.build(stream,writer);
 
@@ -164,7 +157,7 @@ public class DartyLayout implements InvoiceLayout {
         // ship head outside
         new RotatedTextBox(fontNB, 9, posBHX-20, pageHeight-80,  90f, pageWidth, client.getShippingHead()).build(stream,writer);
         model.getClient().setShippingHead("");
-        ShippingInfoBox shippingInfoBox = new ShippingInfoBox(fontN,fontNB,fontI,9,9,250,lineStrokeColor,model,annot,proba);
+        ShippingInfoBox shippingInfoBox = new ShippingInfoBox(fontN,fontNB,9,9,250,lineStrokeColor,model,annot,proba);
         shippingInfoBox.translate(shipX, shipY);
         shippingInfoBox.build(stream,writer);
 
@@ -172,7 +165,7 @@ public class DartyLayout implements InvoiceLayout {
         // bill head outside
         new RotatedTextBox(fontNB, 9, posBHX-20, pageHeight-170, 90f, pageWidth, client.getBillingHead()).build(stream,writer);
         model.getClient().setBillingHead("");
-        BillingInfoBox billingInfoBox = new BillingInfoBox(fontN,fontNB,fontI,9,9,250,lineStrokeColor,model,annot,proba);
+        BillingInfoBox billingInfoBox = new BillingInfoBox(fontN,fontNB,9,9,250,lineStrokeColor,model,annot,proba);
         billingInfoBox.translate(billX, billY);
         billingInfoBox.build(stream,writer);
         // restore actual addresses_bordered
@@ -219,7 +212,7 @@ public class DartyLayout implements InvoiceLayout {
         float tableTopPosY = 580;
         float tableWidth = pageWidth-rightPageMargin-leftPageMargin;
         ProductTableBox productTableBox = new ProductTableBox(
-                fontN, fontB, fontI, 8, 8, 600, lineStrokeColor, tableTopPosX, tableTopPosY, tableWidth, model, annot, proba);
+                fontN, fontB, 8, 8, 600, lineStrokeColor, tableTopPosX, tableTopPosY, tableWidth, model, annot, proba);
         productTableBox.build(stream,writer);
 
         // payment and table bottom info
@@ -249,7 +242,7 @@ public class DartyLayout implements InvoiceLayout {
         // Footer company info
         if (proba.get("vendor_info_footer")) {
             int fSize = 7 + rnd.nextInt(3);
-            FootCompanyBox footCompanyBox = new FootCompanyBox(fontN,fontB,fontI,fSize,fSize+1,themeColor, pageWidth-leftPageMargin-rightPageMargin,model,annot,proba);
+            FootCompanyBox footCompanyBox = new FootCompanyBox(fontN,fontB,fSize, pageWidth-leftPageMargin-rightPageMargin,model,annot,proba);
             float fW = footCompanyBox.getBBox().getWidth();
             footCompanyBox.alignElements(HAlign.CENTER, fW);
             footerTop = Math.max(60, footerTop + 2 + footCompanyBox.getBBox().getHeight());
@@ -265,7 +258,7 @@ public class DartyLayout implements InvoiceLayout {
             float pAY = footerInfoBottom - 15;
 
             proba.put("vendor_tax_number_top", proba.get("vendor_address_tax_number"));
-            paymentBox = new PaymentInfoBox(fontN,fontB,fontI,9,10,pAW,lineStrokeColor,model,annot,proba);
+            paymentBox = new PaymentInfoBox(fontN,fontB,9,10,pAW,lineStrokeColor,model,annot,proba);
             if (pAY - paymentBox.getBBox().getHeight() >= footerTop + 3) {
                 paymentBox.translate(pAX, pAY);
                 paymentBox.build(stream,writer);

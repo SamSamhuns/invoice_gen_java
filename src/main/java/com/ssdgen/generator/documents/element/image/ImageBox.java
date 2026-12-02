@@ -27,10 +27,6 @@ public class ImageBox extends ElementBox {
         this(image, posX, posY, image.getWidth(), image.getHeight(), 1.0f, text);
     }
 
-    public ImageBox(PDImageXObject image, float posX, float posY, float alpha, String text) {
-        this(image, posX, posY, image.getWidth(), image.getHeight(), alpha, text);
-    }
-
     public ImageBox(PDImageXObject image, float posX, float posY, float width, float height, String text) {
         this(image, posX, posY, width, height, 1.0f, text);
     }
@@ -60,7 +56,6 @@ public class ImageBox extends ElementBox {
         }
     }
 
-    @Override
     public void setHeight(float height) {
         float scale = height / box.getHeight();
         box.setHeight(box.getHeight() * scale);

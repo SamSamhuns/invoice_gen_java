@@ -28,7 +28,6 @@ public class CompleteInformation {
 
     public void UpdateInformation(ElementaryInfo content, int newp1x, int newp1y, int newp2x, int newp2y) {
         this.contentList.add(content);
-        // Collections.sort(this.contentList);
         this.contents = "";
         for (int i = 0; i < contentList.size(); i++) {
             if (i != 0)

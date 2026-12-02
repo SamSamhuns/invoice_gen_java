@@ -30,11 +30,9 @@ import java.util.Locale;
 public class EmployeeInfoPayslipBox extends ElementBox {
 
     private PDFont font;
-    private PDFont fontB;
     private float fontSize;
     private PayslipModel model;
     private VerticalContainer container;
-    private HorizontalContainer hcontainer;
     private List<String> listOptClasses;
     private PayslipAnnotModel annot;
     // The formats of the pay period, and of the first and the last day of the period
@@ -49,24 +47,18 @@ public class EmployeeInfoPayslipBox extends ElementBox {
      */
     private static final float JOB_WIDTH = 160f;
 
-    public EmployeeInfoPayslipBox(HorizontalContainer hcontainer) {
-        this.hcontainer = hcontainer;
-    }
-
     public EmployeeInfoPayslipBox(VerticalContainer container) {
         this.container = container;
     }
 
     /** The annotation gets the text of each block that the page shows. Call a block method only for such a block. */
-    public EmployeeInfoPayslipBox(PDFont font, PDFont fontB, float fontSize, PayslipModel model,
+    public EmployeeInfoPayslipBox(PDFont font, float fontSize, PayslipModel model,
             PayslipAnnotModel annot) {
         this.font = font;
-        this.fontB = fontB;
         this.fontSize = fontSize;
         this.model = model;
         this.annot = annot;
         this.container = new VerticalContainer(0, 0, 0);
-        this.hcontainer = new HorizontalContainer(0, 0);
     }
 
     // The text that the page shows for a value in the font of the values
@@ -507,7 +499,7 @@ public class EmployeeInfoPayslipBox extends ElementBox {
     }
 
     public VerticalContainer getEmployeeInformationTable1() throws Exception {
-        float[] configRow = { 70f, 70f, 70f };
+        float[] configRow = { 70f };
         SimpleTextBox emptyBox = new SimpleTextBox(font, fontSize, 0, 0, "", Color.BLACK, null, HAlign.CENTER);
 
         VerticalContainer idContainer = new VerticalContainer(0, 0, 0);
@@ -552,9 +544,6 @@ public class EmployeeInfoPayslipBox extends ElementBox {
     }
 
     public VerticalContainer getEmployeeInformationTable2() throws Exception {
-        float[] configRow = { 70f };
-        SimpleTextBox emptyBox = new SimpleTextBox(font, fontSize, 0, 0, "", Color.BLACK, null, HAlign.CENTER);
-
         VerticalContainer idContainer = new VerticalContainer(0, 0, 0);
         HorizontalContainer ligne1 = new HorizontalContainer(0, 0);
         HorizontalContainer ligne2 = new HorizontalContainer(0, 0);
@@ -745,7 +734,6 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         idContainer.addElement(new HorizontalLineBox(0, 0, (configRow[0] + configRow[1] + configRow[2] + configRow[3]
                 + configRow[4] + configRow[5]), 0));
 
-        // Ecquis
         SimpleTextBox Label4 = new SimpleTextBox(font, fontSize, 0, 0,
                 model.getEmployeeInformation().getMinCoeffLabel());
         Label4.setPadding(2, 0, 2, 2);
@@ -792,7 +780,6 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         idContainer.addElement(new HorizontalLineBox(0, 0, (configRow[0] + configRow[1] + configRow[2] + configRow[3]
                 + configRow[4] + configRow[5]), 0));
 
-        // Encours
         SimpleTextBox Label5 = new SimpleTextBox(font, fontSize, 0, 0, model.getEmployeeInformation().getMincoef());
         Label5.setPadding(2, 0, 2, 2);
         Label5.setWidth(configRow[0]);
@@ -834,23 +821,20 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         idContainer.addElement(ligne2);
         idContainer.addElement(new HorizontalLineBox(0, 0, (configRow[0] + configRow[1] + configRow[2] + configRow[3]
                 + configRow[4] + configRow[5]), 0));
-        idContainer.addElement(new VerticalLineBox(0, 0, 0, idContainer.getBBox().getHeight())); // sumUp.getBBox().getPosY()
-        idContainer.addElement(new VerticalLineBox(0, 0, configRow[0], idContainer.getBBox().getHeight())); // sumUp.getBBox().getPosY()
+        idContainer.addElement(new VerticalLineBox(0, 0, 0, idContainer.getBBox().getHeight()));
+        idContainer.addElement(new VerticalLineBox(0, 0, configRow[0], idContainer.getBBox().getHeight()));
         idContainer.addElement(
-                new VerticalLineBox(0, 0, (configRow[0] + configRow[1]), idContainer.getBBox().getHeight())); // sumUp.getBBox().getPosY()
+                new VerticalLineBox(0, 0, (configRow[0] + configRow[1]), idContainer.getBBox().getHeight()));
         idContainer.addElement(new VerticalLineBox(0, 0, (configRow[0] + configRow[1] + configRow[2]),
-                idContainer.getBBox().getHeight())); // sumUp.getBBox().getPosY()
+                idContainer.getBBox().getHeight()));
         idContainer.addElement(new VerticalLineBox(0, 0, (configRow[0] + configRow[1] + configRow[2] + configRow[3]),
-                idContainer.getBBox().getHeight())); // sumUp.getBBox().getPosY()
+                idContainer.getBBox().getHeight()));
         idContainer.addElement(
                 new VerticalLineBox(0, 0, (configRow[0] + configRow[1] + configRow[2] + configRow[3] + configRow[4]),
-                        idContainer.getBBox().getHeight())); // sumUp.getBBox().getPosY()
+                        idContainer.getBBox().getHeight()));
         idContainer.addElement(new VerticalLineBox(0, 0,
                 (configRow[0] + configRow[1] + configRow[2] + configRow[3] + configRow[4] + configRow[5]),
-                idContainer.getBBox().getHeight())); // sumUp.getBBox().getPosY()
-
-        // idContainer.addElement(new VerticalLineBox(0,0, 510f,
-        // idContainer.getBBox().getHeight())); // sumUp.getBBox().getPosY()
+                idContainer.getBBox().getHeight()));
 
         // The space keeps the top line apart from the text above the table (TEST-7)
         firstPart2.addElement(new EmployeeInfoPayslipBox(concatContainersVertically(new ElementBox[] { lineSpace(),
@@ -890,37 +874,21 @@ public class EmployeeInfoPayslipBox extends ElementBox {
 
     @Override
     public BoundingBox getBBox() {
-        if (container != null)
-            return container.getBBox();
-        return hcontainer.getBBox();
+        return container.getBBox();
     }
 
     @Override
     public void setWidth(float width) throws Exception {
-        if (container == null)
-            hcontainer.getBBox().setWidth(width);
-        else
-            container.getBBox().setWidth(width);
-    }
-
-    @Override
-    public void setHeight(float height) throws Exception {
-        throw new Exception("Not allowed");
+        container.getBBox().setWidth(width);
     }
 
     @Override
     public void translate(float offsetX, float offsetY) {
-        if (container == null)
-            hcontainer.translate(offsetX, offsetY);
-        else
-            container.translate(offsetX, offsetY);
+        container.translate(offsetX, offsetY);
     }
 
     @Override
     public void build(PDPageContentStream stream, XMLStreamWriter writer) throws Exception {
-        if (container == null)
-            hcontainer.build(stream, writer);
-        else
-            container.build(stream, writer);
+        container.build(stream, writer);
     }
 }

@@ -27,15 +27,12 @@ public class CompanyInfoBox extends ElementBox {
     private float fontSize;
     private Model model;
     private VerticalContainer container;
-    private HorizontalContainer hcontainer;
     private PDImageXObject logo;
     private IDNumbers idnumObj;
     private String[] idNames;
     private List<String> contactOptClasses;
     private static final List<String[]> idNumbersOrder = new ArrayList<>();
     static {
-        // idNumbersOrder.add(new String[] {"Siret", "Toa", "Vat"} );
-
         idNumbersOrder.add(new String[] { "Cid", "Vat" });
         idNumbersOrder.add(new String[] { "Vat" });
         idNumbersOrder.add(new String[] { "Rcs", "Vat" });
@@ -43,10 +40,6 @@ public class CompanyInfoBox extends ElementBox {
         idNumbersOrder.add(new String[] { "Toa", "Siret", "Vat" });
         idNumbersOrder.add(new String[] { "Toa", "Cid", "Vat" });
         idNumbersOrder.add(new String[] { "Toa", "Rcs", "Siret", "Vat" });
-    }
-
-    public CompanyInfoBox(HorizontalContainer hcontainer) {
-        this.hcontainer = hcontainer;
     }
 
     public CompanyInfoBox(VerticalContainer container) {
@@ -60,15 +53,8 @@ public class CompanyInfoBox extends ElementBox {
         this.fontSize = fontSize;
         this.model = model;
         this.container = new VerticalContainer(0, 0, 0);
-        this.hcontainer = new HorizontalContainer(0, 0);
         this.idnumObj = model.getCompany().getIdNumbers();
         this.logo = HelperCommon.loadImage(document, "common/logo/" + model.getCompany().getLogo().getFullPath());
-        this.init();
-    }
-
-    private void init() throws Exception {
-        container.addElement(concatContainersVertically(new ElementBox[] { getLogoBox(40, Color.GRAY),
-                getCompanyAddressBlock(), getCompanyContactBlock(), getCompanyIdBlock() }));
     }
 
     public ImageBox getLogoBox(float height, Color color) {
@@ -192,7 +178,6 @@ public class CompanyInfoBox extends ElementBox {
                     model.getCompany().getContact().getPhoneValue(), EntityTag.SCN);
             phoneValue.setPadding(5, 0, 0, 0);
             phoneContainer.addElement(phoneValue);
-            // phoneContainer.setBackgroundColor(Color.PINK);
             contactContainer.addElement(phoneContainer);
             contactOptClasses.add("phone");
         }
@@ -210,19 +195,6 @@ public class CompanyInfoBox extends ElementBox {
             faxContainer.addElement(faxValue);
             contactContainer.addElement(faxContainer);
             contactOptClasses.add("fax");
-        }
-
-        if (model.getCompany().getEmail() != null && model.getCompany().getEmail().length() > 0) {
-            HorizontalContainer emailContainer = new HorizontalContainer(0, 0);
-            SimpleTextBox emailLabel = new SimpleTextBox(font, fontSize, 0, 0, "Email");
-            emailLabel.setPadding(0, 0, 10, 0);
-            emailContainer.addElement(emailLabel);
-            SimpleTextBox emailValue = new SimpleTextBox(font, fontSize, 0, 0,
-                    model.getCompany().getEmail(), EntityTag.SEMAIL);
-            emailValue.setPadding(5, 0, 0, 0);
-            emailContainer.addElement(emailValue);
-            contactContainer.addElement(emailContainer);
-            contactOptClasses.add("Email");
         }
 
         if (model.getCompany().getWebsite() != null && model.getCompany().getWebsite().length() > 0) {
@@ -272,17 +244,6 @@ public class CompanyInfoBox extends ElementBox {
             faxValue.setPadding(2, 0, 0, 0);
             contactContainer.addElement(faxValue);
             contactOptClasses.add("fax");
-        }
-
-        if (model.getCompany().getEmail() != null && model.getCompany().getEmail().length() > 0) {
-            SimpleTextBox emailLabel = new SimpleTextBox(font, fontSize, 0, 0, "Email");
-            emailLabel.setPadding(0, 0, 10, 0);
-            contactContainer.addElement(emailLabel);
-            SimpleTextBox emailValue = new SimpleTextBox(font, fontSize, 0, 0,
-                    model.getCompany().getEmail(), EntityTag.SEMAIL);
-            emailValue.setPadding(5, 0, 0, 0);
-            contactContainer.addElement(emailValue);
-            contactOptClasses.add("Email");
         }
 
         if (model.getCompany().getWebsite() != null && model.getCompany().getWebsite().length() > 0) {
@@ -408,38 +369,22 @@ public class CompanyInfoBox extends ElementBox {
 
     @Override
     public BoundingBox getBBox() {
-        if (container != null)
-            return container.getBBox();
-        return hcontainer.getBBox();
+        return container.getBBox();
     }
 
     @Override
     public void setWidth(float width) throws Exception {
-        if (container == null)
-            hcontainer.getBBox().setWidth(width);
-        else
-            container.getBBox().setWidth(width);
-    }
-
-    @Override
-    public void setHeight(float height) throws Exception {
-        throw new Exception("Not allowed");
+        container.getBBox().setWidth(width);
     }
 
     @Override
     public void translate(float offsetX, float offsetY) {
-        if (container == null)
-            hcontainer.translate(offsetX, offsetY);
-        else
-            container.translate(offsetX, offsetY);
+        container.translate(offsetX, offsetY);
     }
 
     @Override
     public void build(PDPageContentStream stream, XMLStreamWriter writer) throws Exception {
-        if (container == null)
-            hcontainer.build(stream, writer);
-        else
-            container.build(stream, writer);
+        container.build(stream, writer);
     }
 
     public String[] getIdNames() {

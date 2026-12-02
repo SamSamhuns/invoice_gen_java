@@ -18,15 +18,12 @@ public class InvoiceDate {
     private String valueOrder;
     private String labelShipping;
     private String valueShipping;
-    private String labelPayment;
-    private String valuePayment;
     private String labelPaymentDue;
     private String valuePaymentDue;
 
     public InvoiceDate(String labelInvoice, String valueInvoice,
             String labelOrder, String valueOrder,
             String labelShipping, String valueShipping,
-            String labelPayment, String valuePayment,
             String labelPaymentDue, String valuePaymentDue) {
         this.labelInvoice = labelInvoice;
         this.valueInvoice = valueInvoice;
@@ -34,8 +31,6 @@ public class InvoiceDate {
         this.valueOrder = valueOrder;
         this.labelShipping = labelShipping;
         this.valueShipping = valueShipping;
-        this.labelPayment = labelPayment;
-        this.valuePayment = valuePayment;
         this.labelPaymentDue = labelPaymentDue;
         this.valuePaymentDue = valuePaymentDue;
     }
@@ -60,64 +55,24 @@ public class InvoiceDate {
         return labelOrder;
     }
 
-    public void setLabelOrder(String labelOrder) {
-        this.labelOrder = labelOrder;
-    }
-
     public String getValueOrder() {
         return valueOrder;
-    }
-
-    public void setValueOrder(String valueOrder) {
-        this.valueOrder = valueOrder;
     }
 
     public String getLabelShipping() {
         return labelShipping;
     }
 
-    public void setLabelShipping(String labelShipping) {
-        this.labelShipping = labelShipping;
-    }
-
     public String getValueShipping() {
         return valueShipping;
-    }
-
-    public void setValueShipping(String valueShipping) {
-        this.valueShipping = valueShipping;
-    }
-
-    public String getLabelPayment() {
-        return labelPayment;
-    }
-
-    public void setLabelPayment(String labelPayment) {
-        this.labelPayment = labelPayment;
-    }
-
-    public String getValuePayment() {
-        return valuePayment;
-    }
-
-    public void setValuePayment(String valuePayment) {
-        this.valuePayment = valuePayment;
     }
 
     public String getLabelPaymentDue() {
         return labelPaymentDue;
     }
 
-    public void setLabelPaymentDue(String labelPaymentDue) {
-        this.labelPaymentDue = labelPaymentDue;
-    }
-
     public String getValuePaymentDue() {
         return valuePaymentDue;
-    }
-
-    public void setValuePaymentDue(String valuePaymentDue) {
-        this.valuePaymentDue = valuePaymentDue;
     }
 
     @Override
@@ -129,8 +84,6 @@ public class InvoiceDate {
                 ", valueOrder='" + valueOrder + '\'' +
                 ", labelShipping='" + labelShipping + '\'' +
                 ", valueShipping='" + valueShipping + '\'' +
-                ", labelPayment='" + labelPayment + '\'' +
-                ", valuePayment='" + valuePayment + '\'' +
                 ", labelPaymentDue='" + labelPaymentDue + '\'' +
                 ", valuePaymentDue='" + valuePaymentDue + '\'' +
                 '}';
@@ -146,9 +99,7 @@ public class InvoiceDate {
                         DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.ENGLISH),
                         DateTimeFormatter.ofPattern("yyyy, MMM d", Locale.ENGLISH),
                         DateTimeFormatter.ofPattern("yyyy, d MMM", Locale.ENGLISH)),
-                "fr", List.of(
-                        // DateTimeFormatter.ofPattern("dd/MM/yy", Locale.FRENCH),
-                        DateTimeFormatter.ofPattern("d MMM yyyy", Locale.FRENCH)));
+                "fr", List.of(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.FRENCH)));
         private static final Map<String, List<String>> labelsInvoice = Map.of(
                 "fr", List.of("Du", "Date de la facture"),
                 "en", List.of("Invoice Date", "Date", "Dated"));
@@ -158,9 +109,6 @@ public class InvoiceDate {
         private static final Map<String, List<String>> labelsShipping = Map.of(
                 "fr", List.of("Expédié le", "Date d'expédition"),
                 "en", List.of("Shipping date", "Shipment date", "Date of Shipment", "Shipped On"));
-        private static final Map<String, List<String>> labelsPayment = Map.of(
-                "fr", List.of("Payé le", "Date de paiement"),
-                "en", List.of("Payment date", "Date of Payment", "Paid On"));
         private static final Map<String, List<String>> labelsPaymentDue = Map.of(
                 "fr", List.of("Payé le", "Date de paiement"),
                 "en", List.of("Payment Due Date", "Payment Deadline", "Payment Due On", "Payment Due", "Pay By",
@@ -179,7 +127,6 @@ public class InvoiceDate {
             LocalDate paymentDueDate = invoiceDate.plusDays(addedDays);
 
             LocalDate orderDate = paymentDueDate.minusDays(addedDays + 2 + ctx.getRandom().nextInt(30));
-            LocalDate paymentDate = orderDate;
             return new InvoiceDate(
                     ctx.pick(labelsInvoice.get(language)),
                     ctx.pick(formats).format(invoiceDate),
@@ -187,8 +134,6 @@ public class InvoiceDate {
                     ctx.pick(formats).format(orderDate),
                     ctx.pick(labelsShipping.get(language)),
                     ctx.pick(formats).format(shippingDate),
-                    ctx.pick(labelsPayment.get(language)),
-                    ctx.pick(formats).format(paymentDate),
                     ctx.pick(labelsPaymentDue.get(language)),
                     ctx.pick(formats).format(paymentDueDate));
         }

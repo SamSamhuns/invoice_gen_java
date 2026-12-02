@@ -51,8 +51,7 @@ public class InvoiceGenerator {
             Renderer renderer) throws Exception {
 
         GenerationContext ctx = model.getContext();
-        Boolean areInitFieldsNull = true; // if set to false, empty fields are also exported to json annot
-        InvoiceAnnotModel annot = new InvoiceAnnotModel(areInitFieldsNull);
+        InvoiceAnnotModel annot = new InvoiceAnnotModel();
 
         // The files and the document close also when a step fails (STAB-6)
         try (Writer xmlFile = Files.newBufferedWriter(xml, StandardCharsets.UTF_8);

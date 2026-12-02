@@ -65,10 +65,6 @@ public class Stamp {
         return Logo.companyKey(name.endsWith("_rect") ? name.substring(0, name.length() - "_rect".length()) : name);
     }
 
-    public static List<Stamp> getStampList() {
-        return stampIndex.get().all();
-    }
-
     public Stamp(GenerationContext ctx, String companyName) {
         Stamps index = stampIndex.get();
         List<Stamp> electibleStamps = index.byCountry().getOrDefault(ctx.getCountry(), Map.of())

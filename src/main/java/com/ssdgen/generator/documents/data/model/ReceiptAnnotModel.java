@@ -15,10 +15,6 @@ public class ReceiptAnnotModel {
     public static class Total extends InvoiceAnnotModel.Total {
         private String rounding_price;
 
-        public String getRoundingPrice() {
-            return rounding_price;
-        }
-
         public void setRoundingPrice(String roundingPrice) {
             this.rounding_price = roundingPrice;
         }
@@ -29,10 +25,6 @@ public class ReceiptAnnotModel {
     private final InvoiceAnnotModel.Vendor vendor = new InvoiceAnnotModel.Vendor();
     private final List<InvoiceAnnotModel.Item> items = new ArrayList<>();
     private final Total total = new Total();
-
-    public String getTitle() {
-        return title;
-    }
 
     public void setTitle(String title) {
         this.title = title;

@@ -63,8 +63,6 @@ public abstract class ElementBox {
 
     public abstract void setWidth(float width) throws Exception;
 
-    public abstract void setHeight(float height) throws Exception;
-
     public abstract void translate(float offsetX, float offsetY);
 
     public abstract void build(PDPageContentStream stream, XMLStreamWriter writer) throws Exception;

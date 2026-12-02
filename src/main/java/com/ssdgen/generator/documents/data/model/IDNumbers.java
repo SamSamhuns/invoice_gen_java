@@ -41,16 +41,8 @@ public class IDNumbers {
         return vatLabel;
     }
 
-    public void setLabel(String vatLabel) {
-        this.vatLabel = vatLabel;
-    }
-
     public String getVatValue() {
         return vatValue;
-    }
-
-    public void setVatValue(String vatValue) {
-        this.vatValue = vatValue;
     }
 
     public String getCidValue() {

@@ -25,12 +25,10 @@ public class ProductReceiptContainer {
     private final String qtyHead;
     private final String unitPriceHead;
     private final String taxRateHead;
-    private final String taxHead;
     private final String lineTotalHead;
     private final String totalHead;
     private final String taxTotalHead;
     private final String withTaxTotalHead;
-    private final String snHead;
     private String discountHead;
     private String roundedHead;
     private String roundingHead;
@@ -51,8 +49,7 @@ public class ProductReceiptContainer {
 
     public ProductReceiptContainer(String currency, String nameHead, String qtyHead, String unitPriceHead,
             String taxRateHead,
-            String taxHead, String lineTotalHead, String totalHead, String taxTotalHead, String withTaxTotalHead,
-            String snHead,
+            String lineTotalHead, String totalHead, String taxTotalHead, String withTaxTotalHead,
             String discountHead, String roundedHead, String roundingHead, String cashHead, String changeHead,
             String qtyTotalHead, String itemsTotalHead, String GSTHead) {
         this.setCurrency(currency);
@@ -60,12 +57,10 @@ public class ProductReceiptContainer {
         this.qtyHead = qtyHead;
         this.unitPriceHead = unitPriceHead;
         this.taxRateHead = taxRateHead;
-        this.taxHead = taxHead;
         this.lineTotalHead = lineTotalHead;
         this.totalHead = totalHead;
         this.taxTotalHead = taxTotalHead;
         this.withTaxTotalHead = withTaxTotalHead;
-        this.snHead = snHead;
         this.discountHead = discountHead;
         this.roundedHead = roundedHead;
         this.roundingHead = roundingHead;
@@ -143,14 +138,6 @@ public class ProductReceiptContainer {
         return taxRateHead;
     }
 
-    public String getTaxHead() {
-        return taxHead;
-    }
-
-    public String getsnHead() {
-        return snHead;
-    }
-
     public String getLineTotalHead() {
         return lineTotalHead;
     }
@@ -179,10 +166,6 @@ public class ProductReceiptContainer {
         return String.format(Locale.ROOT, "%.2f", this.getTotalDiscount());
     }
 
-    public void setDiscountHead(String discountHead) {
-        this.discountHead = discountHead;
-    }
-
     public void setTotalDiscount(BigDecimal totalDiscount) {
         this.totalDiscount = totalDiscount;
     }
@@ -195,10 +178,6 @@ public class ProductReceiptContainer {
         return totalRounded;
     }
 
-    public void setRoundedHead(String roundedHead) {
-        this.roundedHead = roundedHead;
-    }
-
     public void setTotalRounded(String totalRounded) {
         this.totalRounded = totalRounded;
     }
@@ -209,10 +188,6 @@ public class ProductReceiptContainer {
 
     public String getTotalRounding() {
         return totalRounding;
-    }
-
-    public void setRoundingHead(String roundingHead) {
-        this.roundingHead = roundingHead;
     }
 
     public void setTotalRounding(String totalRounding) {
@@ -233,14 +208,6 @@ public class ProductReceiptContainer {
 
     public String getChange() {
         return change;
-    }
-
-    public void setCashHead(String cashHead) {
-        this.cashHead = cashHead;
-    }
-
-    public void setChangeHead(String changeHead) {
-        this.changeHead = changeHead;
     }
 
     public void setCash(String cash) {
@@ -317,9 +284,6 @@ public class ProductReceiptContainer {
         static final Map<String, List<String>> nameHeads = Map.of(
                 "fr", List.of("Désignation", "Description", "Désignation du Produit"),
                 "en", List.of("Descriptions", "Product Description"));
-        static final Map<String, List<String>> snHeads = Map.of(
-                "fr", List.of("Numéro de série"),
-                "en", List.of("No.", "S.No.", "Serial Number"));
         static final Map<String, List<String>> qtyHeads = Map.of(
                 "fr", List.of("Qté", "Quantité"),
                 "en", List.of("Qty", "Quantity"));
@@ -329,9 +293,6 @@ public class ProductReceiptContainer {
         static final Map<String, List<String>> taxRateHeads = Map.of(
                 "fr", List.of("Taux", "%", "Taux de TVA"),
                 "en", List.of("VAT", "%", "VAT Rate"));
-        static final Map<String, List<String>> taxHeads = Map.of(
-                "fr", List.of("TVA", "Montant TVA"),
-                "en", List.of("VAT", "VAT Amount"));
         static final Map<String, List<String>> lineTotalHeads = Map.of(
                 "fr", List.of("Montant H.T.", "Montant HT"),
                 "en", List.of("Amount", "Total"));
@@ -379,9 +340,9 @@ public class ProductReceiptContainer {
             ProductReceiptContainer productContainer = new ProductReceiptContainer(ctx.getCurrency(),
                     ctx.pick(nameHeads.get(language)), ctx.pick(qtyHeads.get(language)),
                     ctx.pick(unitPriceHeads.get(language)), ctx.pick(taxRateHeads.get(language)),
-                    ctx.pick(taxHeads.get(language)), ctx.pick(lineTotalHeads.get(language)),
+                    ctx.pick(lineTotalHeads.get(language)),
                     ctx.pick(totalHeads.get(language)), ctx.pick(taxTotalHeads.get(language)),
-                    ctx.pick(withTaxTotalHeads.get(language)), ctx.pick(snHeads.get(language)),
+                    ctx.pick(withTaxTotalHeads.get(language)),
                     ctx.pick(discountHeads.get(language)), ctx.pick(roundedHeads.get(language)),
                     ctx.pick(roundingHeads.get(language)), ctx.pick(cashHeads.get(language)),
                     ctx.pick(changeHeads.get(language)), ctx.pick(qtyTotalHeads.get(language)),
@@ -394,7 +355,6 @@ public class ProductReceiptContainer {
                 int maxQuantity = 5;
                 Product electibleProduct = products.get(ctx.getRandom().nextInt(products.size())).copy();
                 electibleProduct.setQuantity(ctx.getRandom().nextInt(maxQuantity - 1) + 1);
-                electibleProduct.setCurrency(ctx.getCurrency());
                 electibleProduct.setTaxRate(taxRate);
 
                 productContainer.addProduct(electibleProduct);

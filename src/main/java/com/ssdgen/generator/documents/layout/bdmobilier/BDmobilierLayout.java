@@ -6,12 +6,9 @@ import com.ssdgen.generator.documents.data.helper.HelperCommon;
 import com.ssdgen.generator.documents.data.helper.HelperImage;
 
 import com.ssdgen.generator.documents.layout.InvoiceLayout;
-import com.ssdgen.generator.documents.data.model.Client;
 import com.ssdgen.generator.documents.data.model.Company;
-import com.ssdgen.generator.documents.data.model.IDNumbers;
 import com.ssdgen.generator.documents.data.model.InvoiceModel;
 import com.ssdgen.generator.documents.data.model.PaymentInfo;
-import com.ssdgen.generator.documents.data.model.Address;
 import com.ssdgen.generator.documents.data.model.ProductContainer;
 import com.ssdgen.generator.documents.data.model.InvoiceAnnotModel;
 
@@ -84,7 +81,6 @@ public class BDmobilierLayout implements InvoiceLayout {
 
         // set frequently accessed vars
         Random rnd = model.getRandom();
-        Client client = model.getClient();
         Company company = model.getCompany();
         PaymentInfo payment = model.getPaymentInfo();
         ProductContainer pc = model.getProductContainer();
@@ -93,14 +89,10 @@ public class BDmobilierLayout implements InvoiceLayout {
         // get gen config probability map loading from config json file, int value out of 100, 60 -> 60% proba
         Map<String, Boolean> proba = HelperCommon.getMatchedConfigMap(model.getConfigMaps(), this.name(), rnd);
 
-        IDNumbers idNumbers = company.getIdNumbers();
-        Address address = company.getAddress();
-
         // Set fontFaces
         HelperCommon.PDCustomFonts fontSet = HelperCommon.getRandomPDFontFamily(document, rnd);
         PDFont fontN = fontSet.getFontNormal();
         PDFont fontB = fontSet.getFontBold();
-        PDFont fontI = fontSet.getFontItalic();
         PDFont fontNB = (rnd.nextBoolean()) ? fontN : fontB;
 
         float pageWidth = page.getMediaBox().getWidth();
@@ -195,12 +187,12 @@ public class BDmobilierLayout implements InvoiceLayout {
         float shipX = rightAddrX; float shipY = billY;
 
         // Billing Address
-        BillingInfoBox billingInfoBox = new BillingInfoBox(fontN,fontNB,fontI,9,9,250,lineStrokeColor,model,annot,proba);
+        BillingInfoBox billingInfoBox = new BillingInfoBox(fontN,fontNB,9,9,250,lineStrokeColor,model,annot,proba);
         billingInfoBox.translate(billX, billY);
         billingInfoBox.build(stream,writer);
 
         // Shipping Address
-        ShippingInfoBox shippingInfoBox = new ShippingInfoBox(fontN,fontNB,fontI,9,9,250,lineStrokeColor,model,annot,proba);
+        ShippingInfoBox shippingInfoBox = new ShippingInfoBox(fontN,fontNB,9,9,250,lineStrokeColor,model,annot,proba);
         shippingInfoBox.translate(shipX, shipY);
         shippingInfoBox.build(stream,writer);
 
@@ -253,13 +245,13 @@ public class BDmobilierLayout implements InvoiceLayout {
         float tableWidth = pageWidth-rightPageMargin-ttx1;
         int maxHdrNum = 8;
         ProductTableBox productTableBox = new ProductTableBox(
-                maxHdrNum, fontN, fontB, fontI, 8, 8, tableWidth+15, lineStrokeColor, ttx1, tty1, tableWidth, model, annot, proba);
+                maxHdrNum, fontN, fontB, 8, 8, tableWidth+15, lineStrokeColor, ttx1, tty1, tableWidth, model, annot, proba);
         productTableBox.build(stream,writer);
 
         // Payment Info and Address
         if (proba.get("payment_address")) {
             float pAW = 330;
-            PaymentInfoBox paymentBox = new PaymentInfoBox(fontN,fontB,fontI,9,10,pAW,lineStrokeColor,model,annot,proba);
+            PaymentInfoBox paymentBox = new PaymentInfoBox(fontN,fontB,9,10,pAW,lineStrokeColor,model,annot,proba);
 
             float pAX = (proba.get("signature_bottom_left")) ? pageWidth-paymentBox.getBBox().getWidth()-rightPageMargin: ttx1;
             float pAY = productTableBox.getBBox().getPosY()-productTableBox.getBBox().getHeight()-5;
@@ -344,7 +336,7 @@ public class BDmobilierLayout implements InvoiceLayout {
         // Footer company info
         if (proba.get("vendor_info_footer")) {
             int fSize = 7 + rnd.nextInt(3);
-            FootCompanyBox footCompanyBox = new FootCompanyBox(fontN,fontB,fontI,fSize,fSize+1,themeColor, pageWidth-leftPageMargin-rightPageMargin,model,annot,proba);
+            FootCompanyBox footCompanyBox = new FootCompanyBox(fontN,fontB,fSize, pageWidth-leftPageMargin-rightPageMargin,model,annot,proba);
             float fW = footCompanyBox.getBBox().getWidth();
             footCompanyBox.alignElements(HAlign.CENTER, fW);
             footCompanyBox.translate(pageMiddleX-fW/2,60);

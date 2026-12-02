@@ -42,7 +42,6 @@ public class EmployeeInformation {
     private String coef;
     private String monthlyPay; // salaireMensuel
     private String monthlyPayRef; // the lowest monthly salary of the coefficient
-    private String categoryLabel; // libCategorie
     private String dateSeniority; // dateEnciennte
     private String PaymentDate;
     private LocalDate periode;
@@ -52,7 +51,7 @@ public class EmployeeInformation {
             String assignment, String qualification,
             String employment, String classification, String echelon, String contratType,
             String arrivalDate, String socialSecurityCeiling, String timetable, String hourlyRate,
-            String mincoef, String coef, String monthlyPay, String monthlyPayRef, String categoryLabel,
+            String mincoef, String coef, String monthlyPay, String monthlyPayRef,
             String dateSeniority, String PaymentDate, LocalDate periode, String conv, Random random) {
         this.employeCode = employeCode;
         this.registrationNumber = registrationNumber;
@@ -71,7 +70,6 @@ public class EmployeeInformation {
         this.coef = coef;
         this.monthlyPay = monthlyPay;
         this.monthlyPayRef = monthlyPayRef;
-        this.categoryLabel = categoryLabel;
         this.dateSeniority = dateSeniority;
         this.PaymentDate = PaymentDate;
         this.periode = periode;
@@ -130,10 +128,6 @@ public class EmployeeInformation {
 
     public String getMonthlyPayRef() {
         return monthlyPayRef;
-    }
-
-    public String getCategoryLabel() {
-        return categoryLabel;
     }
 
     public String getDateSeniority() {
@@ -292,7 +286,6 @@ public class EmployeeInformation {
                 ", mincoef='" + mincoef + '\'' +
                 ", monthlyPay='" + monthlyPay + '\'' +
                 ", monthlyPayRef='" + monthlyPayRef + '\'' +
-                ", categoryLabel='" + categoryLabel + '\'' +
                 ", dateSeniority='" + dateSeniority + '\'' +
                 ", PaymentDate='" + PaymentDate + '\'' +
                 '}';
@@ -354,7 +347,6 @@ public class EmployeeInformation {
             CategoryEmployee categorieEmp = CategoriesEmp.get(ctx.getRandom().nextInt(CategoriesEmp.size()));
             List<Job> listEmp = categorieEmp.getList_job();
             Job emp = listEmp.get(ctx.getRandom().nextInt(listEmp.size()));
-            String categoryLabel = categorieEmp.getCategorie();
             String employeCode = emp.getCode();
             String employment = emp.getLabel();
             String classification = categorieEmp.getCoeffCategory().equals("executive") ? "EXECUTIVE" : "NON-EXECUTIVE";
@@ -424,7 +416,7 @@ public class EmployeeInformation {
             return new EmployeeInformation(employeCode, registrationNumber, socialSecurityNumber, assignment,
                     qualification, employment, classification, echelon, contratType, arrivalDate,
                     socialSecurityCeiling, timetable, hourlyRate, mincoef, coef, monthlyPay, monthlyPayRef,
-                    categoryLabel, dateSeniority, PaymentDate, periode, convColl, rand);
+                    dateSeniority, PaymentDate, periode, convColl, rand);
         }
     }
 }

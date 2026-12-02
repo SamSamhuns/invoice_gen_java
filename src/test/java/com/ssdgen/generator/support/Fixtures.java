@@ -95,11 +95,6 @@ public class Fixtures {
         return Job.find("owner", Sort.descending("id"), owner).firstResult();
     }
 
-    @Transactional
-    public long jobCount(String owner) {
-        return Job.count("owner", owner);
-    }
-
     /** Waits until the job ends, for a maximum of {@code seconds}, and returns it. */
     public Job awaitEnd(Long id, int seconds) throws InterruptedException {
         long deadline = System.currentTimeMillis() + seconds * 1000L;

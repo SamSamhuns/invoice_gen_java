@@ -49,12 +49,6 @@ public class JobManager {
     }
 
     @Transactional(Transactional.TxType.SUPPORTS)
-    public List<Job> findActiveForOwner(String owner) {
-        LOGGER.log(Level.INFO, "Listing active jobs for owner : " + owner);
-        return Job.findActiveForOwner(owner);
-    }
-
-    @Transactional(Transactional.TxType.SUPPORTS)
     public long countActiveForOwner(String owner) {
         LOGGER.log(Level.INFO, "Counting active jobs for owner : " + owner);
         return Job.countActiveForOwner(owner);

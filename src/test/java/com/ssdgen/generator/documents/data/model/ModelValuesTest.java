@@ -1,8 +1,10 @@
 package com.ssdgen.generator.documents.data.model;
 
+import com.google.gson.reflect.TypeToken;
 import com.ssdgen.generator.documents.common.StandardFonts;
 import com.ssdgen.generator.documents.common.VerifCharEncoding;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
+import com.ssdgen.generator.documents.data.helper.HelperCommon;
 import org.junit.Test;
 
 import java.lang.reflect.Field;
@@ -287,12 +289,10 @@ public class ModelValuesTest {
             assertEachLabel(receipts, qtyHeads.get(language), ProductReceiptContainer::getQtyHead);
             assertEachLabel(receipts, unitPriceHeads.get(language), ProductReceiptContainer::getUPHead);
             assertEachLabel(receipts, taxRateHeads.get(language), ProductReceiptContainer::getTaxRateHead);
-            assertEachLabel(receipts, taxHeads.get(language), ProductReceiptContainer::getTaxHead);
             assertEachLabel(receipts, lineTotalHeads.get(language), ProductReceiptContainer::getLineTotalHead);
             assertEachLabel(receipts, totalHeads.get(language), ProductReceiptContainer::getTotalHead);
             assertEachLabel(receipts, taxTotalHeads.get(language), ProductReceiptContainer::getTaxTotalHead);
             assertEachLabel(receipts, withTaxTotalHeads.get(language), ProductReceiptContainer::getWithTaxTotalHead);
-            assertEachLabel(receipts, snHeads.get(language), ProductReceiptContainer::getsnHead);
             assertEachLabel(receipts, discountHeads.get(language), ProductReceiptContainer::getDiscountHead);
             assertEachLabel(receipts, roundedHeads.get(language), ProductReceiptContainer::getRoundedHead);
             assertEachLabel(receipts, roundingHeads.get(language), ProductReceiptContainer::getRoundingHead);
@@ -367,24 +367,36 @@ public class ModelValuesTest {
     }
 
     @Test
-    public void payslipCoefficientIsInTheRangeOfTheJobCategory() {
+    public void payslipCoefficientIsInTheRangeOfTheJobCategory() throws Exception {
         requireBundle();
-        // The coefficient categories of employeeCode.json and their ranges in categorie_coeff.json
+        // The ranges of the coefficient categories in categorie_coeff.json
         Map<String, int[]> ranges = Map.of(
-                "Farmers", new int[] {130, 200}, // worker
-                "Artisans, merchants and entrepreneurs", new int[] {215, 340}, // supervisor
-                "Executives and higher intellectual professions", new int[] {290, 880}, // executive
-                "Intermediate professions", new int[] {215, 340}, // intermediate
-                "Employees", new int[] {130, 200}, // employee
-                "Workers", new int[] {130, 200}); // worker
+                "worker", new int[] {130, 200},
+                "supervisor", new int[] {215, 340},
+                "executive", new int[] {290, 880},
+                "intermediate", new int[] {215, 340},
+                "employee", new int[] {130, 200});
+        // The coefficient category of the job category of each job code in employeeCode.json, the data of the
+        // generator. A job code can occur two times, but only in one job category.
+        Map<String, String> categoryOfJob = new TreeMap<>();
+        List<CategoryEmployee> rows = HelperCommon.readJson("payslips/employee/employeeCode.json",
+                new TypeToken<List<CategoryEmployee>>() {
+                }.getType());
+        for (CategoryEmployee row : rows) {
+            for (Job job : row.getList_job()) {
+                String earlier = categoryOfJob.put(job.getCode(), row.getCoeffCategory());
+                assertTrue(job.getCode(), earlier == null || earlier.equals(row.getCoeffCategory()));
+            }
+        }
         Set<String> categories = new TreeSet<>();
         for (int seed = 0; seed < 300; seed++) {
             EmployeeInformation info = new EmployeeInformation.Generator().generate(GenerationContext.generate(seed, NOW));
-            int[] range = ranges.get(info.getCategoryLabel());
+            String category = categoryOfJob.get(info.getEmployeCode());
+            int[] range = ranges.get(category);
             int coefficient = Integer.parseInt(info.getCoef());
             // Before the fix, no category matched, and each payslip got the coefficient 200
-            assertTrue(info.getCategoryLabel() + ": " + coefficient, coefficient >= range[0] && coefficient < range[1]);
-            categories.add(info.getCategoryLabel());
+            assertTrue(category + ": " + coefficient, coefficient >= range[0] && coefficient < range[1]);
+            categories.add(category);
         }
         assertEquals(ranges.keySet(), categories);
     }

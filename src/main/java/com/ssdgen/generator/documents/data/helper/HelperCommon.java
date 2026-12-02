@@ -446,8 +446,6 @@ public class HelperCommon {
             List.of("Univers.ttf", "UniversBlack.ttf", "Univers Italic.ttf"),
             List.of("Verdana.ttf", "Verdana Bold.ttf", "Verdana Italic.ttf"),
             List.of("bookman old style.ttf", "bookman old style Bold.ttf", "bookman old style Italic.ttf"));
-    private static final List<List<String>> NON_ANSI_TTF_FAMILIES = List.of(
-            List.of("A_Nefel_Sereke.ttf", "A_Nefel_Sereke_Bold.ttf", "A_Nefel_Sereke.ttf"));
     private static final List<List<PDFont>> STANDARD_FAMILIES = List.of(
             List.of(StandardFonts.HELVETICA, StandardFonts.HELVETICA_BOLD, StandardFonts.HELVETICA_OBLIQUE),
             List.of(StandardFonts.COURIER, StandardFonts.COURIER_BOLD, StandardFonts.COURIER_OBLIQUE),
@@ -476,14 +474,6 @@ public class HelperCommon {
 
     private static PDCustomFonts loadFamily(PDDocument doc, List<String> files) throws IOException {
         return new PDCustomFonts(loadFont(doc, files.get(0)), loadFont(doc, files.get(1)), loadFont(doc, files.get(2)));
-    }
-
-    /*
-     * When rendering non ANSI text, the useANSIEncoding must be set to false when
-     * using SimpleTextBox
-     */
-    public static PDCustomFonts getNonANSIRandomPDFontFamily(PDDocument doc, Random rnd) throws IOException {
-        return loadFamily(doc, NON_ANSI_TTF_FAMILIES.get(rnd.nextInt(NON_ANSI_TTF_FAMILIES.size())));
     }
 
     /** Selects a font family at random. Only the fonts of the selected family go into the document. */
