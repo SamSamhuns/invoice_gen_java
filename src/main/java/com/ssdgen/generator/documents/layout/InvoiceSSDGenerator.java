@@ -37,7 +37,7 @@ public class InvoiceSSDGenerator {
             Path xmlForEvaluation) throws Exception {
 
         GenerationContext ctx = model.getContext();
-        // The files and the document close also when a step fails (STAB-6)
+        // The files and the document close also when a step fails
         try (Writer xmlFile = Files.newBufferedWriter(xml, StandardCharsets.UTF_8);
                 Writer evalFile = Files.newBufferedWriter(xmlForEvaluation, StandardCharsets.UTF_8);
                 PDDocument document = new PDDocument()) {

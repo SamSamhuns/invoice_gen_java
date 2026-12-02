@@ -10,7 +10,7 @@ import jakarta.inject.Inject;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** SEC-2: the database keeps bcrypt hashes of the default passwords, not the passwords. */
+/** The database keeps bcrypt hashes of the default passwords, not the passwords. */
 @QuarkusTest
 class PasswordStorageTest {
 

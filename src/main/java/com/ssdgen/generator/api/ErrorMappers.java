@@ -11,7 +11,7 @@ import jakarta.ws.rs.ext.ExceptionMapper;
 import jakarta.ws.rs.ext.Provider;
 
 /**
- * Gives the expected errors of the API their HTTP status and a short text (WEB-3). Without these mappers, the
+ * Gives the expected errors of the API their HTTP status and a short text. Without these mappers, the
  * response is HTTP 500 with the exception text, and in dev mode with the stack trace.
  */
 public final class ErrorMappers {
@@ -31,7 +31,7 @@ public final class ErrorMappers {
         }
     }
 
-    /** A workspace or a file that does not exist, or a file name that is not in the workspace (SEC-1). */
+    /** A workspace or a file that does not exist, or a file name that is not in the workspace. */
     @Provider
     public static class NotFound implements ExceptionMapper<WorkspaceNotFoundException> {
         @Override

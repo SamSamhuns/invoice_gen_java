@@ -131,7 +131,7 @@ public class WorkspaceManager {
     /**
      * Returns the file that the client names, if it is a regular file directly in the workspace. After
      * normalisation, the parent folder must be the real path of the workspace. Thus, the method refuses names with
-     * separators, "..", absolute paths and symbolic links (SEC-1).
+     * separators, "..", absolute paths and symbolic links.
      */
     public Path resolveFile(Workspace workspace, String filename) throws WorkspaceNotFoundException, IOException {
         WorkspaceNotFoundException notFound = new WorkspaceNotFoundException(
@@ -188,7 +188,7 @@ public class WorkspaceManager {
             item.setSize(attributes.size() / 1024);
             item.setCreationDate(new Date(attributes.creationTime().toMillis()));
             item.setModificationDate(new Date(attributes.lastModifiedTime().toMillis()));
-            item.setMimeType(Files.probeContentType(path)); // from the file name, see WEB-2
+            item.setMimeType(Files.probeContentType(path)); // from the file name; the file is not read
         } catch (IOException e) {
             throw new RuntimeException(e);
         }

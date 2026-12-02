@@ -9,8 +9,8 @@ import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.TimeUnit;
 
 /**
- * The test hook for STAB-3, STAB-6 and PERF-2: a job of type {@value #JOB_TYPE} that writes files
- * testdoc_<number>.txt. The parameters give the numbers of the documents that fail:
+ * The test hook for failed documents, their files and the documents in parallel: a job of type {@value #JOB_TYPE}
+ * that writes files testdoc_<number>.txt. The parameters give the numbers of the documents that fail:
  * <ul>
  * <li>"fail": these documents write a part of their file and then throw an exception.</li>
  * <li>"error-at": this document writes a part of its file and then throws an {@link Error}.</li>

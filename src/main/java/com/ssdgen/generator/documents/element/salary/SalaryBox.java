@@ -30,12 +30,12 @@ import java.util.Random;
 
 public class SalaryBox extends ElementBox {
 
-    // The space above each line of the table, and the smallest font size of the lines, in points (PAY-5)
+    // The space above each line of the table, and the smallest font size of the lines, in points
     private static final float LINE_GAP = 5;
     private static final float MIN_FONT_SIZE = 5;
     /**
      * The padding in points on the left and on the right of the text of a cell, as in the product table of the
-     * invoices. The texts of two cells on one line are 6 pt or more apart (PAY-14).
+     * invoices. The texts of two cells on one line are 6 pt or more apart.
      */
     private static final float CELL_PADDING = 3;
     private final PDFont fontB;
@@ -71,7 +71,7 @@ public class SalaryBox extends ElementBox {
     /**
      * The annotation gets a line for each line of the table, with the text of each cell that is not empty. The table
      * is not higher than maxHeight when the lines fit with a font size of at least 5 points: if the lines do not fit
-     * with a gap of 5 points between them, the gap gets smaller, and then the font size (PAY-5).
+     * with a gap of 5 points between them, the gap gets smaller, and then the font size.
      */
     public SalaryBox(float posX, float posY, SalaryCotisationTable salaryContainer, PDFont fontB, float fontSize,
             Random rnd, PayslipAnnotModel annot, float maxHeight) throws Exception {
@@ -178,7 +178,7 @@ public class SalaryBox extends ElementBox {
     // Makes the rows of the table with the font size and the gap above each line. The cells come before the column
     // widths, because a column is as wide as the widest word of its cells.
     private void layOut(String[] chosenFormat, float[] configRow, float size, float gap) throws Exception {
-        // The cells get the classes of their column (ANN-4)
+        // The cells get the classes of their column
         List<SimpleTextBox[]> rows = new ArrayList<>();
         SimpleTextBox[] headCells = new SimpleTextBox[chosenFormat.length];
         for (int i = 0; i < chosenFormat.length; i++) {
@@ -217,7 +217,7 @@ public class SalaryBox extends ElementBox {
         container.addElement(new BorderBox(Color.WHITE, Color.WHITE, 0, 0, 0, 0, 5));
     }
 
-    // Gives a cell the padding that keeps its text apart from the text of the next cell (PAY-14)
+    // Gives a cell the padding that keeps its text apart from the text of the next cell
     private static SimpleTextBox padded(SimpleTextBox cell) {
         cell.setPadding(CELL_PADDING, 0, CELL_PADDING, 0);
         return cell;
@@ -225,7 +225,7 @@ public class SalaryBox extends ElementBox {
 
     /**
      * The widths of the columns. A column is at least as wide as the widest word of each of its cells, padding
-     * included. Thus no word breaks (VAL-11), and the texts of two cells on one line are apart (PAY-14). The other
+     * included. Thus no word breaks, and the texts of two cells on one line are apart. The other
      * columns share the width that is left in the proportions of configRow, thus the table keeps its width.
      */
     private static float[] columnWidths(float[] configRow, List<SimpleTextBox[]> rows) throws IOException {

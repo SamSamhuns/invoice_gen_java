@@ -15,7 +15,7 @@ import java.util.function.Supplier;
 /**
  * The salary table of a payslip and the income tax. The values are BigDecimal numbers with two decimals, as the page
  * shows them. Each amount of a line has one rounding (HALF_UP to the cent), and each total is the sum of the rounded
- * amounts (PAY-9, as IMP-2 for invoices).
+ * amounts, as for invoices.
  */
 public class SalaryCotisationTable {
 
@@ -242,7 +242,7 @@ public class SalaryCotisationTable {
             BigDecimal gross = monthlyPay;
             if (payLines.size() > 1) {
                 // The base salary: the monthly hours and the hourly rate of the employee information, and the
-                // monthly pay (PAY-2)
+                // monthly pay
                 SalaryLine baseLine = payLines.getFirst();
                 baseLine.setBase(new BigDecimal(info.getTimetable()));
                 baseLine.setSalaryRate(hourlyRate);
@@ -327,7 +327,7 @@ public class SalaryCotisationTable {
                     null));
 
             // The income tax: net taxable salary x rate / 100, with a rate of 10 to 20 % that has the two decimals of
-            // the page (PAY-2, PAY-9)
+            // the page
             table.incomeTaxRate = cents(10 + random.nextDouble() * 10);
             table.incomeTax = percent(table.netTaxable, table.incomeTaxRate);
             return table;

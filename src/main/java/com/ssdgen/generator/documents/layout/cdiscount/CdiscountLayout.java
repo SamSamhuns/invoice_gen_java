@@ -57,7 +57,7 @@ public class CdiscountLayout implements InvoiceLayout {
     public void buildInvoice(InvoiceModel model, PDDocument document, XMLStreamWriter writer, InvoiceAnnotModel annot) throws Exception {
         PDPage page = new PDPage(PDRectangle.A4);
         document.addPage(page);
-        // The stream closes also when the layout fails (STAB-6)
+        // The stream closes also when the layout fails
         try (PDPageContentStream stream = new PDPageContentStream(document, page)) {
             buildPage(model, document, page, stream, writer, annot);
         }
@@ -169,15 +169,15 @@ public class CdiscountLayout implements InvoiceLayout {
 
         // Payment Info and Address top right. The layout draws a payment box at the bottom after the body.
         proba.put("vendor_tax_number_top", proba.get("vendor_address_tax_number"));
-        // The top of the address boxes. They start below the vendor box at the top left (VAL-20) and below the payment
-        // box at the top right (VAL-15). 8 pt: the address borders start 2 pt above the boxes, thus they are 6 pt
+        // The top of the address boxes. They start below the vendor box at the top left and below the payment
+        // box at the top right. 8 pt: the address borders start 2 pt above the boxes, thus they are 6 pt
         // below the box above them.
         float addrTop = Math.min(pageHeight-158,
                 vendorInfoBox.getBBox().getPosY() - vendorInfoBox.getBBox().getHeight() - 8);
         if (proba.get("payment_address_top")) {
             float pAX = posHdrX;
             float pAY = containerDate.getBBox().getPosY() - containerDate.getBBox().getHeight() - 5;
-            float pAW = Math.min(400, pageWidth - rightPageMargin - pAX); // the box ends in the page (VAL-10)
+            float pAW = Math.min(400, pageWidth - rightPageMargin - pAX); // the box ends in the page
 
             PaymentInfoBox paymentBox = new PaymentInfoBox(fontN,fontB,7,9,pAW,lineStrokeColor,model,annot,proba);
             paymentBox.translate(pAX, pAY);
@@ -186,7 +186,7 @@ public class CdiscountLayout implements InvoiceLayout {
         }
 
         // border box around invoice body, 6 pt above the address boxes and below the boxes at the top. The white fill
-        // of the box hides the text that is under it (VAL-20).
+        // of the box hides the text that is under it.
         new BorderBox(themeColor,white,1,leftPageMargin,bottomPageMargin,pageWidth-rightPageMargin-leftPageMargin,
                 Math.min(655, addrTop+6-bottomPageMargin)).build(stream,writer);
 
@@ -212,8 +212,8 @@ public class CdiscountLayout implements InvoiceLayout {
         shippingInfoBox.translate(shipX, shipY);
 
         // draw borders around bill+ship addresses & then build addresses. The borders have the height of the taller
-        // address box (VAL-7). A client without a shipping name has no shipping address, thus the layout draws no
-        // shipping box (VAL-14).
+        // address box. A client without a shipping name has no shipping address, thus the layout draws no
+        // shipping box.
         boolean shipping = !client.getShippingName().isEmpty();
         float bAY = billY;
         float bAH = Math.max(billingInfoBox.getBBox().getHeight(), shipping ? shippingInfoBox.getBBox().getHeight() : 0);
@@ -232,7 +232,7 @@ public class CdiscountLayout implements InvoiceLayout {
         }
         proba.put("addresses_bordered", origBorderMode);  // reset to origBorderMode
 
-        // client mail & payment info under billing addr, below the taller address box (VAL-7)
+        // client mail & payment info under billing addr, below the taller address box
         float box1PosX = billX;
         float box1PosY = bAY - bAH - 6;
         float box1W = 85;
@@ -417,7 +417,7 @@ public class CdiscountLayout implements InvoiceLayout {
         for (BorderBox valueBox: valueTCBorders) valueBox.build(stream,writer);
         valueTC.build(stream,writer);
 
-        // The amounts are numbers. The currency is total.currency (ANN-3).
+        // The amounts are numbers. The currency is total.currency.
         annot.getTotal().setSubtotalPrice(pc.getFmtTotal());
         annot.getTotal().setTaxPrice(pc.getFmtTotalTax());
         annot.getTotal().setTotalPrice(pc.getFmtTotalWithTaxAndDiscount());
@@ -431,7 +431,7 @@ public class CdiscountLayout implements InvoiceLayout {
 
         // The blocks at the bottom of the frame: the signature with its image (up to y = bottomPageMargin + 113), the
         // payment box (up to y = bottomPageMargin + 124) and the note (up to y = 60). The eco-participation table shows
-        // the rows that end above these blocks, and a block that the body reaches is not drawn (VAL-7).
+        // the rows that end above these blocks, and a block that the body reaches is not drawn.
         boolean paymentBottom = !proba.get("payment_address_top") && proba.get("payment_address_bottom")
                 && pc.getProducts().size() < 6;
         boolean note = !proba.get("signature_bottom") && !proba.get("stamp_bottom");
@@ -474,7 +474,7 @@ public class CdiscountLayout implements InvoiceLayout {
         if (paymentBottom) {
             float pAX = proba.get("signature_bottom_left") ? posHdrX: 90;
             float pAY = bottomPageMargin + 120 + rnd.nextInt(5);
-            float pAW = Math.min(400, pageWidth - rightPageMargin - pAX); // the box ends in the page (VAL-10)
+            float pAW = Math.min(400, pageWidth - rightPageMargin - pAX); // the box ends in the page
 
             PaymentInfoBox paymentBox = new PaymentInfoBox(fontN,fontB,7,9,pAW,lineStrokeColor,model,annot,proba);
             if (pAY <= bodyBottom - 3 && pAY - paymentBox.getBBox().getHeight() >= (note ? 63 : bottomPageMargin + 2)) {
@@ -557,7 +557,7 @@ public class CdiscountLayout implements InvoiceLayout {
         SimpleTextBox footerEmail = new SimpleTextBox(fontB,8,0,0,company.getWebsite(),EntityTag.SWEB);
         footerEmail.translate(pageMiddleX-footerEmail.getBBox().getWidth()/2, bottomPageMargin-5);
         footerEmail.build(stream,writer);
-        // the address line goes below the website line (VAL-7)
+        // the address line goes below the website line
         HorizontalContainer footercontainer = new HorizontalContainer(0,0);
         if (model.getLang().matches("fr")) {
             footercontainer.addElement(new SimpleTextBox(fontN,8,0,0,"N°RCS : "));

@@ -35,7 +35,7 @@ public class PaymentInfoBox extends ElementBox {
 
     private VerticalContainer vContainer;
     // The JSON values of the box. The box writes them to the annotation when it is drawn. Thus a layout can make a box,
-    // measure it and not draw it (VAL-7).
+    // measure it and not draw it.
     private final InvoiceAnnotModel.Paymentto paymentto = new InvoiceAnnotModel.Paymentto();
     private String vendorTrn;
 
@@ -96,7 +96,7 @@ public class PaymentInfoBox extends ElementBox {
 
         if (proba.get("payment_address_tabular")) {
             // The columns get the measured width of the widest label and of the widest value. A row that is wider
-            // than the box gets a narrower value column, and the value wraps (STAB-5).
+            // than the box gets a narrower value column, and the value wraps.
             float maxLabelWidth = 12 + widest(bankNameLabel, accountNameLabel, accountNumberLabel, branchNameLabel,
                     ibanNumberLabel, routingNumberLabel, swiftCodeLabel, vatNumberLabel);
             float maxValueWidth = 20 + widest(bankNameValue, accountNameValue, accountNumberValue, branchNameValue,

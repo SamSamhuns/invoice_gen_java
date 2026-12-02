@@ -62,7 +62,7 @@ public class NatureDecouvertesLayout implements InvoiceLayout {
     public void buildInvoice(InvoiceModel model, PDDocument document, XMLStreamWriter writer, InvoiceAnnotModel annot) throws Exception {
         PDPage page = new PDPage(PDRectangle.A4);
         document.addPage(page);
-        // The stream closes also when the layout fails (STAB-6)
+        // The stream closes also when the layout fails
         try (PDPageContentStream stream = new PDPageContentStream(document, page)) {
             buildPage(model, document, page, stream, writer, annot);
         }
@@ -159,7 +159,7 @@ public class NatureDecouvertesLayout implements InvoiceLayout {
         }
         else { // add the Payment Info and address
             float pAX = topAddrX;
-            float pAW = pageWidth - rightPageMargin - pAX; // the box ends in the page (VAL-10)
+            float pAW = pageWidth - rightPageMargin - pAX; // the box ends in the page
             float pAY = topAddrY;
             proba.put("vendor_tax_number_top", proba.get("vendor_address_tax_number"));
 
@@ -175,7 +175,7 @@ public class NatureDecouvertesLayout implements InvoiceLayout {
         if (proba.get("switch_bill_ship_addresses")) {
             float tmp = leftAddrX; leftAddrX=rightAddrX; rightAddrX=tmp;
         }
-        // the addresses start below the box at the top right (VAL-7)
+        // the addresses start below the box at the top right
         float billX = leftAddrX;
         float billY = Math.min(pageHeight - topPageMargin - 100, topBox.getBBox().getPosY() - topBox.getBBox().getHeight() - 5);
         float shipX = rightAddrX; float shipY = billY;
@@ -191,8 +191,8 @@ public class NatureDecouvertesLayout implements InvoiceLayout {
         shippingInfoBox.build(stream,writer);
 
         // table top order num, order id, invoice id, inv date and due date info, below the taller address box. A
-        // container puts each line one line height below the line above it (VAL-7). The right lines end at the right
-        // margin, thus a long line wraps (VAL-29).
+        // container puts each line one line height below the line above it. The right lines end at the right
+        // margin, thus a long line wraps.
         float tableTopY = Math.min(billingInfoBox.getBBox().getPosY() - billingInfoBox.getBBox().getHeight(),
                 shippingInfoBox.getBBox().getPosY() - shippingInfoBox.getBBox().getHeight()) - 25;
         VerticalContainer leftInfo = new VerticalContainer(leftPageMargin, tableTopY, 0);
@@ -238,13 +238,13 @@ public class NatureDecouvertesLayout implements InvoiceLayout {
         float xPos = leftPageMargin;
         float yPos = tableTopPosY-12;
         // The frame of the table is 350 pt high. Its bottom is at y = 250 or higher, thus the total, the tax table and
-        // the signature below the frame end above the footer (VAL-7).
+        // the signature below the frame end above the footer.
         float tableHeight = Math.min(350, yPos - 250);
         float[] configRow = productTableBox.getConfigRow();
 
         // table footer payment & total info. The line left of the last column goes down through the frame below the
         // table. Its place depends on the column widths, for example x = 361 in a table of 3 columns. The total label
-        // and the payment means start at x = 340, or more to the left, and end 3 pt or more left of that line (VAL-16).
+        // and the payment means start at x = 340, or more to the left, and end 3 pt or more left of that line.
         float totalLineX = leftPageMargin - 2;
         for (int i = 0; i < configRow.length - 1; i++) {
             totalLineX += configRow[i];
@@ -326,7 +326,7 @@ public class NatureDecouvertesLayout implements InvoiceLayout {
 
         taxFCont.build(stream,writer);
 
-        // Add Signature at bottom right. The signature image is below the tax table (VAL-7).
+        // Add Signature at bottom right. The signature image is below the tax table.
         float taxBottom = taxFCont.getBBox().getPosY() - taxFCont.getBBox().getHeight();
         if (proba.get("signature_bottom")) {
             String compSignatureName = company.getName();
@@ -377,7 +377,7 @@ public class NatureDecouvertesLayout implements InvoiceLayout {
             stampBox.build(stream,writer);
         }
         // if no signature and no stamp, then add a footer note at the place of the signature. On the left, the note can
-        // meet the label to stick on the package (VAL-7).
+        // meet the label to stick on the package.
         else if (!proba.get("signature_bottom")) {
             String noStampText = "*This document is computer generated and does not require a signature or \nthe Company's stamp in order to be considered valid";
             VerticalContainer noStampCont = new VerticalContainer(tFX, taxBottom - 20, pageWidth - rightPageMargin - tFX);

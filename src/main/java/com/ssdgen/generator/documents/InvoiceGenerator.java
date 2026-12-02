@@ -53,7 +53,7 @@ public class InvoiceGenerator {
         GenerationContext ctx = model.getContext();
         InvoiceAnnotModel annot = new InvoiceAnnotModel();
 
-        // The files and the document close also when a step fails (STAB-6)
+        // The files and the document close also when a step fails
         try (Writer xmlFile = Files.newBufferedWriter(xml, StandardCharsets.UTF_8);
                 PDDocument document = new PDDocument()) {
             XMLStreamWriter xmlOut = XMLOutputFactory.newInstance().createXMLStreamWriter(xmlFile);

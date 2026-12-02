@@ -102,7 +102,7 @@ public class TableRowBox extends ElementBox {
 
     /**
      * Sets the width of the row. The last column gets the difference, and its element wraps to the new column width.
-     * Thus a row that is too wide does not stop the document (STAB-5).
+     * Thus a row that is too wide does not stop the document.
      */
     @Override
     public void setWidth(float width) throws Exception {

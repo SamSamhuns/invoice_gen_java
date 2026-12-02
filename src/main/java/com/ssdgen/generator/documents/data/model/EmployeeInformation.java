@@ -381,7 +381,7 @@ public class EmployeeInformation {
             String coef = Integer.toString(coefInt);
             String socialSecurityCeiling = "2435";
             String dateSeniority = arrivalDate;
-            // The coefficient category with an upper-case first letter, for example "Worker" (PAY-7)
+            // The coefficient category with an upper-case first letter, for example "Worker"
             String coeffCategory = categorieEmp.getCoeffCategory();
             String qualification = Character.toUpperCase(coeffCategory.charAt(0)) + coeffCategory.substring(1);
 
@@ -405,7 +405,7 @@ public class EmployeeInformation {
             String monthlyPay = String.format(Locale.ROOT, "%.2f",
                     CoefSalary.get(indexCloser).getBaseMin() + (rand.nextDouble() * 200));
             String monthlyPayRef = String.format(Locale.ROOT, "%.2f", CoefSalary.get(indexCloser).getBaseMin());
-            // The base salary line of the salary table shows these values (PAY-2): hours = monthly pay / hourly rate
+            // The base salary line of the salary table shows these values: hours = monthly pay / hourly rate
             BigDecimal rate = BigDecimal.valueOf(10.15 + rand.nextDouble() * 10).setScale(2, RoundingMode.HALF_UP);
             String hourlyRate = rate.toPlainString();
             String timetable = new BigDecimal(monthlyPay).divide(rate, 2, RoundingMode.HALF_UP).toPlainString();

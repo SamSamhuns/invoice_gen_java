@@ -262,7 +262,7 @@ public class CompanyInfoBox extends ElementBox {
 
     /**
      * The ID numbers of the company, one on each line. The block shows only the numbers that the company has: the
-     * Siret, NAF (Toa), Siren (Cid) and RCS numbers are only for French companies (VAL-22). After this call,
+     * Siret, NAF (Toa), Siren (Cid) and RCS numbers are only for French companies. After this call,
      * getIdNames() gives the names of the numbers that the block shows.
      */
     public VerticalContainer getCompanyIdBlock() throws Exception {
@@ -308,8 +308,8 @@ public class CompanyInfoBox extends ElementBox {
     }
 
     /**
-     * The ID numbers of the company on one line. As the block, the line shows only the numbers that the company has
-     * (VAL-22). After this call, getIdNames() gives the names of the numbers that the line shows.
+     * The ID numbers of the company on one line. As the block, the line shows only the numbers that the company has.
+     * After this call, getIdNames() gives the names of the numbers that the line shows.
      */
     public HorizontalContainer getCompanyIdLine(int size) throws Exception {
         String[] order;

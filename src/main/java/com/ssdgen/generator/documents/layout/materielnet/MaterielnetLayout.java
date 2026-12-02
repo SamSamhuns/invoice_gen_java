@@ -56,7 +56,7 @@ public class MaterielnetLayout implements InvoiceLayout {
     public void buildInvoice(InvoiceModel model, PDDocument document, XMLStreamWriter writer, InvoiceAnnotModel annot) throws Exception {
         PDPage page = new PDPage(PDRectangle.A4);
         document.addPage(page);
-        // The stream closes also when the layout fails (STAB-6)
+        // The stream closes also when the layout fails
         try (PDPageContentStream stream = new PDPageContentStream(document, page)) {
             buildPage(model, document, page, stream, writer, annot);
         }
@@ -150,7 +150,7 @@ public class MaterielnetLayout implements InvoiceLayout {
         float addresses_top = Math.min(logoImgBox.getBBox().getPosY()-logoImgBox.getBBox().getHeight()-10, invNumCont.getBBox().getPosY()-invNumCont.getBBox().getHeight()-10);
 
         // The vendor, billing and shipping boxes are side by side, 30 pt apart. Each one is at most a third of the width,
-        // thus the shipping box ends in the page (VAL-10).
+        // thus the shipping box ends in the page.
         float columnWidth = (pageWidth - leftPageMargin - rightPageMargin - 2 * 30) / 3;
 
         // Vendor/Company Address
@@ -172,7 +172,7 @@ public class MaterielnetLayout implements InvoiceLayout {
 
         orderNumCont.build(stream,writer);
 
-        // Billing Address, right of the vendor box and of the order number below it (VAL-7)
+        // Billing Address, right of the vendor box and of the order number below it
         float billX = leftPageMargin + Math.max(vendorInfoBox.getBBox().getWidth(), orderNumCont.getBBox().getWidth()) + 30;
         float billY = addresses_top;
         BillingInfoBox billingInfoBox = new BillingInfoBox(fontN,fontNB,9,9,columnWidth,lineStrokeColor,model,annot,proba);
@@ -241,10 +241,10 @@ public class MaterielnetLayout implements InvoiceLayout {
         annot.getInvoice().setInvoiceDueDate(model.getDate().getValuePaymentDue());
         paymentValues.build(stream,writer);
 
-        // Payment Info and Address, if it ends above the payment terms and the totals (VAL-7)
+        // Payment Info and Address, if it ends above the payment terms and the totals
         if (proba.get("payment_address")) {
             float pAX = proba.get("signature_bottom_left") ? shipX: leftPageMargin;
-            float pAW = Math.min(350, pageWidth - rightPageMargin - pAX); // the box ends in the page (VAL-10)
+            float pAW = Math.min(350, pageWidth - rightPageMargin - pAX); // the box ends in the page
             float pAY = productTableBox.getBBox().getPosY() - productTableBox.getBBox().getHeight() - 10;
 
             proba.put("vendor_tax_number_top", false);

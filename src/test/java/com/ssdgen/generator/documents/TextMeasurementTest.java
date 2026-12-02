@@ -81,17 +81,15 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeNotNull;
 
 /**
- * Regression tests of the text measurement (TODO.md IMP-5): the wrap and the padding (PAY-1), the word boxes (ANN-1,
- * ANN-9), the tags of a text with a label and a value (ANN-3), empty text (STAB-8), rows and boxes that are too wide
- * (STAB-5, VAL-10), receipt columns (RCPT-4, RCPT-6), the receipt name and order number (RCPT-7), product table header
- * words (VAL-11, VAL-13), product table item words (VAL-17), the Nature&Decouvertes totals (VAL-16), line breaks
- * (VAL-12), the Cdiscount payment box at the top (VAL-15), the BDMobilier left column (VAL-19), the Cdiscount vendor
- * box (VAL-20), the LDLC title (VAL-21), the Amazon vendor box (VAL-23), the LDLC note (VAL-24) and totals (VAL-25),
- * the BDMobilier title (VAL-26), the Amazon bottom logo (VAL-27), the Darty invoice reference (VAL-28), the
- * Nature&Decouvertes right info lines (VAL-29), the ID numbers of the SSD layout (VAL-22) and the borders of
- * containers. The tests that need a layout form find their seeds (TEST-3). The tests of a rare case set the values that
- * make the case, for example a long name or a flat logo, thus the case does not depend on the random draws. The tests
- * that use the fonts or the data of the resource bundle need the bundle. Without it, JUnit skips them.
+ * Regression tests of the text measurement: the wrap and the padding, the word boxes, the tags of a text with a label
+ * and a value, empty text, rows and boxes that are too wide, receipt columns, the receipt name and order number,
+ * product table header words, product table item words, the Nature&Decouvertes totals, line breaks, the Cdiscount
+ * payment box at the top, the BDMobilier left column, the Cdiscount vendor box, the LDLC title, the Amazon vendor box,
+ * the LDLC note and totals, the BDMobilier title, the Amazon bottom logo, the Darty invoice reference, the
+ * Nature&Decouvertes right info lines, the ID numbers of the SSD layout and the borders of containers. The tests that
+ * need a layout form find their seeds. The tests of a rare case set the values that make the case, for example a long
+ * name or a flat logo, thus the case does not depend on the random draws. The tests that use the fonts or the data of
+ * the resource bundle need the bundle. Without it, JUnit skips them.
  * Other tests check the space between the text and the lines of tables, frames and footers, the alignment of the
  * lines of a container, the top text of the Amazon layout, and the rows of the Cdiscount totals table.
  */
@@ -190,7 +188,7 @@ public class TextMeasurementTest {
         SimpleTextBox note = new SimpleTextBox(StandardFonts.HELVETICA, 7, 50, 700,
                 "*This document does not require a signature or \nthe Company's stamp");
         List<Zone> zones = build(note).zones();
-        // Before the fix, the filter removed the line break, and the note was one long line (VAL-12)
+        // Before the fix, the filter removed the line break, and the note was one long line
         Zone first = zones.get(0);
         Zone endOfLine1 = zones.stream().filter(z -> z.contents().equals("or")).findFirst().orElseThrow();
         Zone startOfLine2 = zones.stream().filter(z -> z.contents().equals("the")).findFirst().orElseThrow();
@@ -350,7 +348,7 @@ public class TextMeasurementTest {
             Map<String, Boolean> proba = tableFlags();
             proba.put("currency_in_table_headers", true);
             // A narrow table in a bold font. Before the fix, a column could be narrower than a word of its header, for
-            // example QUANTITY, and the word broke between two characters (VAL-11).
+            // example QUANTITY, and the word broke between two characters.
             ProductTableBox table = narrowTable(model, proba);
             Map<String, List<String>> cells = new HashMap<>();
             for (Zone z : build(table).zones()) {
@@ -390,7 +388,7 @@ public class TextMeasurementTest {
                     }
                     words++;
                     // The column lines are 1 pt wide. Before the fix, a header word that set the width of its column
-                    // went over the line 2 pt left of the next column (VAL-13).
+                    // went over the line 2 pt left of the next column.
                     for (float[] line : lines) {
                         assertTrue("seed " + seed + ": " + z + " touches the line at x = " + line[0],
                                 apart(z, line[0]));
@@ -444,7 +442,7 @@ public class TextMeasurementTest {
                     }
                     words++;
                     // Before the fix, an item word that filled its column went over the line 2 pt left of the next
-                    // column (VAL-17)
+                    // column
                     for (float[] line : lines) {
                         assertTrue("seed " + seed + ": " + z + " touches the line at x = " + line[0],
                                 apart(z, line[0]));
@@ -474,8 +472,8 @@ public class TextMeasurementTest {
     public void natureDecouvertesWordsDoNotTouchTheLinesOfTheTable() throws Exception {
         requireBundle();
         // Before the fix, the total label and the payment means started at x = 340. When the last column was wide,
-        // they went over the line left of that column, for example "Payment means: Bank Transfer" (VAL-16). The item
-        // words of column 0 touched the line at the left edge of the table (VAL-17).
+        // they went over the line left of that column, for example "Payment means: Bank Transfer". The item
+        // words of column 0 touched the line at the left edge of the table.
         int moved = 0;
         for (long seed = 1; seed <= 200; seed++) {
             InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
@@ -514,7 +512,7 @@ public class TextMeasurementTest {
         // The left column always shows the payment type. A payment type of one long word of narrow letters breaks into
         // lines that fill the column. The left line of the product table, the payment box and the totals of the table
         // are at x = 85. Before the fix, the column ended at x = 86, thus a full line ended on the table line, or it
-        // touched a word at x = 85 (VAL-19).
+        // touched a word at x = 85.
         for (long seed = 1; seed <= 10; seed++) {
             InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
             model.getPaymentInfo().setValuePaymentType("i".repeat(80));
@@ -533,7 +531,7 @@ public class TextMeasurementTest {
         // A company name of short words fills the lines of the vendor box, which is 300 pt wide from x = 25. Thus the
         // box goes past the page middle. Before the fix, the info lines of the right side started at the page middle
         // (x = 297.6), under the box. A tall box with a border then crossed the first word of a line, for example
-        // "Invoice" of "Invoice Number" (VAL-23).
+        // "Invoice" of "Invoice Number".
         int words = 0;
         for (long seed = 1; seed <= 10; seed++) {
             InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
@@ -609,7 +607,7 @@ public class TextMeasurementTest {
         requireBundle();
         Path folder = tmp.newFolder("payment").toPath();
         // The test finds the invoices with the payment box on the right half of the page, first as a table, then as
-        // label and value lines (TEST-3). The long account name makes the rows wider than the box.
+        // label and value lines. The long account name makes the rows wider than the box.
         for (InvoiceLayout layout : List.of(new AmazonLayout(), new NatureDecouvertesLayout())) {
             Set<String> forms = new HashSet<>();
             for (long seed = 1; forms.size() < 2; seed++) {
@@ -665,7 +663,7 @@ public class TextMeasurementTest {
                 found++;
             }
         }
-        // Before the fix, the payment box went over the heading of the address box on the right (VAL-15)
+        // Before the fix, the payment box went over the heading of the address box on the right
         OutputValidator.Report report = OutputValidator.validate(folder);
         assertEquals(List.of(), report.violations(OutputValidator.Rule.NO_OVERLAP, "invoice"));
         assertEquals(List.of(), report.violations(OutputValidator.Rule.IN_PAGE, "invoice"));
@@ -677,7 +675,7 @@ public class TextMeasurementTest {
         // A long name and a long address make the vendor box at the top left end below 168 pt from the top (row 700),
         // also below a flat logo. The old top of the address boxes was at 158 pt (row 658). Before the fix, the vendor
         // box covered the headings of the address boxes, and the white body box, which started at y = 689, hid the
-        // last lines of the vendor box (VAL-20).
+        // last lines of the vendor box.
         for (long seed = 1; seed <= 3; seed++) {
             InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
             Company company = model.getCompany();
@@ -716,7 +714,7 @@ public class TextMeasurementTest {
         requireBundle();
         // The logo of this company is flat (12.5 pt high in the logo box), thus the vendor lines start at the height of
         // the centred title. A long name makes the first vendor line go under the title. Before the fix, the line and
-        // the title overlapped (VAL-21).
+        // the title overlapped.
         for (long seed = 1; seed <= 5; seed++) {
             InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
             model.getCompany().setName("Al ".repeat(45).trim());
@@ -742,7 +740,7 @@ public class TextMeasurementTest {
         requireBundle();
         // A long label, reference and date label make the line of the invoice reference and date wider than the gray
         // box: 270 pt from x = 18. Before the fix, the line was centred on the box at its full width, thus it went out
-        // of the box on both sides, and a very wide line started left of the page (VAL-28).
+        // of the box on both sides, and a very wide line started left of the page.
         for (long seed = 1; seed <= 5; seed++) {
             InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
             model.getReference().setLabelInvoice("Tax Invoice Reference Number");
@@ -764,7 +762,7 @@ public class TextMeasurementTest {
         requireBundle();
         // A long bank name and account name wrap in the payment box at the bottom left, which goes down from y = 140.
         // Thus the box goes down to the note at y = 45 (row 3320). LDLC draws the note on a page without a signature and
-        // without a stamp. Before the fix, the last lines of the box were on the note (VAL-24).
+        // without a stamp. Before the fix, the last lines of the box were on the note.
         int pages = 0;
         for (long seed = 1; pages < 3; seed++) {
             assertTrue("fewer than 3 pages without a signature and a stamp in " + seed + " seeds", seed <= 100);
@@ -795,7 +793,7 @@ public class TextMeasurementTest {
         requireBundle();
         // Long product names make the product table longer. The totals have their places from y = 260 down: the tax
         // table at the left and the totals box at the right start at y = 250 (row 2466). The test uses the pages where
-        // the product rows go below y = 250. Before the fix, the end of the table was on the totals (VAL-25).
+        // the product rows go below y = 250. Before the fix, the end of the table was on the totals.
         int pages = 0;
         for (long seed = 1; pages < 3; seed++) {
             assertTrue("fewer than 3 long tables in " + seed + " seeds", seed <= 30);
@@ -822,7 +820,7 @@ public class TextMeasurementTest {
         requireBundle();
         // A long company name wraps in the header at the top right, which is 250 pt wide. Thus the header goes down to
         // the centred title, 80 pt from the top (row 333). Before the fix, the last line of the header, with the invoice
-        // number, was on the title (VAL-26).
+        // number, was on the title.
         int titles = 0;
         for (long seed = 1; titles < 3; seed++) {
             assertTrue("fewer than 3 centred titles in " + seed + " seeds", seed <= 50);
@@ -854,7 +852,7 @@ public class TextMeasurementTest {
         // A long website makes long lines of the footer text, from y = 100 down (row 3091), 450 pt wide. The logo of this
         // company is 120 pt wide and 66 pt high at the bottom, thus it starts at x = 450 and goes along all the footer
         // lines. Amazon draws the footer text on a page with fewer than 5 products. The test uses the pages with the
-        // footer text and without a logo at the top. Before the fix, the logo was on the end of the long lines (VAL-27).
+        // footer text and without a logo at the top. Before the fix, the logo was on the end of the long lines.
         int pages = 0;
         for (long seed = 1; pages < 3; seed++) {
             assertTrue("fewer than 3 pages with the footer text and no logo at the top in " + seed + " seeds",
@@ -1138,7 +1136,7 @@ public class TextMeasurementTest {
         requireBundle();
         // A long label and number make the line "label: number" of the right info lines (bold, 12 pt, from x = 307)
         // wider than the space to the right margin at x = 565. Before the fix, the line had no width limit, and it went
-        // past the page edge (VAL-29).
+        // past the page edge.
         int words = 0;
         for (long seed = 1; seed <= 10; seed++) {
             InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
@@ -1160,7 +1158,7 @@ public class TextMeasurementTest {
         // The company has a VAT number, and no Siren (Cid), Siret and NAF (Toa) number, as the companies of the UAE. The
         // RCS line shows the Siren number. Before the fix, the ID block and the ID lines of the SSD layout (tests only)
         // showed the labels of the numbers without a value, for example "Siren" before "VAT No. 100123456789012", and
-        // getIdNames() gave their names to the evaluation file (VAL-22).
+        // getIdNames() gave their names to the evaluation file.
         for (long seed = 1; seed <= 20; seed++) {
             InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
             model.getCompany().setIdNumbers(new IDNumbers("100123456789012", "VAT No.", "", "Siren", "", "Siret", "",
@@ -1184,7 +1182,7 @@ public class TextMeasurementTest {
         requireBundle();
         Path folder = tmp.newFolder("receipt").toPath();
         // The test finds receipts with two columns of receipt information, with the receipt number, the order number
-        // and the client reference in the two columns (TEST-3)
+        // and the client reference in the two columns
         List<String> receipts = twoColumnReceipts(4, List.of("Receiptref Number", "Orderref Number", "Clientref Number"),
                 model -> {
                     model.setFootnotes(List.of("ANY GOODS RETURN PLEASE DO WITHIN 7 DAYS WITH ORIGINAL RECEIPT TQ^^",
@@ -1204,9 +1202,9 @@ public class TextMeasurementTest {
 
     @Test
     public void receiptValueThatWrapsStaysInItsColumn() throws Exception {
-        // The rows of the report of RCPT-6, in Courier 9 pt. The left column gets the first two rows. The right row is
-        // wider than its column, thus its value goes to the next line: the line of "PRN ON : Mar 29, 2009", the widest
-        // row of the left column.
+        // The rows of the receipt of the bug report, in Courier 9 pt. The left column gets the first two rows. The
+        // right row is wider than its column, thus its value goes to the next line: the line of
+        // "PRN ON : Mar 29, 2009", the widest row of the left column.
         List<HorizontalContainer> rows = new ArrayList<>();
         for (String[] row : List.of(new String[] {"Cashier : ", "3"}, new String[] {"PRN ON : ", "Mar 29, 2009"},
                 new String[] {"Tax Inv. Reference : ", "1075786"})) {
@@ -1245,7 +1243,7 @@ public class TextMeasurementTest {
         }
         assertTrue("receipts with the order number after the name: " + sameLine, sameLine > 0);
         // Before the fix, 88 of 400 receipts showed the name and the order number with no gap, for example
-        // "GROUP(CD20140061330)", and OCR read one word (RCPT-7)
+        // "GROUP(CD20140061330)", and OCR read one word
         assertEquals(List.of(), OutputValidator.validate(folder).violations(OutputValidator.Rule.WORD_GAP, "receipt"));
     }
 

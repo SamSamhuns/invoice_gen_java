@@ -89,7 +89,7 @@ public class FootCompanyBox extends ElementBox {
         line3.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, contact.getPhoneValue(), EntityTag.SCN));
 
         annot.getVendor().setVendorName(VerifCharEncoding.shownText(company.getName(), fontNB));
-        // The address as the page shows it: the country ends the first line, the street starts the second (ANN-8)
+        // The address as the page shows it: the country ends the first line, the street starts the second
         annot.getVendor().setVendorAddr(VerifCharEncoding.shownText(address.getCountry() + " " + address.getLine1()
                 + " - " + address.getZip() + " " + address.getCity(), fontN));
         annot.getVendor().setVendorPOBox(VerifCharEncoding.shownText(address.getZip(), fontN));

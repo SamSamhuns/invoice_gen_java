@@ -19,7 +19,7 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-/** The product lines of an invoice. Each total is the sum of the rounded line amounts (VAL-1). */
+/** The product lines of an invoice. Each total is the sum of the rounded line amounts. */
 public class ProductContainer {
 
     private List<Product> products = new ArrayList<Product>();
@@ -381,7 +381,7 @@ public class ProductContainer {
                         }.getType()), file.getValue());
                 for (Product product : languageProducts) {
                     product.setLanguage(file.getKey());
-                    // The file has prices with up to 3 decimals. A document shows prices with cents only (VAL-1).
+                    // The file has prices with up to 3 decimals. A document shows prices with cents only.
                     product.setPrice(product.getPrice().setScale(2, RoundingMode.HALF_UP));
                 }
                 byLanguage.put(file.getKey(), languageProducts);

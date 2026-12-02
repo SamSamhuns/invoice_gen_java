@@ -1,7 +1,7 @@
 package com.ssdgen.generator.documents.element;
 
 /**
- * The tags of the words in the XML file (TODO.md ANN-3 and ANN-4). The name of each constant is the tag in the
+ * The tags of the words in the XML file. The name of each constant is the tag in the
  * correctclass attribute. The README section "Annotations in the GEDI XML files" lists the tags with their JSON keys.
  *
  * <p>A tag marks the words of one value. Each place that shows the value gives its words the tag. Labels, headings and
@@ -117,12 +117,12 @@ public enum EntityTag {
     TxPatrnlHeader, TxPatrnlItem, // employer rate
     CotPatrnlHeader, CotPatrnlItem; // employer amount
 
-    /** The class of the header cells of a table column, for example SNHeader for the column SN (ANN-4). */
+    /** The class of the header cells of a table column, for example SNHeader for the column SN. */
     public static EntityTag header(String column) {
         return valueOf(column + "Header");
     }
 
-    /** The class of the item cells of a table column, for example SNItem for the column SN (ANN-4). */
+    /** The class of the item cells of a table column, for example SNItem for the column SN. */
     public static EntityTag item(String column) {
         return valueOf(column + "Item");
     }

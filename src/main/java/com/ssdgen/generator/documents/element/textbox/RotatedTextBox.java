@@ -85,7 +85,7 @@ public class RotatedTextBox extends ElementBox {
         stream.showText(text);
         stream.endText();
 
-        // Each word box is the page area of the rotated word (ANN-1)
+        // Each word box is the page area of the rotated word
         PDRectangle fontBox = font.getFontDescriptor().getFontBoundingBox();
         float underline = fontBox.getLowerLeftY() / 1000 * fontSize;
         float overline = fontBox.getUpperRightY() / 1000 * fontSize;

@@ -59,7 +59,7 @@ public class DartyLayout implements InvoiceLayout {
     public void buildInvoice(InvoiceModel model, PDDocument document, XMLStreamWriter writer, InvoiceAnnotModel annot) throws Exception {
         PDPage page = new PDPage(PDRectangle.A4);
         document.addPage(page);
-        // The stream closes also when the layout fails (STAB-6)
+        // The stream closes also when the layout fails
         try (PDPageContentStream stream = new PDPageContentStream(document, page)) {
             buildPage(model, document, page, stream, writer, annot);
         }
@@ -186,7 +186,7 @@ public class DartyLayout implements InvoiceLayout {
 
         // invoice ref and date, centred 2 pt right of the centre of the gray box, as the title. A line that is wider
         // than the box less 8 pt gets a smaller font. Thus it ends 2 pt or more inside the box, and it does not start
-        // left of the page (VAL-28).
+        // left of the page.
         HorizontalContainer HDateCont = invoiceRefAndDate(model, fontN, 8);
         if (HDateCont.getBBox().getWidth() > rectGrayW - 8) {
             HDateCont = invoiceRefAndDate(model, fontN, 8 * (rectGrayW - 8) / HDateCont.getBBox().getWidth());
@@ -232,7 +232,7 @@ public class DartyLayout implements InvoiceLayout {
 
         // The disclaimer and the company info are at the page bottom, the company info above the disclaimer. The
         // payment box, the signature and the note are drawn only in the space between these blocks and the text above
-        // them (VAL-7).
+        // them.
         HorizontalContainer footerExtraInfo = new HorizontalContainer(0,0);
         footerExtraInfo.addElement(new SimpleTextBox(fontN,7,0,0, "Disclaimer: The legal terms and conditions that apply to this Order shall be exclusively as per the company's Purchase Order Conditions"));
         footerExtraInfo.translate(pageMiddleX-footerExtraInfo.getBBox().getWidth()/2, bottomPageMargin+10);
@@ -254,7 +254,7 @@ public class DartyLayout implements InvoiceLayout {
         PaymentInfoBox paymentBox = null;
         if (proba.get("payment_address")) {
             float pAX = proba.get("signature_bottom_left") ? billX: leftPageMargin;
-            float pAW = Math.min(350, pageWidth - rightPageMargin - pAX); // the box ends in the page (VAL-10)
+            float pAW = Math.min(350, pageWidth - rightPageMargin - pAX); // the box ends in the page
             float pAY = footerInfoBottom - 15;
 
             proba.put("vendor_tax_number_top", proba.get("vendor_address_tax_number"));

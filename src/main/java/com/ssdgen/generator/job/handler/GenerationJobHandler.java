@@ -27,14 +27,14 @@ import java.util.regex.Pattern;
  * Generates {@code qty} documents of one type in the workspace folder. The three handlers had the same loop. This
  * class has that loop one time.
  * <ul>
- * <li>The threads of the {@link DocumentPool} generate the documents at the same time (PERF-2). The job thread starts
+ * <li>The threads of the {@link DocumentPool} generate the documents at the same time. The job thread starts
  * the documents, counts the documents that end and records the progress.</li>
- * <li>When one document fails, the job continues with the next document (STAB-3). The files of the failed document
- * are deleted, thus the folder has only complete documents (STAB-6).</li>
+ * <li>When one document fails, the job continues with the next document. The files of the failed document
+ * are deleted, thus the folder has only complete documents.</li>
  * <li>The job always ends DONE or FAILED, with a summary in the job message. This is also true when an
  * {@link Error} occurs. A job that stays active prevents all new jobs of its owner.</li>
  * <li>File names are {@code <type>[_<layout>]_<number>.<extension>}. The numbers continue after the highest number
- * of the same type in the folder, so a job does not overwrite the files of an earlier job (WEB-1). The job starts the
+ * of the same type in the folder, so a job does not overwrite the files of an earlier job. The job starts the
  * documents in the sequence of their numbers, but they can end in a different sequence.</li>
  * </ul>
  */

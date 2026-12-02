@@ -105,36 +105,36 @@ import static org.junit.Assume.assumeTrue;
 /**
  * Regression tests that make whole documents with a fixed seed and time:
  * <ul>
- * <li>the same seed gives the same XML and JSON files (IMP-4),</li>
- * <li>the zone ids of each XML file start at 1 (ANN-5),</li>
- * <li>documents that threads make at the same time do not change each other (STAB-2),</li>
+ * <li>the same seed gives the same XML and JSON files,</li>
+ * <li>the zone ids of each XML file start at 1,</li>
+ * <li>documents that threads make at the same time do not change each other,</li>
  * <li>PDFium changes only the page image: the XML, the JSON and the image size do not change, also for documents
  * that threads make at the same time,</li>
- * <li>the XML header shows the time of the generation (VAL-3),</li>
- * <li>the JSON has the text that the page shows (ANN-2),</li>
- * <li>the barcode annotation is the barcode on the page image (ANN-6),</li>
- * <li>the total in words spells the total that the page shows (VAL-2),</li>
- * <li>the LDLC totals show cents and are the JSON values (VAL-8),</li>
- * <li>BDMobilier draws its title at the top right, and the JSON has each drawn title (VAL-5),</li>
+ * <li>the XML header shows the time of the generation,</li>
+ * <li>the JSON has the text that the page shows,</li>
+ * <li>the barcode annotation is the barcode on the page image,</li>
+ * <li>the total in words spells the total that the page shows,</li>
+ * <li>the LDLC totals show cents and are the JSON values,</li>
+ * <li>BDMobilier draws its title at the top right, and the JSON has each drawn title,</li>
  * <li>the text of the invoices is in the page, text, logos, signatures and barcodes do not overlap, and the words on
- * one line do not touch (VAL-7, VAL-10, TEST-4),</li>
- * <li>the Amazon signature, note and bottom logo are not drawn over a long body (VAL-7),</li>
- * <li>Cdiscount draws no shipping box without a shipping name (VAL-14),</li>
+ * one line do not touch,</li>
+ * <li>the Amazon signature, note and bottom logo are not drawn over a long body,</li>
+ * <li>Cdiscount draws no shipping box without a shipping name,</li>
  * <li>the Materielnet delivery line tags the company name,</li>
  * <li>the totals of the SSD layout show the tax rate of the invoice,</li>
- * <li>the receipt image shows the receipt and has the XML page size (RCPT-2),</li>
- * <li>each receipt shows its date, its title and each info item (RCPT-3),</li>
- * <li>the receipt JSON has the values that the page shows (DATA-1),</li>
+ * <li>the receipt image shows the receipt and has the XML page size,</li>
+ * <li>each receipt shows its date, its title and each info item,</li>
+ * <li>the receipt JSON has the values that the page shows,</li>
  * <li>a document that fails closes its files and its PDF document, and a layout that fails closes its content
- * stream (STAB-6),</li>
- * <li>the shared standard fonts keep their caches while documents are made (STAB-9),</li>
- * <li>the ID row of a receipt shows no label without a value (RCPT-5),</li>
- * <li>the payslip totals are the sums of their printed lines (PAY-9),</li>
- * <li>the payslip zones are in the page and do not overlap (PAY-5), and the words of the salary table do not touch
- * (PAY-14),</li>
- * <li>the text of the payslip tables does not touch the lines of the tables (PAY-15, TEST-7),</li>
- * <li>no head word of the salary table breaks (VAL-11),</li>
- * <li>the payslip hourly rate, monthly hours and reference salary have a JSON key and a tag (PAY-11),</li>
+ * stream,</li>
+ * <li>the shared standard fonts keep their caches while documents are made,</li>
+ * <li>the ID row of a receipt shows no label without a value,</li>
+ * <li>the payslip totals are the sums of their printed lines,</li>
+ * <li>the payslip zones are in the page and do not overlap, and the words of the salary table do not
+ * touch,</li>
+ * <li>the text of the payslip tables does not touch the lines of the tables,</li>
+ * <li>no head word of the salary table breaks,</li>
+ * <li>the payslip hourly rate, monthly hours and reference salary have a JSON key and a tag,</li>
  * <li>the main methods of the generators write each evaluation XML file to the xmlEval folder, with the name of its
  * XML file,</li>
  * <li>the amounts and the upper and lower case of the text do not depend on the default locale of the JVM.</li>
@@ -359,7 +359,7 @@ public class DocumentGenerationTest {
     public void totalInWordsSpellsThePrintedTotal() throws Exception {
         requireBundle();
         // Before the fix, the words spelled a float sum, for example "... Point Two One Nine Seven", and the table
-        // showed another total (VAL-2)
+        // showed another total
         Path folder = folder("words");
         generateInvoices(INVOICE_LAYOUTS.get(Type.AMAZON), 8, folder);
         generateInvoices(INVOICE_LAYOUTS.get(Type.BDMOBILIER), 8, folder);
@@ -446,7 +446,7 @@ public class DocumentGenerationTest {
     public void bdmobilierDrawsItsTopRightTitleAndTheJsonHasEachDrawnTitle() throws Exception {
         requireBundle();
         // Before the fix, the condition of the title at the top right was always false. Thus about 60 % of the
-        // BDMobilier invoices had no title (VAL-5).
+        // BDMobilier invoices had no title.
         int count = 30;
         Path folder = folder("bdmobilier_title");
         generateInvoices(INVOICE_LAYOUTS.get(Type.BDMOBILIER), count, folder);
@@ -473,9 +473,9 @@ public class DocumentGenerationTest {
     @Test
     public void invoicesOfEachLayoutHaveTheirTextInThePageAndApart() throws Exception {
         requireBundle();
-        // Before the fix (06651bd), 147 of 400 random invoices had text over text, a signature, a logo or a barcode
-        // over text, and some invoices had text past the page edge (VAL-7, VAL-10). Fixed seeds lose their layout form
-        // when the random draws change (TEST-3). Thus the test lays out the seeds 1 to 30 of each layout.
+        // Before the fix, 147 of 400 random invoices had text over text, a signature, a logo or a barcode
+        // over text, and some invoices had text past the page edge. Fixed seeds lose their layout form
+        // when the random draws change. Thus the test lays out the seeds 1 to 30 of each layout.
         Path folder = folder("overlaps");
         for (InvoiceLayout layout : List.of(new AmazonLayout(), new BDmobilierLayout(), new CdiscountLayout(),
                 new NatureDecouvertesLayout(), new DartyLayout(), new LDLCLayout(), new MACOMPLayout(),
@@ -491,7 +491,7 @@ public class DocumentGenerationTest {
         assertEquals(List.of(), report.violations(OutputValidator.Rule.IN_PAGE, "invoice"));
         assertEquals(List.of(), report.violations(OutputValidator.Rule.NO_OVERLAP, "invoice"));
         // Before the fix, LDLC drew the comma after the website as a word of its own, with no gap: OCR reads one word
-        // (TEST-4, rule 3d). 375 of 400 LDLC invoices had it.
+        // (rule 3d). 375 of 400 LDLC invoices had it.
         assertEquals(List.of(), report.violations(OutputValidator.Rule.WORD_GAP, "invoice"));
     }
 
@@ -500,7 +500,8 @@ public class DocumentGenerationTest {
         requireBundle();
         // Product names of 100 characters make long product tables. In the bundle, 0.3 % of the names are longer than
         // 80 characters. Amazon draws the signature, the note and the bottom logo at fixed places. Before the fix, a
-        // long table went over them (VAL-7). The wider table columns of VAL-13 make some tables longer.
+        // long table went over them. The wider table columns that keep the cell text off the lines make some tables
+        // longer.
         Path folder = folder("amazon_long");
         String name = "Stainless steel kitchen storage containers with lids ".repeat(2).substring(0, 100);
         for (long seed = 1; seed <= 100; seed++) {
@@ -519,7 +520,7 @@ public class DocumentGenerationTest {
     @Test
     public void cdiscountDrawsNoShippingBoxWithoutAShippingName() throws Exception {
         requireBundle();
-        // Before the fix, Cdiscount drew an empty bordered box when the client had no shipping name (VAL-14). The
+        // Before the fix, Cdiscount drew an empty bordered box when the client had no shipping name. The
         // border of each address box is a rectangle of 227 pt width.
         int with = 0;
         int without = 0;
@@ -544,7 +545,7 @@ public class DocumentGenerationTest {
     public void layoutThatFailsClosesItsContentStream() throws Exception {
         requireBundle();
         // The XML writer fails at the fifth zone. The layouts write their zones while their content stream is open.
-        // Before the fix, the content stream stayed open when the layout failed (STAB-6).
+        // Before the fix, the content stream stayed open when the layout failed.
         List<InvoiceLayout> invoices = List.of(new AmazonLayout(), new BDmobilierLayout(), new CdiscountLayout(),
                 new NatureDecouvertesLayout(), new DartyLayout(), new LDLCLayout(), new MACOMPLayout(),
                 new MaterielnetLayout());
@@ -598,7 +599,7 @@ public class DocumentGenerationTest {
         requireBundle();
         // The documents that the threads make at the same time share the standard fonts. A PDType1Font keeps the
         // encoded characters in a HashMap, which is not thread-safe. Before the fix, the maps of the shared fonts got
-        // new entries while the documents were made (STAB-9).
+        // new entries while the documents were made.
         List<PDType1Font> fonts = List.of(StandardFonts.HELVETICA, StandardFonts.HELVETICA_BOLD,
                 StandardFonts.HELVETICA_OBLIQUE, StandardFonts.COURIER, StandardFonts.COURIER_BOLD,
                 StandardFonts.COURIER_OBLIQUE, StandardFonts.TIMES_ROMAN, StandardFonts.TIMES_BOLD,
@@ -688,7 +689,7 @@ public class DocumentGenerationTest {
     @Test
     public void ldlcTotalsShowCentsAndMatchTheJson() throws Exception {
         requireBundle();
-        // Before the fix, LDLC cut the subtotal and the discount to whole units, for example "1234.0" (VAL-8)
+        // Before the fix, LDLC cut the subtotal and the discount to whole units, for example "1234.0"
         Path folder = folder("ldlc");
         generateInvoices(new LDLCLayout(), 6, folder);
         try (Stream<Path> files = Files.list(folder)) {
@@ -713,7 +714,7 @@ public class DocumentGenerationTest {
     public void receiptImageShowsTheReceiptAndHasTheXmlPageSize() throws Exception {
         requireBundle();
         // Before the fix, the generator wrote no JPG file. It set a crop box after the save, and the XML had the page
-        // size and the coordinates of the A4 page (RCPT-2).
+        // size and the coordinates of the A4 page.
         Path folder = folder("receipt_image");
         generateReceipts(10, folder, null);
         for (int seed = 1; seed <= 10; seed++) {
@@ -737,7 +738,7 @@ public class DocumentGenerationTest {
         requireBundle();
         // Before the fix, about 1 receipt in 3 had no date and 1 in 2 had no title. Only the receipts with the date in
         // the info block had the info block. In two columns, the info block lost one item. The cashier value was the
-        // cashier label and a digit (RCPT-3).
+        // cashier label and a digit.
         int count = 40;
         Path folder = folder("receipt_info");
         Path eval = folder("receipt_info_eval");
@@ -780,7 +781,7 @@ public class DocumentGenerationTest {
     @Test
     public void receiptJsonHasTheValuesThatThePageShows() throws Exception {
         requireBundle();
-        // Before the fix, the receipts had no JSON file (DATA-1)
+        // Before the fix, the receipts had no JSON file
         Path folder = folder("receipt_json");
         generateReceipts(20, folder, null);
         // The JSON files exist, their strings are on the page, and their amounts add up (rules 1, 4 and 5)
@@ -808,8 +809,8 @@ public class DocumentGenerationTest {
         requireBundle();
         // Linux lists the open files of the process in /proc/self/fd
         assumeTrue(Files.isDirectory(OPEN_FILES));
-        // Before the fix, the XML file stayed open and the PDF document was not closed when the layout failed, as in
-        // STAB-5 (STAB-6)
+        // Before the fix, the XML file stayed open and the PDF document was not closed when the layout failed, for
+        // example on a table row that was too wide
         Path folder = folder("failed").toRealPath();
         List<PDDocument> documents = new ArrayList<>();
         Exception failure = new IllegalStateException("simulated failure of the layout");
@@ -843,7 +844,7 @@ public class DocumentGenerationTest {
                 throw failure;
             }
         };
-        // The SSD generator (tests only) had the same open streams (STAB-6)
+        // The SSD generator (tests only) had the same open streams
         InvoiceSSDLayout ssd = new InvoiceSSDLayout() {
             @Override
             public void builtSSD(Model model, PDDocument document, XMLStreamWriter writer, XMLStreamWriter writerEval)
@@ -898,7 +899,7 @@ public class DocumentGenerationTest {
     public void receiptIdRowShowsNoLabelWithoutAValue() throws Exception {
         requireBundle();
         // Before the fix, each ID row showed the labels Siret and NAF (or APE) without a value, because the companies
-        // of the AE data have no Siret and no NAF number (RCPT-5)
+        // of the AE data have no Siret and no NAF number
         int count = 20;
         Path folder = folder("receipt_ids");
         generateReceipts(count, folder, null);
@@ -929,7 +930,7 @@ public class DocumentGenerationTest {
         for (int seed = 0; seed < 200; seed++) {
             JsonObject json = new Gson().toJsonTree(layOutPayslip(seed).annot()).getAsJsonObject();
             // Before the fix, the salary table computed with floats: a total could be one cent different from the
-            // sum of its printed lines, and the income tax used a rate with more decimals than the page shows (PAY-9)
+            // sum of its printed lines, and the income tax used a rate with more decimals than the page shows
             assertEquals("seed " + seed, List.of(), OutputValidator.payslipMoneyViolations(json));
         }
     }
@@ -945,11 +946,11 @@ public class DocumentGenerationTest {
         }
         OutputValidator.Report report = OutputValidator.validate(folder);
         // Before the fix, a long salary table pushed the last lines past the page bottom, and a label and its value in
-        // a column of the employee table went into the next column (PAY-5)
+        // a column of the employee table went into the next column
         assertEquals(List.of(), report.violations(OutputValidator.Rule.IN_PAGE, "payslip"));
         assertEquals(List.of(), report.violations(OutputValidator.Rule.NO_OVERLAP, "payslip"));
         // Before the fix, the cells of the salary table had no padding, and a value that filled its column touched
-        // the value in the next column, for example a base of 2164.34 and the rate after it (PAY-14)
+        // the value in the next column, for example a base of 2164.34 and the rate after it
         assertEquals(List.of(), report.violations(OutputValidator.Rule.WORD_GAP, "payslip"));
     }
 
@@ -984,10 +985,10 @@ public class DocumentGenerationTest {
             OutputValidatorTest.writePage(folder.resolve("payslip_" + i), page::build);
         }
         OutputValidator.Report report = OutputValidator.validate(folder);
-        // Before the fix, the first letter of each cell was on the line at the left of its column (PAY-15)
+        // Before the fix, the first letter of each cell was on the line at the left of its column
         assertEquals(List.of(), report.violations(OutputValidator.Rule.ON_LINE, "payslip"));
         // Before the fix, the descenders of a row touched the line below the row, and the top line of the tables 7 and
-        // 8 touched the descenders of the text above the table (TEST-7)
+        // 8 touched the descenders of the text above the table
         assertEquals(List.of(), report.violations(OutputValidator.Rule.ON_OTHER_LINE, "payslip"));
     }
 
@@ -1027,7 +1028,7 @@ public class DocumentGenerationTest {
                     table.getEmployerContrHead())) {
                 words.addAll(List.of(head.split(" ")));
             }
-            // Before the fix, a head word that was wider than its column broke, for example "Quantit" and "y" (VAL-11)
+            // Before the fix, a head word that was wider than its column broke, for example "Quantit" and "y"
             Matcher word = SALARY_HEAD_WORD.matcher(payslip.xml());
             while (word.find()) {
                 assertTrue("seed " + seed + ": " + word.group(1) + " is not a word of " + words,
@@ -1138,7 +1139,7 @@ public class DocumentGenerationTest {
                 boolean tagged = false;
                 for (String[] w : words) {
                     // Before the fix, the words of the three values had the tag undefined, and the JSON had no key for
-                    // them (PAY-11). The salary table shows the hours and the hourly rate with the class of the column.
+                    // them. The salary table shows the hours and the hourly rate with the class of the column.
                     if (w[0].equals(value)) {
                         assertNotEquals("seed " + seed + ": " + key.getKey() + " " + value, "undefined", w[1]);
                     }

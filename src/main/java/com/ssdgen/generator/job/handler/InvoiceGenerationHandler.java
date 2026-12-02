@@ -63,7 +63,7 @@ public class InvoiceGenerationHandler extends GenerationJobHandler {
         }
     }
 
-    /** The file name has only the letters and digits of the layout name (WEB-5). The JSON keeps the full name. */
+    /** The file name has only the letters and digits of the layout name. The JSON keeps the full name. */
     @Override
     protected String stem(int number) {
         return "invoice_" + layoutFor(number).name().replaceAll("[^A-Za-z0-9]", "") + "_" + number;

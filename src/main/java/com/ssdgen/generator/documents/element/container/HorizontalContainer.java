@@ -52,7 +52,7 @@ public class HorizontalContainer extends ElementBox {
 
     /**
      * Sets the width. If the elements are wider, the elements that do not fit go on the next line, and an element
-     * that is wider than the width wraps its text. Thus no text goes out of the container (VAL-10, RCPT-4).
+     * that is wider than the width wraps its text. Thus no text goes out of the container.
      */
     @Override
     public void setWidth(float width) throws Exception {

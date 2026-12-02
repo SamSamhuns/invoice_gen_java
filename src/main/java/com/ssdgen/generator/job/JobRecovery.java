@@ -10,7 +10,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
- * Marks the interrupted jobs FAILED at startup (STAB-3). At startup, no job runs. Thus, a job that is PENDING or
+ * Marks the interrupted jobs FAILED at startup. At startup, no job runs. Thus, a job that is PENDING or
  * RUNNING stopped because the server stopped or failed. When the database is persistent (local runs), such a job
  * prevents all new jobs of its owner. JobManager is request-scoped and cannot observe the startup event, so this
  * application-scoped bean does it.

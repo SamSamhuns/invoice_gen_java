@@ -36,7 +36,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-/** SEC-1, WEB-2, WEB-3, WEB-4 and WEB-6, with the users of the workspaces kept apart (Q4). */
+/**
+ * The workspace API: file names that leave the workspace, the files of the workspace page, the HTTP status of the
+ * expected errors, the zip download and the purge form. The users of the workspaces stay apart.
+ */
 @QuarkusTest
 class WorkspaceResourceTest {
 
@@ -191,7 +194,7 @@ class WorkspaceResourceTest {
 
     @Test
     void thePurgeFormDoesNotFillInTheWorkspaceName() throws IOException {
-        // WEB-6: the form had value="admin", thus one click purged the workspace of admin
+        // Before the fix, the form had value="admin", thus one click purged the workspace of admin
         long admin = workspaceId("admin");
         Path file = fixtures.emptyWorkspace("admin").resolve("invoice_Amazon_1.pdf");
         Files.writeString(file, "%PDF admin");

@@ -57,7 +57,7 @@ public class BDmobilierLayout implements InvoiceLayout {
     public void buildInvoice(InvoiceModel model, PDDocument document, XMLStreamWriter writer, InvoiceAnnotModel annot) throws Exception {
         PDPage page = new PDPage(PDRectangle.A4);
         document.addPage(page);
-        // The stream closes also when the layout fails (STAB-6)
+        // The stream closes also when the layout fails
         try (PDPageContentStream stream = new PDPageContentStream(document, page)) {
             buildPage(model, document, page, stream, writer, annot);
         }
@@ -125,7 +125,7 @@ public class BDmobilierLayout implements InvoiceLayout {
 
         String docTitle = (rnd.nextBoolean() ? "Tax Invoice": "Invoice");
         // Top right company header info
-        // top right document title, if the page has no title at the top center (VAL-5)
+        // top right document title, if the page has no title at the top center
         VerticalContainer headerCont = new VerticalContainer(0, pageHeight-topPageMargin, 250);  // PosX is reset later for alignment
         if (proba.get("doc_title_top_right") && !proba.get("doc_title_top_center")) {
             headerCont.addElement(new SimpleTextBox(fontB,13,0,0,docTitle,EntityTag.TITLE));
@@ -163,7 +163,7 @@ public class BDmobilierLayout implements InvoiceLayout {
         float headerBottom = headerCont.getBBox().getPosY() - headerCont.getBBox().getHeight();
 
         // Top center document title, 80 pt from the top, or 3 pt below the header at the top right. The header is 250 pt
-        // wide when a line wraps, and then a header with many lines goes down to the title (VAL-26).
+        // wide when a line wraps, and then a header with many lines goes down to the title.
         float titleBottom = pageHeight;
         if (proba.get("doc_title_top_center")) {
             SimpleTextBox docTitleBox = new SimpleTextBox(fontB,16,0,0,docTitle,EntityTag.TITLE);
@@ -180,7 +180,7 @@ public class BDmobilierLayout implements InvoiceLayout {
         if (proba.get("switch_bill_ship_addresses")) {
             float tmp = leftAddrX; leftAddrX=rightAddrX; rightAddrX=tmp;
         }
-        // the addresses start below the header at the top right (VAL-7), and 3 pt below the title (VAL-26). A title at
+        // the addresses start below the header at the top right, and 3 pt below the title. A title at
         // its usual place ends 3.6 pt or more above y = pageHeight-110.
         float billX = leftAddrX;
         float billY = Math.min(pageHeight-110, Math.min(headerBottom-5, titleBottom-3));
@@ -196,7 +196,7 @@ public class BDmobilierLayout implements InvoiceLayout {
         shippingInfoBox.translate(shipX, shipY);
         shippingInfoBox.build(stream,writer);
 
-        // Left side info. The column ends 3 pt left of the left line of the product table at x = ttx1 (VAL-19).
+        // Left side info. The column ends 3 pt left of the left line of the product table at x = ttx1.
         float ttx1 = 85;
         int leftFSize = 7;
         VerticalContainer infoOrder = new VerticalContainer(leftPageMargin,pageHeight-211,ttx1-3-leftPageMargin);
@@ -237,7 +237,7 @@ public class BDmobilierLayout implements InvoiceLayout {
         }
         infoOrder.build(stream,writer);
 
-        // The table starts below the taller address box (VAL-7)
+        // The table starts below the taller address box
         float tty1 = Math.min(billingInfoBox.getBBox().getPosY() - billingInfoBox.getBBox().getHeight(),
                 shippingInfoBox.getBBox().getPosY() - shippingInfoBox.getBBox().getHeight()) - 15;
 

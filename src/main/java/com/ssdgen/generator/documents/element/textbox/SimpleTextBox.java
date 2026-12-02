@@ -21,11 +21,11 @@ import java.util.regex.Pattern;
 
 public class SimpleTextBox extends ElementBox {
 
-    /** A word is a sequence of characters that are not white space. Two spaces give no empty word (ANN-9). */
+    /** A word is a sequence of characters that are not white space. Two spaces give no empty word. */
     static final Pattern WORD = Pattern.compile("\\S+");
 
     /**
-     * A part of the text and the tag of its words (ANN-3). A box that shows a label and a value in one text, for
+     * A part of the text and the tag of its words. A box that shows a label and a value in one text, for
      * example "Invoice No: 123", gives them as two parts. The parts do not change the drawn text.
      */
     public record Part(String text, EntityTag tag) {
@@ -131,7 +131,7 @@ public class SimpleTextBox extends ElementBox {
 
     /**
      * Gives the text that the page can show with the font. The filter removes a line break ("\n"), thus the filter
-     * gets each line alone, and the line breaks stay. The box starts a new line at each line break (VAL-12).
+     * gets each line alone, and the line breaks stay. The box starts a new line at each line break.
      */
     private static String shownLines(String text, PDFont font) throws IOException {
         String[] lines = text.split("\n", -1);
@@ -149,7 +149,7 @@ public class SimpleTextBox extends ElementBox {
 
     /**
      * The width of a text in this font and size. PDFBox draws the glyphs one after the other, with the widths that
-     * this method adds. Thus the wrap, the alignment and the word boxes all use this method (IMP-5).
+     * this method adds. Thus the wrap, the alignment and the word boxes all use this method.
      */
     private float width(String s) throws IOException {
         return fontSize * font.getStringWidth(s) / 1000;
@@ -175,7 +175,7 @@ public class SimpleTextBox extends ElementBox {
 
     /**
      * Breaks the text into lines that are not wider than maxWidth. A line breaks at white space, and always at a line
-     * break (VAL-12). Only a word that is wider than maxWidth breaks between two characters. Each line is a part of the
+     * break. Only a word that is wider than maxWidth breaks between two characters. Each line is a part of the
      * text, thus a line keeps the spaces between its words.
      */
     private List<Line> wrap(float maxWidth) throws IOException {
@@ -242,7 +242,7 @@ public class SimpleTextBox extends ElementBox {
         return width(s) <= maxWidth + FIT_TOLERANCE;
     }
 
-    /** Sets the space around the text. The text keeps its width and its lines, and the box gets bigger (PAY-1). */
+    /** Sets the space around the text. The text keeps its width and its lines, and the box gets bigger. */
     public void setPadding(float left, float top, float right, float bottom) {
         float contentWidth = box.getWidth() - padding.getHorizontalPadding();
         this.padding = new Padding(left, top, right, bottom);
@@ -279,7 +279,7 @@ public class SimpleTextBox extends ElementBox {
             stream.fill();
         }
         if (text.isEmpty()) {
-            // A subset font that draws no glyph cannot be saved ("The font has no glyphs", STAB-8)
+            // A subset font that draws no glyph cannot be saved ("The font has no glyphs")
             return;
         }
 
@@ -296,7 +296,7 @@ public class SimpleTextBox extends ElementBox {
         }
         stream.endText();
 
-        // Each word box starts at the measured width of the line text before the word (ANN-1)
+        // Each word box starts at the measured width of the line text before the word
         float offsetY = 0 - padding.getTop() - lineHeight;
         for (Line line : this.lines) {
             String lineText = text.substring(line.start(), line.end());

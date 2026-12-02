@@ -42,10 +42,9 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeNotNull;
 
 /**
- * Regression tests for the elements of payslips: lines and images in containers (PAY-3), the ID numbers of the company
- * (PAY-3), the leave date (PAY-4), the net pay (PAY-2), the values of the employee information (PAY-6) and the
- * qualification (PAY-7). The tests that make a payslip model use the resource bundle. Without the bundle, JUnit skips
- * them.
+ * Regression tests for the elements of payslips: lines and images in containers, the ID numbers of the company, the
+ * net pay, the values of the employee information and the qualification. The tests that make a payslip model use
+ * the resource bundle. Without the bundle, JUnit skips them.
  */
 public class PayslipElementsTest {
 
@@ -172,7 +171,7 @@ public class PayslipElementsTest {
         for (int seed = 0; seed < 20; seed++) {
             GenerationContext ctx = GenerationContext.generate(seed, NOW);
             PayslipModel model = new PayslipModel.Generator().generate(ctx);
-            // Before the fix, the model had no value for these labels. Thus the page showed the label only (PAY-6).
+            // Before the fix, the model had no value for these labels. Thus the page showed the label only.
             for (Block block : List.<Block>of(EmployeeInfoPayslipBox::getHourlyRateBlock,
                     EmployeeInfoPayslipBox::getTimeTableBlock, EmployeeInfoPayslipBox::getMonthlyPayRefBlock)) {
                 String text = employeeInfoText(ctx, model, block);
@@ -191,7 +190,7 @@ public class PayslipElementsTest {
             GenerationContext ctx = GenerationContext.generate(seed, NOW);
             PayslipModel model = new PayslipModel.Generator().generate(ctx);
             String text = employeeInfoText(ctx, model, EmployeeInfoPayslipBox::getQualifBlock);
-            // Before the fix, the block showed the assignment number, for example "Qualification : 042" (PAY-7)
+            // Before the fix, the block showed the assignment number, for example "Qualification : 042"
             assertTrue("seed " + seed + ": " + text,
                     text.matches("Qualification:(Worker|Employee|Intermediate|Supervisor|Executive)"));
         }
@@ -252,7 +251,7 @@ public class PayslipElementsTest {
         return String.join(" ", numbers.stream().map(n -> String.format(Locale.ROOT, "%.0f", n)).toList());
     }
 
-    // The text that the page shows for the element, without white space and hyphens. Text can wrap (PAY-1), and
+    // The text that the page shows for the element, without white space and hyphens. Text can wrap, and
     // wrapping adds hyphens.
     private static String shownText(GenerationContext ctx, PDDocument document, ElementBox element) throws Exception {
         PDPage page = new PDPage(PDRectangle.A4);

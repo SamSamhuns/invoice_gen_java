@@ -63,7 +63,7 @@ public class ProductTableBox extends ElementBox {
             return ValueFooter;
         }
 
-        /** The tag of the footer value: the tag of the total of the column (ANN-4). */
+        /** The tag of the footer value: the tag of the total of the column. */
         public EntityTag getFooterTag() {
             return footerTag;
         }
@@ -115,13 +115,13 @@ public class ProductTableBox extends ElementBox {
     /**
      * The padding in points on the left and on the right of the text of a cell. The column lines of this table and of
      * the Nature&Decouvertes layout are 1 pt wide, at the left edge of the table and 2 pt left of each other column. A
-     * cell text with this padding ends 0.5 pt or more before a line, also when it fills its column (VAL-13, VAL-17).
+     * cell text with this padding ends 0.5 pt or more before a line, also when it fills its column.
      * The texts of two cells on one line are 6 pt or more apart.
      */
     private static final float CELL_PADDING = 3;
     /**
      * The column of this table that has the field of each column of the receipt and SSD product tables. The cells of
-     * those tables get the classes of this column (ANN-4).
+     * those tables get the classes of this column.
      */
     static final Map<String, String> PRODUCT_COLUMNS = Map.of("PD", "Item", "QTY", "Qty", "UP", "ItemRate", "TXR",
             "TaxRate", "PTWTX", "SubTotal", "SNO", "SN");
@@ -278,7 +278,7 @@ public class ProductTableBox extends ElementBox {
             }
             hdrLabels.add(tableHdrLabel);
             weights[i] = itemMap.get(tableHeader).getWidthWeight();
-            // A header word does not break between two characters (VAL-11). The width includes the padding.
+            // A header word does not break between two characters. The width includes the padding.
             minWidths[i] = headerCell(fontNB, tableHdrLabel, Color.BLACK, null, HAlign.LEFT, EntityTag.undefined)
                     .getWidestWordWidth();
         }
@@ -411,7 +411,7 @@ public class ProductTableBox extends ElementBox {
         }
 
         // Each column is at least as wide as the widest word of each of its cells. Thus no word breaks between two
-        // characters (VAL-11, VAL-17).
+        // characters.
         for (List<SimpleTextBox[]> rows : List.of(itemCells, footerCells)) {
             for (SimpleTextBox[] row : rows) {
                 for (int i = 0; i < row.length; i++) {
@@ -424,7 +424,7 @@ public class ProductTableBox extends ElementBox {
         // table item list head
         TableRowBox row1 = new TableRowBox(configRow, 0, 0);
         for (int i = 0; i < tableHeaders.size(); i++) {
-            // All the words of a header cell get the class of the column, not of the label (ANN-4)
+            // All the words of a header cell get the class of the column, not of the label
             row1.addElement(headerCell(fontNB, hdrLabels.get(i), hdrTextColor, hdrBgColor, tableHdrAlign,
                     EntityTag.header(tableHeaders.get(i))), false);
         }
@@ -463,7 +463,7 @@ public class ProductTableBox extends ElementBox {
                 String hdrValue = itemMap.get(tableHeader).getValueFooter();
                 footerInvoice.addElement(new SimpleTextBox(fontNB, fontSizeSmall, 0, 0,
                         (upperCap ? hdrLabel.toUpperCase(Locale.ROOT) : hdrLabel), HAlign.RIGHT), false);
-                // The value and its currency keep their case, as in the JSON (ANN-8)
+                // The value and its currency keep their case, as in the JSON
                 footerInvoice.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, Part.withCurrency(hdrValue,
                         itemMap.get(tableHeader).getFooterTag(), numericalHdrs.contains(tableHeader) ? amtSuffix : ""),
                         Color.BLACK, null, HAlign.RIGHT), false);
@@ -561,14 +561,14 @@ public class ProductTableBox extends ElementBox {
             vContainer.addElement(new HorizontalLineBox(0, 0, tableWidth, 0, lineStrokeColor));
 
             annot.getVendor().setVendorName(VerifCharEncoding.shownText(company.getName(), fontN));
-            // The address with the separators of the page (ANN-8)
+            // The address with the separators of the page
             annot.getVendor().setVendorAddr(VerifCharEncoding.shownText(vendorAddr, fontN));
             annot.getVendor().setVendorPOBox(VerifCharEncoding.shownText(address.getZip(), fontN));
         } else if (proba.get("total_in_words")) {
             vContainer.addElement(new HorizontalLineBox(0, 0, tableWidth, 0, lineStrokeColor));
             vContainer.addElement(new BorderBox(white, white, 0, 0, 0, 0, 5));
 
-            // the words spell the total that the table and the JSON show (VAL-2), in the language of the locale tag,
+            // the words spell the total that the table and the JSON show, in the language of the locale tag,
             // for example en-GB
             String totalInWordsText = HelperCommon.spellout_number(
                     pc.getTotalWithTaxAndDiscount(),
@@ -576,7 +576,7 @@ public class ProductTableBox extends ElementBox {
             totalInWordsText = "Total in Words: " + totalInWordsText;
             totalInWordsText = (rnd.nextInt(100) < 50) ? totalInWordsText.toUpperCase(Locale.ROOT) : totalInWordsText;
 
-            // The currency keeps its case, as in the JSON (ANN-8)
+            // The currency keeps its case, as in the JSON
             SimpleTextBox totalInWordsFooter = new SimpleTextBox(fontN, fontSizeBig + 1, 0, 0,
                     List.of(new Part(totalInWordsText), new Part(" " + cur, EntityTag.CUR)));
             totalInWordsFooter.setWidth(500);

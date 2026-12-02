@@ -69,7 +69,7 @@ public class GenericReceiptLayout implements ReceiptLayout {
     /**
      * The rows of receipt information in two columns of 145 pt, with a gap of 10 pt. The left column gets the first half
      * of the rows, and the middle row when the number is odd. The gap keeps the right column apart from the text of the
-     * left column, also on the line of a right-column value that wraps (RCPT-6).
+     * left column, also on the line of a right-column value that wraps.
      */
     public static HorizontalContainer infoColumns(List<HorizontalContainer> rows) throws Exception {
         VerticalContainer left = new VerticalContainer(0,0,145f);
@@ -93,7 +93,7 @@ public class GenericReceiptLayout implements ReceiptLayout {
             ReceiptAnnotModel annot) throws Exception {
         PDPage page = new PDPage(PDRectangle.A4);
         document.addPage(page);
-        // The stream closes also when the layout fails (STAB-6)
+        // The stream closes also when the layout fails
         try (PDPageContentStream stream = new PDPageContentStream(document, page)) {
             buildPage(model, document, page, stream, writer, writerEval, annot);
         }
@@ -104,7 +104,7 @@ public class GenericReceiptLayout implements ReceiptLayout {
             XMLStreamWriter writer, XMLStreamWriter writerEval, ReceiptAnnotModel annot) throws Exception {
         this.model = model;
         this.timeAvailable = model.getRandom().nextBoolean();
-        // Each receipt shows its date and its title. These are the positions that the layout has (RCPT-3).
+        // Each receipt shows its date and its title. These are the positions that the layout has.
         this.datePos = model.getRandom().nextInt(3);
         this.titlePos = model.getRandom().nextInt(2);
         this.logo_available = model.getRandom().nextBoolean();
@@ -195,7 +195,7 @@ public class GenericReceiptLayout implements ReceiptLayout {
             }
             if(referenceWithName){
                 // A gap of 5 pt, as between the date and the time. Without it, OCR reads the name and the order
-                // number as one word (RCPT-7).
+                // number as one word.
                 b0.addElement(new BorderBox(Color.WHITE, Color.WHITE, 0, 0, 0, 5, 0));
                 b0.addElement(reference);
                 annot.getInvoice().setInvoiceOrderId(VerifCharEncoding.shownText(orderNumber, fonts[0]));
@@ -345,7 +345,7 @@ public class GenericReceiptLayout implements ReceiptLayout {
             annot.getInvoice().setInvoiceDate(VerifCharEncoding.shownText(date, fonts[0]));
         }
         if(cashierAvailable){
-            // The value is the number of the cashier. Before, it was the label and the number (RCPT-3).
+            // The value is the number of the cashier. Before, it was the label and the number.
             HorizontalContainer cashH= new HorizontalContainer(0,0);
             cashH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, this.model.getCashierLabel() +" : ",Color.BLACK, null, HAlign.CENTER ));
             cashH.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, String.valueOf(model.getRandom().nextInt(6)),Color.BLACK, null, HAlign.CENTER ));
@@ -401,8 +401,8 @@ public class GenericReceiptLayout implements ReceiptLayout {
         }
         sumup = new TableRowBox(configRow1v1, 0, 0);
         VerticalContainer a6 = new VerticalContainer(0,0,300f);
-        // The amounts show the currency, and the JSON has the number only (owner decision "ANN-3 tag list"). The currency
-        // after an amount is a word of its own (CUR).
+        // The amounts show the currency, and the JSON has the number only (owner decision on the tag list). The
+        // currency after an amount is a word of its own (CUR).
         ProductReceiptContainer products = this.model.getProductReceiptContainer();
         String amountSuffix = " " + products.getCurrency();
         if(this.model.getProductReceiptContainer().getTotaltaxAvailable()) {
@@ -556,7 +556,7 @@ public class GenericReceiptLayout implements ReceiptLayout {
             TableRowBox companyInfoPart = new TableRowBox(configRow1v1, 0, 0);
             VerticalContainer companyInfoV = new VerticalContainer(0, 0, 0);
             HorizontalContainer companyInfoH= new HorizontalContainer(0,0);
-            // The row shows only the IDs with a value. A company that is not French has no Siret and no NAF (RCPT-5).
+            // The row shows only the IDs with a value. A company that is not French has no Siret and no NAF.
             record Id(String evalName, String label, String value, EntityTag tag) {
             }
             IDNumbers ids = model.getCompany().getIdNumbers();
@@ -586,7 +586,7 @@ public class GenericReceiptLayout implements ReceiptLayout {
             receiptPage.addElement(companyInfoPart);
         }
         sixthPart = new TableRowBox(configRow1v1, 0, 0);
-        // A footnote that is wider than the column wraps, and each line is centred in the column (RCPT-4)
+        // A footnote that is wider than the column wraps, and each line is centred in the column
         VerticalContainer foot = new VerticalContainer(0,0,300f);
         for (String footnote : this.model.getFootnotes()) {
             foot.addElement(new SimpleTextBox(fonts[0], 9, 0, 0, footnote, Color.BLACK, null, HAlign.CENTER));
@@ -599,7 +599,7 @@ public class GenericReceiptLayout implements ReceiptLayout {
         sixthPart.addElement(foot,true);
         receiptPage.addElement(sixthPart);
         receiptPage.translate(20,785); //830
-        // The image shows the receipt and a margin, not the A4 page (RCPT-2). The XML page has the size of the image
+        // The image shows the receipt and a margin, not the A4 page. The XML page has the size of the image
         // that PDFBox renders from the crop box. The zones are in pixels from the top left corner of the crop box.
         BoundingBox receipt = receiptPage.getBBox();
         page.setCropBox(new PDRectangle(receipt.getPosX() - MARGIN, receipt.getPosY() - receipt.getHeight() - MARGIN,

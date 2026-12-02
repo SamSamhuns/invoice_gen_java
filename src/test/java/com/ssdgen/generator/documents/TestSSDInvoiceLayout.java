@@ -39,7 +39,7 @@ public void test() throws Exception {
                 Path xml = Paths.get("target/SSDInvoice/xml/invoice-"+ i + ".xml");
                 Path img = Paths.get("target/SSDInvoice/img/invoice-"+ i + ".jpg");
                 Path xmlEval = Paths.get("target/SSDInvoice/xmlEval/invoice-"+ i + ".xml");
-                // An exception of a document fails the test (TEST-5)
+                // An exception of a document fails the test
                 GenerationContext ctx = GenerationContext.generate();
                 InvoiceModel model = new InvoiceModel.Generator().generate(ctx);
                 InvoiceSSDLayout layout = new InvoiceSSDLayout();

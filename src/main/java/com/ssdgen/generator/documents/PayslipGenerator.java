@@ -40,7 +40,7 @@ public class PayslipGenerator {
 
         GenerationContext ctx = model.getContext();
         PayslipAnnotModel annot = new PayslipAnnotModel();
-        // The files and the document close also when a step fails (STAB-6). Without xmlForEvaluation, there is no
+        // The files and the document close also when a step fails. Without xmlForEvaluation, there is no
         // evaluation file.
         try (Writer xmlFile = Files.newBufferedWriter(xml, StandardCharsets.UTF_8);
                 Writer evalFile = xmlForEvaluation == null ? null

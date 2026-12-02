@@ -68,7 +68,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Checks generated documents with the rules of TODO.md items TEST-1, TEST-4, TEST-6 and TEST-7.
+ * Checks generated documents with the rules below.
  *
  * <p>The validator reads one directory and groups the files by name stem: invoice_Amazon_3.pdf, .jpg, .xml and .json
  * are one document. The first part of the stem gives the document type: invoice, payslip or receipt. The validator
@@ -81,8 +81,8 @@ final class OutputValidator {
 
     /**
      * The rules and their status for invoices, payslips and receipts. ENFORCED: a violation fails the test. Other
-     * values: the TODO.md items of known bugs. The report shows their violations, but the test does not fail. When
-     * you fix an item, change its status here to ENFORCED.
+     * values: the name of a known bug. The report shows its violations, but the test does not fail. When you fix the
+     * bug, change the status here to ENFORCED.
      */
     enum Rule {
         // id, title, status for invoices, status for payslips, status for receipts
@@ -137,7 +137,8 @@ final class OutputValidator {
      * Largest difference in pixels between an edge of an XML word box and the same edge of its PDF text. The
      * generator truncates each XML value to whole pixels, thus a correct edge can be up to 2 pixels off (largest
      * difference on 10,796 correct words: 1.97 pixels). The errors that the rule must find are larger: the space
-     * width error of ANN-1 moved words by up to 220 pixels, and a ligature moved the words after it by 3 to 5 pixels.
+     * width error of the old word boxes moved words by up to 220 pixels, and a ligature moved the words after it by 3
+     * to 5 pixels.
      */
     static final int BOX_TOLERANCE_PX = 3;
 
@@ -267,8 +268,8 @@ final class OutputValidator {
             "receipt", INVOICE_JSON_TAGS, "payslip", PAYSLIP_JSON_TAGS);
 
     /**
-     * Date formats of the generators, with the calendar year (u) in place of the week year (Y) of VAL-3. In dd/MM/yy,
-     * a two-digit year is a year from 1950 to 2049.
+     * Date formats of the generators, with the calendar year (u) in place of the week year (Y) of the old formats. In
+     * dd/MM/yy, a two-digit year is a year from 1950 to 2049.
      */
     private static final List<DateTimeFormatter> DATE_FORMATS = List.of(formatter("MMM d, uuuu"),
             formatter("d MMM, uuuu"), formatter("uuuu-MM-dd"), formatter("uuuu, MMM d"), formatter("uuuu, d MMM"),
@@ -283,7 +284,7 @@ final class OutputValidator {
                     .withResolverStyle(ResolverStyle.STRICT))
             .toList();
 
-    /** The format that the XML header must use for its date attribute (VAL-3). */
+    /** The format that the XML header must use for its date attribute. */
     private static final DateTimeFormatter HEADER_DATE_FORMAT = formatter("MM/dd/uuuu HH:mm");
 
     private static final Pattern AMOUNT = Pattern.compile("-?\\d+(\\.\\d+)?");
@@ -897,7 +898,7 @@ final class OutputValidator {
     /**
      * Rule 3d. Two word zones are on one line when they share more than OVERLAP_PART of the smaller zone height, as in
      * rule 3c. Rule 3c finds zones that overlap. This rule finds words on one line with less than 1 pt between them,
-     * for example a name and the order number after it with no space (RCPT-7).
+     * for example a name and the order number after it with no space.
      */
     private static void checkWordGaps(Checker c) {
         List<Zone> words = c.d().zones.stream().filter(z -> z.isWord() && z.width() > 0 && z.height() > 0)
@@ -919,7 +920,7 @@ final class OutputValidator {
     /**
      * Rules 3e and 3f. A word touches a line when the line passes the word for more than OVERLAP_PART of the word
      * height, and the line and the word share a column of pixels (vertical line) or a row of pixels (horizontal
-     * line). OCR then reads the line as a part of the word, for example as the letter l (VAL-16, VAL-17, VAL-19).
+     * line). OCR then reads the line as a part of the word, for example as the letter l.
      * <ul>
      * <li>For a vertical line, the word is its XML zone. The zone starts and ends at the advance of the glyphs, thus
      * near the glyphs.</li>
@@ -929,7 +930,7 @@ final class OutputValidator {
      * </ul>
      * The rules check the words of the XML zones. Text without a zone, for example the watermark across the page, is
      * not a word of the annotation. Rule 3e checks the vertical lines that the PDF strokes, and rule 3f checks the
-     * other lines (TEST-7). The scale is the scale of rule 3b.
+     * other lines. The scale is the scale of rule 3b.
      */
     private static void checkLines(Checker c) {
         Doc d = c.d();
@@ -1046,7 +1047,7 @@ final class OutputValidator {
                         + " - rounding " + rounding + " = " + expected + ", but total is " + sum);
             }
         }
-        // Before RCPT-1, the receipt totals were 0.00, and the tax was minus the subtotal
+        // Before the fix, the receipt totals were 0.00, and the tax was minus the subtotal
         if (sum != null && sum.signum() <= 0) {
             c.add(Rule.MONEY, "the total is " + sum);
         }
@@ -1057,13 +1058,13 @@ final class OutputValidator {
     }
 
     /**
-     * Rule 5 for the salary table of a payslip (PAY-2, PAY-9). The lines are in the order of the page: the pay lines
+     * Rule 5 for the salary table of a payslip. The lines are in the order of the page: the pay lines
      * down to the gross salary, the contributions, their totals, the net taxable salary, the contributions that are
      * not deductible, and the net pay before income tax. Each amount must be the value that the shown values give,
      * with one rounding to the cent (HALF_UP):
      * <ul>
      * <li>pay lines: the first line has the hours = the monthly pay / the hourly rate; a bonus = base x rate / 100;
-     * overtime = hours x rate, and the rate of an "Overtime" line is 1.25 x the hourly rate (PAY-10); a line without a
+     * overtime = hours x rate, and the rate of an "Overtime" line is 1.25 x the hourly rate; a line without a
      * rate has its base as the amount; a subtotal (no base and no rate) is the sum of the pay lines above it; the
      * gross salary (the last pay line) is the sum of the other pay lines,</li>
      * <li>contributions: amount = base x rate / 100 for the employee and for the employer; a line with a rate has a
@@ -1272,7 +1273,7 @@ final class OutputValidator {
         }
     }
 
-    // Rule 6: the word tags are EntityTag names, and the image zones have the names of the README (ANN-3)
+    // Rule 6: the word tags are EntityTag names, and the image zones have the names of the README
     private static void checkTags(Checker c) {
         Map<String, Integer> words = new TreeMap<>();
         c.d().zones.stream().filter(Zone::isWord).forEach(z -> words.merge(z.tag(), 1, Integer::sum));
@@ -1352,7 +1353,7 @@ final class OutputValidator {
 
     /**
      * Dates in the XML: each group of words with the tag on one line is one date. Groups on two lines are two dates
-     * that do not parse, which is the expected result when a date wraps (PAY-1).
+     * that do not parse, which is the expected result when a date wraps.
      */
     private static void checkTaggedDates(Checker c, String tag, boolean required, List<DateTimeFormatter> formats) {
         List<String> dates = new ArrayList<>();
@@ -1390,7 +1391,7 @@ final class OutputValidator {
         return null;
     }
 
-    // Rule 8 (ANN-6). A barcode zone has the name barcode:<digits>.
+    // Rule 8. A barcode zone has the name barcode:<digits>.
     private static void checkBarcodes(Checker c, BufferedImage image) {
         for (Zone z : c.d().zones) {
             Matcher m = BARCODE_CONTENTS.matcher(z.contents());
@@ -1457,7 +1458,7 @@ final class OutputValidator {
 
         String text() {
             StringBuilder b = new StringBuilder();
-            b.append("TEST-1 output validation of ").append(dir).append(": ").append(documents())
+            b.append("Output validation of ").append(dir).append(": ").append(documents())
                     .append(" documents\n");
             docsByType.forEach((type, n) -> b.append(String.format(Locale.ROOT, "  %-8s %3d  %s%n", type, n,
                     String.join(", ", layoutsByType.get(type)))));
@@ -1493,7 +1494,7 @@ final class OutputValidator {
             enforced.forEach(v -> b.append("  ").append(v).append('\n'));
             b.append("\nNotices:").append(notices.isEmpty() ? " none\n" : "\n");
             notices.forEach(n -> b.append("  ").append(n).append('\n'));
-            b.append("\nTag inventory for ANN-3 (rule 6): tag, words by type, layouts\n");
+            b.append("\nTag inventory (rule 6): tag, words by type, layouts\n");
             tagWords.forEach((tag, byType) -> b.append(String.format(Locale.ROOT, "  %-28s %-38s %s%n",
                     tag.replace("\n", "\\n"), byType, String.join(", ", tagLayouts.get(tag)))));
             return b.toString();

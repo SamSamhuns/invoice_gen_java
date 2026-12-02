@@ -231,7 +231,7 @@ mvn test -Dtest=TestAmazonLayout -Dntests=2  # generate two examples for Amazon 
 
 #### Output validator
 
-`OutputValidatorTest` checks generated documents with the rules of items TEST-1, TEST-4, TEST-6 and TEST-7 in `TODO.md`. The rules check the files, the image size, the XML zones, the gaps between words, the words on the lines of the PDF (stroked lines, and thin filled lines such as frames), the JSON text, the amounts, the tags, the dates and the barcodes. `mvn test` and `mvn verify` generate 12 invoices, 6 payslips and 6 receipts with fixed seeds in `target/validator` and validate them. Each run validates the same documents.
+`OutputValidatorTest` checks generated documents with the rules of `OutputValidator`. The rules check the files, the image size, the XML zones, the gaps between words, the words on the lines of the PDF (stroked lines, and thin filled lines such as frames), the JSON text, the amounts, the tags, the dates and the barcodes. `mvn test` and `mvn verify` generate 12 invoices, 6 payslips and 6 receipts with fixed seeds in `target/validator` and validate them. Each run validates the same documents.
 
 A large random batch finds more bugs. To validate a directory, for example the output of a Docker run, give the directory in `validate.dir`:
 
@@ -241,8 +241,8 @@ mvn test -Dtest='OutputValidatorTest#directoryPassesTheEnforcedRules' -Dvalidate
 
 The test prints a report with each rule, its status and its violations. `OutputValidator.Rule` has the status of each rule for each document type:
 
-- `enforced`: a violation fails the test.
-- A `TODO.md` item: the rule finds a known bug. The report shows the violations, but the test does not fail. When you fix the item, change the status to `enforced`.
+- `enforced`: a violation fails the test. Each rule is enforced for each document type.
+- The name of a known bug: the rule finds this bug. The report shows the violations, but the test does not fail. When you fix the bug, change the status to `enforced`.
 
 #### Diversity evaluation (Currently Disabled)
 
@@ -255,7 +255,7 @@ Alignment, overlapping, SCR_score, and SELF-BLEU:
 
 #### Annotations in the GEDI XML files
 
-The XML file of an invoice, a payslip or a receipt has a zone for each word (`gedi_type="ocrx_word"`) and for each image (`gedi_type="ocr_carea"`). The `correctclass` attribute of a word zone is the tag of the word. [EntityTag](src/main/java/com/ssdgen/generator/documents/element/EntityTag.java) has all the tags (`TODO.md` items ANN-3 and ANN-4).
+The XML file of an invoice, a payslip or a receipt has a zone for each word (`gedi_type="ocrx_word"`) and for each image (`gedi_type="ocr_carea"`). The `correctclass` attribute of a word zone is the tag of the word. [EntityTag](src/main/java/com/ssdgen/generator/documents/element/EntityTag.java) has all the tags.
 
 - A tag marks the words of a value. Each place that shows the value gives its words the tag, for example the seller name in the header and on the signature line.
 - Labels, headings and fixed text are `undefined`, for example "Invoice No:", "Bill To", the footer labels of a table and the footnotes.

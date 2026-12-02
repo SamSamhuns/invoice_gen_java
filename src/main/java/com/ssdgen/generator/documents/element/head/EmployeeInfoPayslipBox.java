@@ -696,7 +696,7 @@ public class EmployeeInfoPayslipBox extends ElementBox {
 
         // The first column has a line at its top and at its bottom. Each column starts with a space, thus the top line
         // is apart from the text above the table, and the rows of the columns stay in line. A space is also above the
-        // bottom line (TEST-7).
+        // bottom line.
         firstPart2.addElement(new EmployeeInfoPayslipBox(column(configRow[0], lineSpace(),
                 new HorizontalLineBox(0, 0, 550f, 0), getAssignementBlock(), getJobBlock(configRow[0]), getCoeffBlock(),
                 getClassificationBlock(), lineSpace(), new HorizontalLineBox(0, 0, 550f, 0))), false);
@@ -836,7 +836,7 @@ public class EmployeeInfoPayslipBox extends ElementBox {
                 (configRow[0] + configRow[1] + configRow[2] + configRow[3] + configRow[4] + configRow[5]),
                 idContainer.getBBox().getHeight()));
 
-        // The space keeps the top line apart from the text above the table (TEST-7)
+        // The space keeps the top line apart from the text above the table
         firstPart2.addElement(new EmployeeInfoPayslipBox(concatContainersVertically(new ElementBox[] { lineSpace(),
                 idContainer })), false);
 
@@ -845,7 +845,7 @@ public class EmployeeInfoPayslipBox extends ElementBox {
 
     /**
      * A space of 2 pt between a horizontal line and the text above it. The descenders of a text go down to the bottom
-     * of its box, thus a line at that place touches them (TEST-7).
+     * of its box, thus a line at that place touches them.
      */
     private static BorderBox lineSpace() {
         return new BorderBox(Color.WHITE, Color.WHITE, 0, 0, 0, 0, 2);
@@ -853,7 +853,7 @@ public class EmployeeInfoPayslipBox extends ElementBox {
 
     /**
      * Stacks the blocks of one column of a table. Each block gets the width of the column, thus a label and its value
-     * wrap in the column and do not go into the next column (PAY-5). A line keeps its length.
+     * wrap in the column and do not go into the next column. A line keeps its length.
      */
     private static VerticalContainer column(float width, ElementBox... blocks) throws Exception {
         VerticalContainer column = new VerticalContainer(0, 0, 0);

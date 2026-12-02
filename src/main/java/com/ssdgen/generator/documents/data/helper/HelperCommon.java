@@ -113,7 +113,7 @@ public class HelperCommon {
 
     /* //////////////////////////// Resources //////////////////////////// */
 
-    // All reads use streams, because in a packaged jar a resource is not a file (PKG-1).
+    // All reads use streams, because in a packaged jar a resource is not a file.
 
     private static final String COMMON = "common/";
     private static final Supplier<CommonFiles> COMMON_FILES = loadOnce(
@@ -121,7 +121,7 @@ public class HelperCommon {
 
     /**
      * The files under the classpath directory common/. The bundle has some file names in Unicode form NFD, and the
-     * metadata gives the same names in form NFC. Linux does not find a file if the form is different (STAB-4).
+     * metadata gives the same names in form NFC. Linux does not find a file if the form is different.
      * Thus the index keys are the NFC names, and each lookup changes the name to NFC.
      */
     static final class CommonFiles {
@@ -214,7 +214,7 @@ public class HelperCommon {
 
     /**
      * Makes the index of common/ now, and not at the first read. Returns the number of files. The app calls it at
-     * startup, thus a missing resource bundle shows at once (PKG-2). If the classpath has no directory common/, the
+     * startup, thus a missing resource bundle shows at once. If the classpath has no directory common/, the
      * method throws an UncheckedIOException.
      */
     public static int indexCommonFiles() {
@@ -260,13 +260,13 @@ public class HelperCommon {
      * the A4 page width, 238 pt, which is 992 pixels in the image of 300 DPI.
      */
     static final int MAX_IMAGE_WIDTH = 992;
-    // The images that are wider than MAX_IMAGE_WIDTH, scaled down to this width, as PNG bytes (PERF-3)
+    // The images that are wider than MAX_IMAGE_WIDTH, scaled down to this width, as PNG bytes
     private static final Map<String, byte[]> SCALED_IMAGES = new ConcurrentHashMap<>();
 
     /**
      * Puts an image file, for example "common/logo/fr/LDLC.png", into the document. An image that is wider than
      * MAX_IMAGE_WIDTH is scaled down to this width one time, when it loads the first time. The documents then use the
-     * small copy. Thus a document does not decode a logo of up to 36 megapixels for a small box (PERF-3). The copy keeps
+     * small copy. Thus a document does not decode a logo of up to 36 megapixels for a small box. The copy keeps
      * the aspect ratio, and the layouts get the drawn size from the aspect ratio. Thus they draw the copy at the same size.
      */
     public static PDImageXObject loadImage(PDDocument doc, String name) throws IOException {
@@ -450,13 +450,13 @@ public class HelperCommon {
             List.of(StandardFonts.HELVETICA, StandardFonts.HELVETICA_BOLD, StandardFonts.HELVETICA_OBLIQUE),
             List.of(StandardFonts.COURIER, StandardFonts.COURIER_BOLD, StandardFonts.COURIER_OBLIQUE),
             List.of(StandardFonts.TIMES_ROMAN, StandardFonts.TIMES_BOLD, StandardFonts.TIMES_ITALIC));
-    // The bytes of each font file. The generator reads a file one time (PERF-2).
+    // The bytes of each font file. The generator reads a file one time.
     private static final Map<String, byte[]> FONT_FILES = new ConcurrentHashMap<>();
 
     /**
      * Puts a TrueType font of common/font/, for example "Arial.ttf", into the document. The font does not use its GSUB
      * table: with GSUB, PDFBox 3 draws ligatures such as "fi", but PDFont.getStringWidth measures each letter. Then the
-     * drawn text is narrower than the measured text, and the word boxes after a ligature are wrong (ANN-1).
+     * drawn text is narrower than the measured text, and the word boxes after a ligature are wrong.
      */
     public static PDFont loadFont(PDDocument doc, String file) throws IOException {
         byte[] bytes = FONT_FILES.computeIfAbsent(file, name -> {

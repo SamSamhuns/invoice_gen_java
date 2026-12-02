@@ -9,7 +9,7 @@ import java.io.UncheckedIOException;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** PKG-2: an image without the resource bundle started and reported UP. Then each job failed. */
+/** Before the fix, an image without the resource bundle started and reported UP. Then each job failed. */
 class ResourcesHealthCheckTest {
 
     @Test

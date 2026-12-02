@@ -26,9 +26,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * STAB-3 (failed documents, the end state of a job, the startup sweep), STAB-6 (the files of failed documents),
- * PERF-2 (documents in parallel, the size of the pool), WEB-1 and WEB-5 (file names), and the order of the jobs on the
- * workspace page.
+ * The jobs: failed documents, the end state of a job and the startup sweep, the files of failed documents, documents
+ * in parallel and the size of the pool, the file names, and the order of the jobs on the workspace page.
  */
 @QuarkusTest
 class JobHandlingTest {
@@ -58,7 +57,7 @@ class JobHandlingTest {
                 job.message);
         assertTrue(job.message.contains("#2 IllegalStateException: simulated failure of document 2"), job.message);
         assertTrue(job.message.contains("#5 IllegalStateException: simulated failure of document 5"), job.message);
-        // Documents 2 and 5 wrote a part of their file before they failed. The job deleted these files (STAB-6).
+        // Documents 2 and 5 wrote a part of their file before they failed. The job deleted these files.
         assertEquals(List.of("testdoc_1.txt", "testdoc_3.txt", "testdoc_4.txt", "testdoc_6.txt"), fileNames(dir));
 
         // All documents fail. After the tenth failure, the job starts no document, and the documents in progress
@@ -94,7 +93,8 @@ class JobHandlingTest {
         fixtures.awaitEnd(fixtures.latestJob("sheldon").id, 120);
     }
 
-    /** PERF-2: each document waits until all threads of the pool have a document of the job. */
+    /** The documents of a job are made in parallel: each document waits until all threads of the pool have a
+     * document of the job. */
     @Test
     void theThreadsOfThePoolGenerateTheDocumentsOfOneJobAtTheSameTime() throws Exception {
         workspaceId("sheldon");
@@ -150,7 +150,8 @@ class JobHandlingTest {
     }
 
     /**
-     * WEB-1 and WEB-5, with the real invoice generator. Some documents can fail because of STAB-4 or STAB-5. The
+     * The file names of two jobs and of each layout, with the real invoice generator. Some documents can fail, for
+     * example on a file with an NFD name or on a table row that is too wide. The
      * job uses their numbers but writes no complete document, so the test counts the documents from the messages.
      */
     @Test

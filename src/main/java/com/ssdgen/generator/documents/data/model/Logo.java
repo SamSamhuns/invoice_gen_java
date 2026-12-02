@@ -71,7 +71,7 @@ public class Logo {
      * Gives the key that finds the logo and the stamp of a company: the NFC form of the name, with "_" for each space
      * and without dots and commas. A stamp name has "_" for each space, and some stamp names do not have the dots
      * and commas of the company name. The lookup is exact. Thus a name with regular expression characters, such as
-     * "Lulu Hypermarket (L.L.C.)", finds its own logo and stamp (VAL-4).
+     * "Lulu Hypermarket (L.L.C.)", finds its own logo and stamp.
      */
     static String companyKey(String name) {
         return Normalizer.normalize(name, Normalizer.Form.NFC).replace(' ', '_').replace(".", "").replace(",", "");

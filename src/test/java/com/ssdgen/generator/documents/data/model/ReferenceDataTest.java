@@ -41,9 +41,9 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeNotNull;
 
 /**
- * Regression tests for the shared reference data: load it one time (STAB-1), find logos and stamps by exact name
- * (VAL-4), open the files that have NFD names (STAB-4), and the English payslip data (PAY-8). The tests use the
- * resource bundle. Without the bundle, JUnit skips them.
+ * Regression tests for the shared reference data: load it one time, find logos and stamps by exact name, open the
+ * files that have NFD names, and the English payslip data. The tests use the resource bundle. Without the bundle,
+ * JUnit skips them.
  */
 public class ReferenceDataTest {
 
@@ -152,7 +152,7 @@ public class ReferenceDataTest {
     @Test
     public void payslipDataIsEnglish() throws IOException {
         // Before the fix, English payslips showed the French salary headings, jobs, job categories and collective
-        // agreements of these files (PAY-8)
+        // agreements of these files
         Pattern frenchWord = Pattern.compile("\\b(de|des|du|la|le|les|et|en|au|aux)\\b", Pattern.CASE_INSENSITIVE);
         List<String> texts = new ArrayList<>();
         for (String file : SALARY_FILES) {
@@ -193,10 +193,10 @@ public class ReferenceDataTest {
                     // The rate 2 of a pay component identifies an overtime line. The generator sets its hours.
                     boolean overtime = file.startsWith("composantes") && rate == 2;
                     // Before the fix, a CSG/CRDS line had a rate and no base. Thus the page showed the rate with no
-                    // base and no amount (PAY-8).
+                    // base and no amount.
                     assertTrue(file + ": " + line, rate == 0 || base != 0 || overtime);
                     // Before the fix, the seniority bonus (base 1: the base salary) had the rate 2, the marker of the
-                    // hourly rate plus up to 10. Thus the bonus was 10 to 30 % of the base salary (PAY-8).
+                    // hourly rate plus up to 10. Thus the bonus was 10 to 30 % of the base salary.
                     assertFalse(file + ": " + line, file.startsWith("composantes") && base == 1 && rate == 2);
                 }
             }

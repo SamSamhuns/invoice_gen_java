@@ -59,7 +59,7 @@ public class AmazonLayout implements InvoiceLayout {
     public void buildInvoice(InvoiceModel model, PDDocument document, XMLStreamWriter writer, InvoiceAnnotModel annot) throws Exception {
         PDPage page = new PDPage(PDRectangle.A4);
         document.addPage(page);
-        // The stream closes also when the layout fails (STAB-6)
+        // The stream closes also when the layout fails
         try (PDPageContentStream stream = new PDPageContentStream(document, page)) {
             buildPage(model, document, page, stream, writer, annot);
         }
@@ -133,7 +133,7 @@ public class AmazonLayout implements InvoiceLayout {
 
         // The left side of the logo at the top right, or the page edge when the page has no logo at the top
         float topLogoX = pageWidth;
-        // Barcode top, at the right margin: the vendor box on the left can be 300 pt wide (VAL-7)
+        // Barcode top, at the right margin: the vendor box on the left can be 300 pt wide
         if (proba.get("barcode_top")) {
             new ImageBox(barcodeImg, pageWidth - rightPageMargin - barcodeImg.getWidth(), pageHeight-topPageMargin, barcodeImg.getWidth(), (float)(barcodeImg.getHeight() / 1.5), "barcode:"+barcodeNum).build(stream,writer);
         }
@@ -184,7 +184,7 @@ public class AmazonLayout implements InvoiceLayout {
         vendorInfoBox.translate(leftPageMargin, 760);
         vendorInfoBox.build(stream,writer);
 
-        // The info lines of each side go up from y = 670, one line height apart (VAL-7)
+        // The info lines of each side go up from y = 670, one line height apart
         float leftTopInfoY = 670;
         // if no "vendor_address_phone_fax" then Purchase Order Number, Left side
         if (proba.get("purchase_order_number_top") && !proba.get("vendor_address_phone") && !proba.get("vendor_address_fax")) {
@@ -202,8 +202,7 @@ public class AmazonLayout implements InvoiceLayout {
         }
 
         // The info lines of the right side start at the page middle, or right of the vendor box and of its border (1.5
-        // pt outside the box) when its widest line goes past the middle. A tall vendor box goes down to their height
-        // (VAL-23).
+        // pt outside the box) when its widest line goes past the middle. A tall vendor box goes down to their height.
         float rightInfoX = Math.max(pageWidth/2,
                 vendorInfoBox.getBBox().getPosX() + vendorInfoBox.getBBox().getWidth() + 6);
         float rightTopInfoY = 670;
@@ -262,7 +261,7 @@ public class AmazonLayout implements InvoiceLayout {
 
         // Product table
         float tableTopPosX = leftPageMargin;
-        // the table starts below the taller address box (VAL-7)
+        // the table starts below the taller address box
         float tableTopPosY = Math.min(billingInfoBox.getBBox().getPosY() - billingInfoBox.getBBox().getHeight(),
                 shippingInfoBox.getBBox().getPosY() - shippingInfoBox.getBBox().getHeight()) - 15;
         float tableWidth = pageWidth-rightPageMargin-leftPageMargin;
@@ -272,10 +271,10 @@ public class AmazonLayout implements InvoiceLayout {
 
         // Payment Info and Address, on the other side from the signature. The footer area is below y = 140: the
         // signature text, the note, the footer line and text, the bottom logo and the bottom barcode. A payment box
-        // that does not end above it is not drawn (VAL-7).
+        // that does not end above it is not drawn.
         if (proba.get("payment_address")) {
             float pAX = proba.get("signature_bottom_left") ? rightColumnX: leftPageMargin;
-            float pAW = Math.min(350, pageWidth - rightPageMargin - pAX); // the box ends in the page (VAL-10)
+            float pAW = Math.min(350, pageWidth - rightPageMargin - pAX); // the box ends in the page
             float pAY = productTableBox.getBBox().getPosY() - productTableBox.getBBox().getHeight() - 10;
 
             PaymentInfoBox paymentBox = new PaymentInfoBox(fontN,fontB,9,10,pAW,lineStrokeColor,model,annot,proba);
@@ -286,7 +285,7 @@ public class AmazonLayout implements InvoiceLayout {
         }
 
         // Add Signature at bottom, below the body. The body can be long, thus a signature that the body reaches is not
-        // drawn (VAL-7).
+        // drawn.
         float bodyBottom = productTableBox.getBBox().getPosY() - productTableBox.getBBox().getHeight();
         if (proba.get("signature_bottom")) {
             String sigName = company.getName().length() < 25 ? company.getName() : "";
@@ -351,7 +350,7 @@ public class AmazonLayout implements InvoiceLayout {
         }
 
         // Logo Bottom if logo is not at top or barcode at top, below the body, and only where it does not meet a line of
-        // the footer text. A long website makes a long footer line (VAL-27).
+        // the footer text. A long website makes a long footer line.
         if (!proba.get("logo_top") | proba.get("barcode_top")) {
             maxLogoWidth = 120;
             maxLogoHeight = 80;
@@ -371,7 +370,7 @@ public class AmazonLayout implements InvoiceLayout {
             }
         }
 
-        // Barcode bottom, below the footer text: a font with a tall font box makes the text end lower (VAL-7)
+        // Barcode bottom, below the footer text: a font with a tall font box makes the text end lower
         if (proba.get("barcode_bottom")) {
             float bW = barcodeImg.getWidth() - 15;
             float bH = Math.min(barcodeImg.getHeight() - 72, footerBottom - 2 - bottomPageMargin);

@@ -37,11 +37,10 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeNotNull;
 
 /**
- * Regression tests for values that the model makes: the number of products (VAL-6), the SWIFT codes (VAL-9), the date
- * formats (VAL-3), the client names (ANN-2), the amounts of invoices (VAL-1) and receipts (RCPT-1), the payslip
- * salary (PAY-2) and its overtime rate (PAY-10), the language of the receipt labels and products (DATA-4), the labels
- * that two languages share (DATA-3), and the labels of each receipt list (DATA-5). The tests that use the resource
- * bundle are skipped without it.
+ * Regression tests for values that the model makes: the number of products, the SWIFT codes, the date formats, the
+ * client names, the amounts of invoices and receipts, the payslip salary and its overtime rate, the language of the
+ * receipt labels and products, the labels that two languages share, and the labels of each receipt list. The tests
+ * that use the resource bundle are skipped without it.
  */
 public class ModelValuesTest {
 
@@ -131,7 +130,7 @@ public class ModelValuesTest {
     public void invoiceAmountsAddUpToTheCent() {
         requireBundle();
         // Before the fix, the prices had 3 decimals, and the totals were float sums of values that had no rounding or
-        // a rounding for each unit. The amounts of about 9 of 10 invoices did not add up (VAL-1).
+        // a rounding for each unit. The amounts of about 9 of 10 invoices did not add up.
         for (int seed = 0; seed < 200; seed++) {
             ProductContainer invoice = new ProductContainer.Generator().generate(GenerationContext.generate(seed, NOW));
             String message = "seed " + seed;
@@ -166,7 +165,7 @@ public class ModelValuesTest {
     public void receiptAmountToPayIsTheSubtotalPlusTheTaxMinusTheDiscount() {
         requireBundle();
         // Before the fix, the receipt products had no tax rate and no price with tax. Thus the amount to pay was 0.00,
-        // and the tax was minus the subtotal (RCPT-1).
+        // and the tax was minus the subtotal.
         for (int seed = 0; seed < 200; seed++) {
             ProductReceiptContainer receipt = new ProductReceiptContainer.Generator()
                     .generate(GenerationContext.generate(seed, NOW));
@@ -197,12 +196,12 @@ public class ModelValuesTest {
         requireBundle();
         // Before the fix, these English labels had the language fr. French receipts failed with "bound must be
         // positive", because no rounded-total label and no quantity-total label was French. All receipts had
-        // English products (DATA-4).
+        // English products.
         Set<String> english = new TreeSet<>(Set.of("Receipt", "Invoice", "CASH RECEIPT", "UP", "Qty(s)"));
         for (int seed = 0; seed < 200; seed++) {
             english.addAll(receiptLabels(receipt(seed, "en")));
         }
-        english.remove("%"); // a French label too (DATA-3)
+        english.remove("%"); // a French label too
         for (int seed = 0; seed < 200; seed++) {
             ReceiptModel receipt = receipt(seed, "fr");
             for (String label : receiptLabels(receipt)) {
@@ -244,7 +243,7 @@ public class ModelValuesTest {
     public void eachLanguageKeepsTheLabelsAndPatternsThatAnotherLanguageHasToo() {
         requireBundle();
         // Before the fix, each map had the label or the pattern as the key and the language or the country as the
-        // value. Thus the second language of a label replaced the first, and the first never got the label (DATA-3).
+        // value. Thus the second language of a label replaced the first, and the first never got the label.
         assertDrawn("Tel", "fr", "FR", ctx -> new ContactNumber.Generator().generate(ctx).getPhoneLabel());
         assertDrawn("Fax", "fr", "FR", ctx -> new ContactNumber.Generator().generate(ctx).getFaxLabel());
         assertDrawn("[0-9]{2} [0-9]{2}", "fr", "FR", ctx -> new ContactNumber.Generator().generate(ctx).getFaxValue());
@@ -277,7 +276,7 @@ public class ModelValuesTest {
     public void receiptsUseEachLabelOfEachList() {
         requireBundle();
         // Before the fix, one random index from the 2 quantity labels selected the labels of 10 lists. Thus only the
-        // first 2 labels of each list occurred, for example never "Total Net", "TOTAL AMT" or "GRAND TOTAL" (DATA-5).
+        // first 2 labels of each list occurred, for example never "Total Net", "TOTAL AMT" or "GRAND TOTAL".
         for (String language : List.of("en", "fr")) {
             List<ProductReceiptContainer> receipts = new ArrayList<>();
             for (int seed = 0; seed < 300; seed++) {
@@ -324,9 +323,9 @@ public class ModelValuesTest {
                     .setScale(2, RoundingMode.HALF_UP);
             for (SalaryLine line : new SalaryCotisationTable.Generator().generate(ctx, info).getSalaryTableLines()) {
                 if (line.getHeading().startsWith("Overtime")) {
-                    // Before the fix, the rate was the hourly rate + U(0, 10), or 19.23 from the data (PAY-10)
+                    // Before the fix, the rate was the hourly rate + U(0, 10), or 19.23 from the data
                     assertEquals("seed " + seed + ": " + line.getHeading(), rate, line.getSalaryRate());
-                    // Before the fix, the amount was hours x rate / 100 (PAY-2)
+                    // Before the fix, the amount was hours x rate / 100
                     assertEquals(line.getBase().multiply(rate).setScale(2, RoundingMode.HALF_UP),
                             line.getEmployeeContributions());
                     // The 25 % rate is for 8 x 52 / 12 = 34.67 overtime hours of a month at most

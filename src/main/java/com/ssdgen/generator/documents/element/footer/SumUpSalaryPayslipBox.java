@@ -55,7 +55,7 @@ public class SumUpSalaryPayslipBox extends ElementBox {
 
         idContainer.addElement(new HorizontalLineBox(0, 0, configRow[0] + configRow[1] + 15, 0));
         SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0, model.getSumUpSalary().getNetAvantImpotLabel());
-        // A line is at the left of the label and of the value. The padding keeps the text apart (PAY-15).
+        // A line is at the left of the label and of the value. The padding keeps the text apart.
         Label.setPadding(2, 0, 2, 0);
         Label.setWidth(configRow[0]);
         container.addElement(Label);
@@ -85,7 +85,7 @@ public class SumUpSalaryPayslipBox extends ElementBox {
         idContainer.addElement(new HorizontalLineBox(0, 0, configRow[0] + configRow[1] + 15, 0));
 
         SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0, model.getSumUpSalary().getNetApayerLabel());
-        // A line is at the left of the label and of the value. The padding keeps the text apart (PAY-15).
+        // A line is at the left of the label and of the value. The padding keeps the text apart.
         Label.setPadding(2, 0, 2, 0);
         Label.setWidth(configRow[0]);
         container.addElement(Label);
@@ -117,7 +117,7 @@ public class SumUpSalaryPayslipBox extends ElementBox {
         idContainer.addElement(new HorizontalLineBox(0, 0, getNetAvantImpotBlock().getBBox().getWidth() + 10, 0));
 
         SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0, "Income tax");
-        // A line is at the left of the first cell of each row. The padding keeps the text apart (PAY-15).
+        // A line is at the left of the first cell of each row. The padding keeps the text apart.
         Label.setPadding(2, 0, 2, 0);
         Label.setWidth(configRow[0]);
         titleContainer.addElement(Label);
@@ -195,7 +195,7 @@ public class SumUpSalaryPayslipBox extends ElementBox {
         idContainer.addElement(new HorizontalLineBox(0, 0, 500, 0));
 
         SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0, "Income tax");
-        // A line is at the left of the first cell of each row. The padding keeps the text apart (PAY-15).
+        // A line is at the left of the first cell of each row. The padding keeps the text apart.
         Label.setPadding(2, 0, 2, 0);
         Label.setWidth(configRow[0]);
         titleContainer.addElement(Label);

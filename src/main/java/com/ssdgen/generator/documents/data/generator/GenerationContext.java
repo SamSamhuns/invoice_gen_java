@@ -64,7 +64,7 @@ public class GenerationContext {
     // The last id of a zone in the XML file of the document
     private int zoneId;
     // The top left corner of the page area that the image shows, in PDF points. The XML zones are in pixels from this
-    // corner. The invoice and payslip images show the A4 page. A receipt image shows a crop of the page (RCPT-2).
+    // corner. The invoice and payslip images show the A4 page. A receipt image shows a crop of the page.
     private float imageLeft = 0;
     private float imageTop = PDRectangle.A4.getHeight();
     private String country;

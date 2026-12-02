@@ -23,7 +23,7 @@ import static org.junit.Assert.assertEquals;
 public class HelperImageBarcodeTest {
 
     // 12 random digits, and the 13 digits with the check digit. The model, the barcode and the annotations use the
-    // 13 digits (ANN-6). There is one code for each first digit, because the first digit sets the bar pattern of the
+    // 13 digits. There is one code for each first digit, because the first digit sets the bar pattern of the
     // left half.
     private static final String[][] CODES = {
             {"000000000000", "0000000000000"},

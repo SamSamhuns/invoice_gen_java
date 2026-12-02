@@ -59,7 +59,7 @@ public class MACOMPLayout implements InvoiceLayout {
     public void buildInvoice(InvoiceModel model, PDDocument document, XMLStreamWriter writer, InvoiceAnnotModel annot) throws Exception {
         PDPage page = new PDPage(PDRectangle.A4);
         document.addPage(page);
-        // The stream closes also when the layout fails (STAB-6)
+        // The stream closes also when the layout fails
         try (PDPageContentStream stream = new PDPageContentStream(document, page)) {
             buildPage(model, document, page, stream, writer, annot);
         }
@@ -131,7 +131,7 @@ public class MACOMPLayout implements InvoiceLayout {
         ///////////////////////////////////      Build Page components now      ////////////////////////////////////
 
         String docTitle = (rnd.nextBoolean() ? "Tax Invoice": "Invoice");
-        float vendorWidth = 260; // the vendor box ends left of the title (VAL-7)
+        float vendorWidth = 260; // the vendor box ends left of the title
         if (proba.get("doc_title_top")) {
             SimpleTextBox docTitleBox = new SimpleTextBox(fontB, 15,0,0, docTitle,EntityTag.TITLE);
             docTitleBox.translate(pageMiddleX-docTitleBox.getBBox().getWidth()/2, pageHeight-topPageMargin);
@@ -174,7 +174,7 @@ public class MACOMPLayout implements InvoiceLayout {
         ShippingInfoBox shippingInfoBox = new ShippingInfoBox(fontN,fontNB,8,9,260,lineStrokeColor,model,annot,proba);
 
         // check if billing and shipping addresses should be switched. The upper address box starts at y = 700, the
-        // lower one at y = 600 or below the upper one (VAL-7).
+        // lower one at y = 600 or below the upper one.
         float topY = 700, botY = 600;
         ElementBox upperAddress = billingInfoBox, lowerAddress = shippingInfoBox;
         if (proba.get("switch_bill_ship_addresses")) {
@@ -191,13 +191,13 @@ public class MACOMPLayout implements InvoiceLayout {
         float infoTop = botY;
         if (proba.get("payment_address")) {
             float pAX = pageMiddleX, pAY = topY;
-            float pAW = Math.min(300, pageWidth - rightPageMargin - pAX); // the box ends in the page (VAL-10)
+            float pAW = Math.min(300, pageWidth - rightPageMargin - pAX); // the box ends in the page
             proba.put("vendor_tax_number_top", proba.get("vendor_address_tax_number"));
 
             PaymentInfoBox paymentBox = new PaymentInfoBox(fontN,fontB,8,9,pAW,lineStrokeColor,model,annot,proba);
             paymentBox.translate(pAX, pAY);
             paymentBox.build(stream,writer);
-            // the invoice info starts below the payment box (VAL-7)
+            // the invoice info starts below the payment box
             infoTop = Math.min(infoTop, pAY - paymentBox.getBBox().getHeight() - 5);
         }
 
@@ -252,7 +252,7 @@ public class MACOMPLayout implements InvoiceLayout {
         }
         invoiceInfoCont.build(stream,writer);
 
-        // Product table, below the invoice info and the address boxes (VAL-7)
+        // Product table, below the invoice info and the address boxes
         float tableTopPosX = leftPageMargin;
         float tableTopPosY = Math.min(invoiceInfoCont.getBBox().getPosY() - invoiceInfoCont.getBBox().getHeight(),
                 addressBottom) - 10;
@@ -265,7 +265,7 @@ public class MACOMPLayout implements InvoiceLayout {
         float footerLineY = 100;
         new HorizontalLineBox(leftPageMargin,footerLineY,pageWidth-rightPageMargin,footerLineY).build(stream,writer);
 
-        // Add Signature at bottom, below the table (VAL-7)
+        // Add Signature at bottom, below the table
         if (proba.get("signature_bottom")) {
             String sigName = company.getName().length() < 25 ? company.getName() : "";
             SimpleTextBox sigTextBox = new SimpleTextBox(fontN,8,0,0,List.of(new Part(company.getSignature().getLabel()+" "),
@@ -300,7 +300,7 @@ public class MACOMPLayout implements InvoiceLayout {
             }
         }
 
-        // Logo Bottom if logo is not at top. The footer company info is left of the logo (VAL-7).
+        // Logo Bottom if logo is not at top. The footer company info is left of the logo.
         float footerWidth = pageWidth-leftPageMargin-rightPageMargin;
         if (!proba.get("logo_top")) {
             maxLogoWidth = 120;

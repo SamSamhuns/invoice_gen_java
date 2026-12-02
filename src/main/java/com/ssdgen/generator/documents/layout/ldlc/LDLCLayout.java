@@ -60,7 +60,7 @@ public class LDLCLayout implements InvoiceLayout {
     public void buildInvoice(InvoiceModel model, PDDocument document, XMLStreamWriter writer, InvoiceAnnotModel annot) throws Exception {
         PDPage page = new PDPage(PDRectangle.A4);
         document.addPage(page);
-        // The stream closes also when the layout fails (STAB-6)
+        // The stream closes also when the layout fails
         try (PDPageContentStream stream = new PDPageContentStream(document, page)) {
             buildPage(model, document, page, stream, writer, annot);
         }
@@ -150,7 +150,7 @@ public class LDLCLayout implements InvoiceLayout {
         docTitleBox.build(stream,writer);
 
         // Vendor simplified address, below the logo and below the title. A long first line in a wide font goes under
-        // the centred title, and a flat logo puts it at the height of the title (VAL-21).
+        // the centred title, and a flat logo puts it at the height of the title.
         VerticalContainer infoCompanyCont = new VerticalContainer(leftPageMargin, Math.min(posLogoY-logoHeight-20,
                 docTitleBox.getBBox().getPosY()-docTitleBox.getBBox().getHeight()-4), 400);
 
@@ -229,7 +229,7 @@ public class LDLCLayout implements InvoiceLayout {
         float refBoxH = Math.max(vertLabelCont.getBBox().getHeight(), vertValueCont.getBBox().getHeight()) + 10;
         float refPosX = docTitleBox.getBBox().getPosX() + docTitleBox.getBBox().getWidth() + 15;
         float refPosY = pageHeight - topPageMargin -5;
-        // the values start 105 pt right of the labels, or after the longest label (VAL-7)
+        // the values start 105 pt right of the labels, or after the longest label
         float refValueX = refPosX + 5 + Math.max(105, vertLabelCont.getBBox().getWidth() + 5);
         float refBoxW = Math.max(vertLabelCont.getBBox().getWidth() + vertValueCont.getBBox().getWidth() + 55,
                 refValueX - refPosX + vertValueCont.getBBox().getWidth() + 5);
@@ -248,7 +248,7 @@ public class LDLCLayout implements InvoiceLayout {
         float billX = leftX; float billY = infoCompanyCont.getBBox().getPosY() - infoCompanyCont.getBBox().getHeight() - 10;
         float shipX = rightX; float shipY = infoCompanyCont.getBBox().getPosY() - infoCompanyCont.getBBox().getHeight() - 10;
 
-        // Billing Address, in its 170 pt border (VAL-7)
+        // Billing Address, in its 170 pt border
         BillingInfoBox billingInfoBox = new BillingInfoBox(fontN,fontNB,9,9,160,lineStrokeColor,model,annot,proba);
         billingInfoBox.translate(billX+5, billY-10);
 
@@ -284,7 +284,7 @@ public class LDLCLayout implements InvoiceLayout {
         productTableBox.build(stream,writer);
 
         // The totals and the payment boxes have their places from y = 260 down. A long table ends below y = 260, thus
-        // they move down by the difference (VAL-25).
+        // they move down by the difference.
         float down = Math.max(0, 260 - (productTableBox.getBBox().getPosY() - productTableBox.getBBox().getHeight()));
         new HorizontalLineBox(leftPageMargin,260-down, pageWidth-rightPageMargin, 0, lineStrokeColor).build(stream,writer);
 
@@ -400,7 +400,7 @@ public class LDLCLayout implements InvoiceLayout {
             new ImageBox(sigImg, sigIX, sigIY, sigW, sigH, "signature").build(stream,writer);
         }
 
-        // Barcode bottom. The note ends left of it (VAL-7).
+        // Barcode bottom. The note ends left of it.
         float noteWidth = pageWidth - leftPageMargin - rightPageMargin;
         if (proba.get("barcode_bottom") && !proba.get("barcode_top") && !proba.get("signature_bottom") && !proba.get("stamp_bottom")) {
             float bW = barcodeImg.getWidth() - 50, bH = barcodeImg.getHeight() - 80;
@@ -430,7 +430,7 @@ public class LDLCLayout implements InvoiceLayout {
             stampBox.build(stream,writer);
         }
         // if no signature and no stamp, then add a footer note, 3 pt or more below the payment box (its border is 1.75 pt
-        // outside the box). A tall payment box goes down to the note, thus the page then has no note (VAL-24).
+        // outside the box). A tall payment box goes down to the note, thus the page then has no note.
         else if (!proba.get("signature_bottom")
                 && 45 <= paymentBox.getBBox().getPosY() - paymentBox.getBBox().getHeight() - 3) {
             String noStampMsg = "*This document is computer generated and does not require a signature or \nthe Company's stamp in order to be considered valid";

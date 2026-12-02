@@ -57,7 +57,7 @@ public class GenericPayslipLayout implements PayslipLayout {
             PayslipAnnotModel annot) throws Exception {
         PDPage page = new PDPage(PDRectangle.A4);
         document.addPage(page);
-        // The stream closes also when the layout fails (STAB-6)
+        // The stream closes also when the layout fails
         try (PDPageContentStream stream = new PDPageContentStream(document, page)) {
             buildPage(model, document, page, stream, writer, writerEval, annot);
         }
@@ -284,7 +284,7 @@ public class GenericPayslipLayout implements PayslipLayout {
             }
         }
         // The parts below the salary table come first, because the table gets the height that the other parts leave
-        // on the page (PAY-5). The evaluation file keeps the order of the page.
+        // on the page. The evaluation file keeps the order of the page.
         List<String> evalBelowTable = new ArrayList<>();
         if (LeaveInfosAvailable != -1){
         fourthPart =  new TableRowBox(configRow2v1,0,0);

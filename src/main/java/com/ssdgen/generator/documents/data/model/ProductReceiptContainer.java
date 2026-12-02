@@ -12,7 +12,7 @@ import java.util.Map;
 
 /**
  * The product lines of a receipt. Each total is the sum of the rounded line amounts. All products of a receipt have
- * the same tax rate, because the GST summary of the receipt has one row (RCPT-1).
+ * the same tax rate, because the GST summary of the receipt has one row.
  */
 public class ProductReceiptContainer {
 

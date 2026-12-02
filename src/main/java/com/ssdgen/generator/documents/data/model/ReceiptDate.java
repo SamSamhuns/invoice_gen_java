@@ -57,7 +57,7 @@ public class ReceiptDate {
     public static class Generator implements ModelGenerator<ReceiptDate> {
 
         private static final long from = 252493200;
-        // No pattern ends with a space, because the JSON has the date text (DATA-1)
+        // No pattern ends with a space, because the JSON has the date text
         private static final Map<String, List<DateTimeFormatter>> formatsDate = Map.of(
                 "fr", List.of(DateTimeFormatter.ofPattern("dd/MM/yy", Locale.FRENCH),
                         DateTimeFormatter.ofPattern("d MMM yyyy", Locale.FRENCH)),

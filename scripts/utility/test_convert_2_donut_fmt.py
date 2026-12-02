@@ -1,5 +1,5 @@
 """
-Regression test for convert_2_donut_fmt.py (DATA-2). It uses only the Python standard library.
+Regression test for convert_2_donut_fmt.py. It uses only the Python standard library.
 
 Usage: python -m unittest discover -s scripts/utility -p "test_*.py"
 """

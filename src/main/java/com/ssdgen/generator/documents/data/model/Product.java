@@ -7,7 +7,7 @@ import java.util.Locale;
 /**
  * A product line of a document. All money values are BigDecimal values, and the unit price has cents only. The
  * getters round the tax and the discount of a line to cents one time. The other line amounts are sums and differences
- * of these values. Thus the line amounts add up to the totals of the document to the cent (VAL-1).
+ * of these values. Thus the line amounts add up to the totals of the document to the cent.
  */
 public class Product {
 

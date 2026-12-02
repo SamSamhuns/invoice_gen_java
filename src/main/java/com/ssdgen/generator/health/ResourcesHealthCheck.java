@@ -13,7 +13,7 @@ import java.util.function.IntSupplier;
 import java.util.logging.Logger;
 
 /**
- * Reports DOWN if the resource bundle common/ is missing (PKG-2). Without the bundle, the app starts, but each document
+ * Reports DOWN if the resource bundle common/ is missing. Without the bundle, the app starts, but each document
  * fails. The check makes the index of common/ (HelperCommon) one time, at startup. The bundle is on the classpath, thus
  * it does not change while the app runs.
  */

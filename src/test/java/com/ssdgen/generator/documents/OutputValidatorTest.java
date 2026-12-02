@@ -47,9 +47,9 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 /**
- * Runs the output validator of TODO.md items TEST-1, TEST-4, TEST-6 and TEST-7. The first test generates a small batch
+ * Runs the output validator. The first test generates a small batch
  * and validates it. The next tests validate words on one line (rule 3d), words on a vertical line (rule 3e), words on
- * a horizontal line or a thin filled line (rule 3f) and the overtime rate of a payslip (rule 5, VAL-18). The last test
+ * a horizontal line or a thin filled line (rule 3f) and the overtime rate of a payslip (rule 5). The last test
  * validates the directory in the system property validate.dir, for example generated_data/admin.
  */
 public class OutputValidatorTest {
@@ -97,7 +97,7 @@ public class OutputValidatorTest {
 
     @Test
     public void wordsOnOneLineLessThan1PtApartAreAViolation() throws Exception {
-        // The name and the order number of a receipt with the old code of RCPT-7 are 0 px apart. 1 pt is 4.17 px, and
+        // The name and the order number of a receipt with the old receipt code are 0 px apart. 1 pt is 4.17 px, and
         // the XML has whole pixels. The same two words on two lines are not on one line.
         String zone = "<DL_ZONE gedi_type=\"ocrx_word\" col=\"%d\" row=\"%d\" width=\"%d\" height=\"40\""
                 + " contents=\"%s\" correctclass=\"undefined\"/>";
@@ -151,7 +151,7 @@ public class OutputValidatorTest {
     @Test
     public void wordOnAHorizontalLineOrAThinFilledLineIsAViolation() throws Exception {
         // Words in Helvetica 10 pt: the word box is the font box, 11.56 pt high, and the baseline is 9.31 pt below its
-        // top. Before the fix, the validator checked only the vertical lines that the PDF strokes (TEST-7).
+        // top. Before the fix, the validator checked only the vertical lines that the PDF strokes.
         Path stem = tmp.getRoot().toPath().resolve("invoice_Lines_1");
         writePage(stem, (stream, writer) -> {
             for (ElementBox element : List.of(
@@ -218,8 +218,8 @@ public class OutputValidatorTest {
 
     @Test
     public void overtimeRateThatIsNot125PercentOfTheHourlyRateIsAViolation() {
-        // The hourly rate is 13.19, thus the overtime rate is round(1.25 x 13.19) = 16.49. The code before PAY-10 gave
-        // the hourly rate + U(0, 10), for example 18.56. Before the fix, rule 5 checked only amount = hours x rate.
+        // The hourly rate is 13.19, thus the overtime rate is round(1.25 x 13.19) = 16.49. The old code gave the hourly
+        // rate + U(0, 10), for example 18.56. Before the fix, rule 5 checked only amount = hours x rate.
         for (String rate : List.of("16.49", "18.56")) {
             BigDecimal overtime = new BigDecimal("17.33").multiply(new BigDecimal(rate))
                     .setScale(2, RoundingMode.HALF_UP);

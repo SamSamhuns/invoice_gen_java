@@ -17,7 +17,7 @@ import java.io.UncheckedIOException;
  * The documents that the threads make at the same time use these objects together. A PDType1Font keeps the bytes of
  * each character that it encodes in a HashMap, which is not thread-safe, and the width of each code in a second map.
  * Thus this class encodes and measures all the characters that the fonts can show when it loads. After that, the
- * documents only read the two maps (STAB-9).
+ * documents only read the two maps.
  */
 public final class StandardFonts {
 

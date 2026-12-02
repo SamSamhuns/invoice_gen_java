@@ -14,7 +14,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
- * The threads that generate the documents of all jobs (PERF-2). The documents in progress use the heap together:
+ * The threads that generate the documents of all jobs. The documents in progress use the heap together:
  * each one has a page image of 300 DPI (35 MB for an A4 page) and its PDF data. Thus, one pool for all jobs keeps
  * the number of documents in progress below the limit of the heap, also when several users have a job.
  * <p>
