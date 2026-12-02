@@ -1,0 +1,3 @@
+# Ruff settings for the Python utilities in scripts/utility: the ruff defaults and the import order rules (I).
+[lint]
+extend-select = ["I"]

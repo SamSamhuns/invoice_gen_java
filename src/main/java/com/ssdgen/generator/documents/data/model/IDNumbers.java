@@ -2,16 +2,13 @@ package com.ssdgen.generator.documents.data.model;
 
 import com.ssdgen.generator.documents.data.generator.ModelGenerator;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
-import com.mifmif.common.regex.Generex;
+import com.ssdgen.generator.documents.data.helper.HelperCommon;
+import com.ssdgen.generator.documents.data.helper.HelperRegex;
 
-import java.io.FileReader;
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.util.Random;
-import java.util.HashMap;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
+import java.util.function.Supplier;
 
 public class IDNumbers {
 
@@ -44,16 +41,8 @@ public class IDNumbers {
         return vatLabel;
     }
 
-    public void setLabel(String vatLabel) {
-        this.vatLabel = vatLabel;
-    }
-
     public String getVatValue() {
         return vatValue;
-    }
-
-    public void setVatValue(String vatValue) {
-        this.vatValue = vatValue;
     }
 
     public String getCidValue() {
@@ -96,155 +85,70 @@ public class IDNumbers {
 
     public static class Generator implements ModelGenerator<IDNumbers> {
 
-        private static final Map<String, String> vatValues = new HashMap<>();
-        private static final Map<String, String> vatLabels = new HashMap<>();
-        private static final Map<String, String> cidLabels = new HashMap<>();
-        private static final Map<String, String> siretLabels = new HashMap<>();
-        private static final Map<String, String> toaLabels = new HashMap<>();
+        // One APE code (type of activity) on each line
+        private static final String apeCodesFile = "common/apecodes.txt";
+        private static final Supplier<List<String>> apeCodes = HelperCommon.loadOnce(() -> HelperCommon.requireRows(
+                new String(HelperCommon.readResource(apeCodesFile), StandardCharsets.UTF_8).lines().toList(),
+                apeCodesFile));
 
-        {
-            // specific to french invoices
-            siretLabels.put("Siret", "fr");
-            siretLabels.put("N° Siret", "fr");
-
-            siretLabels.put("Siret", "en");
-        }
-        {
-            // specific to french invoices
-            toaLabels.put("Code APE", "fr");
-            toaLabels.put("NAF", "fr");
-            toaLabels.put("N.A.F.", "fr");
-
-            toaLabels.put("APE", "en");
-            toaLabels.put("NAF", "en");
-        }
-        {
-            // specific to french invoices
-            cidLabels.put("Siren", "fr");
-            cidLabels.put("N° Siren", "fr");
-
-            cidLabels.put("Siren", "en");
-        }
-        {
-            vatLabels.put("Numéro de TVA", "fr");
-            vatLabels.put("N° TVA Intracommunautaire", "fr");
-            vatLabels.put("TVA intracommunautaire", "fr");
-            vatLabels.put("N° intracommunautaire", "fr");
-            vatLabels.put("TVA Intracomm.", "fr");
-            vatLabels.put("No identif. Intracomm.", "fr");
-            vatLabels.put("N° Identification TVA", "fr");
-            vatLabels.put("TVA numéro ", "fr");
-            vatLabels.put("N° TVA Intracom", "fr");
-            vatLabels.put("N° TVA", "fr");
-
-            vatLabels.put("(Tax|TAX|Vat|VAT|TRN|TIN) (No\\.|No|Number)", "en");
-        }
-        {
-            vatValues.put("[0-9]{15}", "AE_en");
-            vatValues.put("[0-9]{10}", "AE_en");
-            vatValues.put("100[0-9]{13}", "AE_en");
-            vatValues.put("UAE[0-9]{14}", "AE_en");
-
-            vatValues.put("[0-9]{10}", "US");
-
-            vatValues.put("FR[0-9]{8}", "FR");
-
-            vatValues.put("LU[0-9]{8}", "LU");
-
-            vatValues.put("GB[0-9]{9}", "UK");
-            vatValues.put("GB[0-9]{9} [0-9]{3}", "UK");
-            vatValues.put("GB[0-9]{3} [0-9]{4} [0-9]{2}", "UK");
-
-            vatValues.put("BE[0-9]{10}", "BE");
-        }
+        // specific to french invoices
+        private static final Map<String, List<String>> siretLabels = Map.of(
+                "fr", List.of("Siret", "N° Siret"),
+                "en", List.of("Siret"));
+        // specific to french invoices
+        private static final Map<String, List<String>> toaLabels = Map.of(
+                "fr", List.of("Code APE", "NAF", "N\\.A\\.F\\."),
+                "en", List.of("APE", "NAF"));
+        // specific to french invoices
+        private static final Map<String, List<String>> cidLabels = Map.of(
+                "fr", List.of("Siren", "N° Siren"),
+                "en", List.of("Siren"));
+        private static final Map<String, List<String>> vatLabels = Map.of(
+                "fr", List.of("Numéro de TVA", "N° TVA Intracommunautaire", "TVA intracommunautaire",
+                        "N° intracommunautaire", "TVA Intracomm\\.", "No identif\\. Intracomm\\.",
+                        "N° Identification TVA", "TVA numéro ", "N° TVA Intracom", "N° TVA"),
+                "en", List.of("(Tax|TAX|Vat|VAT|TRN|TIN) (No\\.|No|Number)"));
+        private static final Map<String, List<String>> vatValues = Map.of(
+                "AE_en", List.of("[0-9]{15}", "[0-9]{10}", "100[0-9]{13}", "UAE[0-9]{14}"),
+                "US", List.of("[0-9]{10}"),
+                "LU", List.of("LU[0-9]{8}"),
+                "UK", List.of("GB[0-9]{9}", "GB[0-9]{9} [0-9]{3}", "GB[0-9]{3} [0-9]{4} [0-9]{2}"),
+                "BE", List.of("BE[0-9]{10}"));
 
         @Override
         public IDNumbers generate(GenerationContext ctx) {
 
             String cidValue = "", siretValue = "", vatValue = "", toaValue = "";
             if ("FR" != ctx.getCountry().intern()) {
-                List<String> filteredVatValue = vatValues.entrySet().stream()
-                        .filter(entry -> entry.getValue().equals(ctx.getCountry())).map(Map.Entry::getKey)
-                        .collect(Collectors.toList());
-                vatValue = new Generex(filteredVatValue.get(ctx.getRandom().nextInt(filteredVatValue.size()))).random();
+                vatValue = HelperRegex.generate(ctx.pick(vatValues.get(ctx.getCountry())), ctx.getRandom());
             } else {
                 // French Specific System
                 String space = "";
-                Random random = new Random();
-                int random_space = random.nextInt(2);
+                int random_space = ctx.getRandom().nextInt(2);
                 if (random_space == 1) {
                     space = " ";
                 }
 
-                Generex gensiren = new Generex("[0-9]{9}"); // For Siren Number
-                cidValue = gensiren.random();
+                cidValue = HelperRegex.generate("[0-9]{9}", ctx.getRandom()); // For Siren Number
                 int siren = Integer.parseInt(cidValue);
                 String[] cidVal = cidValue.split("(?<=\\G...)"); // For breaking string at every 3rd position
                 cidValue = cidVal[0] + space + cidVal[1] + space + cidVal[2];
 
-                Generex gennic = new Generex("[0-9]{5}");
-                siretValue = cidValue + space + gennic.random();
+                siretValue = cidValue + space + HelperRegex.generate("[0-9]{5}", ctx.getRandom());
 
                 int key = (12 + 3 * (siren % 97)) % 97; // To calculate key for VAT from SIREN
                 vatValue = "FR" + space + key + space + cidValue; // VAT number
 
-                try {
-                    toaValue = getToacode();
-                } catch (IOException e) {
-                    System.out.println("File Reading Exception");
-                }
+                List<String> codes = apeCodes.get();
+                toaValue = codes.get(ctx.getRandom().nextInt(codes.size()));
             }
 
-            List<String> filteredvatLabel = vatLabels.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            String vatLabel = new Generex(filteredvatLabel.get(ctx.getRandom().nextInt(filteredvatLabel.size())))
-                    .random();
-
-            List<String> filteredcidLabel = cidLabels.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            String cidLabel = new Generex(filteredcidLabel.get(ctx.getRandom().nextInt(filteredcidLabel.size())))
-                    .random();
-
-            List<String> filteredsiretLabel = siretLabels.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            String siretLabel = new Generex(filteredsiretLabel.get(ctx.getRandom().nextInt(filteredsiretLabel.size())))
-                    .random();
-
-            List<String> filteredtoaLabel = toaLabels.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            String toaLabel = new Generex(filteredtoaLabel.get(ctx.getRandom().nextInt(filteredtoaLabel.size())))
-                    .random();
+            String vatLabel = HelperRegex.generate(ctx.pick(vatLabels.get(ctx.getLanguage())), ctx.getRandom());
+            String cidLabel = HelperRegex.generate(ctx.pick(cidLabels.get(ctx.getLanguage())), ctx.getRandom());
+            String siretLabel = HelperRegex.generate(ctx.pick(siretLabels.get(ctx.getLanguage())), ctx.getRandom());
+            String toaLabel = HelperRegex.generate(ctx.pick(toaLabels.get(ctx.getLanguage())), ctx.getRandom());
 
             return new IDNumbers(vatValue, vatLabel, cidValue, cidLabel, siretValue, siretLabel, toaValue, toaLabel);
-        }
-
-        private String getToacode() throws IOException {
-            FileReader fileReader = null;
-            BufferedReader reader = null;
-            String lineIn = null;
-            Random random = new Random();
-            int random_line = random.nextInt(1267 - 1 + 1) + 1; // 1267 lines in file, each containg an ape code
-            try {
-                String codePath = this.getClass().getClassLoader().getResource("common/apecodes.txt").getFile();
-                fileReader = new FileReader(codePath);
-                reader = new BufferedReader(fileReader);
-                int i = 1;
-                while (((lineIn = reader.readLine()) != null) && i != random_line) {
-                    i++;
-                }
-
-            } catch (Exception e) {
-                System.out.println(e);
-                System.out.println("Cannot read from apecodes.txt file");
-            } finally {
-                if (lineIn != null)
-                    reader.close();
-            }
-            return lineIn;
         }
     }
 }

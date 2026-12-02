@@ -2,7 +2,7 @@
   [
   {
     "codeElement": null,
-    "heading": "Autres contibutions dues par l'employeur",
+    "heading": "Other contributions due by the employer",
     "base": 0,
     "salaryRate": 0,
     "employeeContributions": 0,
@@ -11,7 +11,7 @@
   },
     {
       "codeElement": null,
-      "heading": "CSG deductible à l'IR",
+      "heading": "DEDUCTIBLE SOCIAL CONTRIBUTION",
       "base": null,
       "salaryRate": null,
       "employeeContributions": null,
@@ -20,7 +20,7 @@
     },
     {
       "codeElement": null,
-      "heading": "CSG deductible à l'IR",
+      "heading": "Deductible social contribution",
       "base": 1,
       "salaryRate": 6.9,
       "employeeContributions": 1,
@@ -30,7 +30,7 @@
   ],
   [{
     "codeElement": null,
-    "heading": "CSG deductible",
+    "heading": "Deductible social contribution",
     "base": 1,
     "salaryRate": 6.7,
     "employeeContributions": 1,
@@ -39,7 +39,7 @@
   },
   {
     "codeElement": null,
-    "heading": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
+    "heading": "OTHER CONTRIBUTIONS DUE BY THE EMPLOYER",
     "base": 1,
     "salaryRate": 0,
     "employeeContributions": 0,
@@ -48,7 +48,7 @@
   },
     {
       "codeElement": null,
-      "heading": "ALLEGEMENT DE COTISATIONS",
+      "heading": "CONTRIBUTION RELIEF",
       "base": 1,
       "salaryRate": 0,
       "employeeContributions": 0,

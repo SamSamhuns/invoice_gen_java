@@ -2,18 +2,13 @@ package com.ssdgen.generator.documents.data.model;
 
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.generator.ModelGenerator;
-import com.github.javafaker.Faker;
+import net.datafaker.Faker;
 
-import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.List;
 import java.util.Map;
-import java.util.logging.Logger;
-import java.util.stream.Collectors;
 
 public class Client {
-
-    private static final Logger LOGGER = Logger.getLogger(Client.class.getName());
 
     private IDNumbers idNumbers;
 
@@ -129,50 +124,19 @@ public class Client {
 
     public static class Generator implements ModelGenerator<Client> {
 
-        private static final Map<String, String> billingHeads = new LinkedHashMap<>();
-        private static final Map<String, String> shippingHeads = new LinkedHashMap<>();
-
-        {
-            billingHeads.put("Destinataire", "fr");
-            billingHeads.put("Adresse Facturation", "fr");
-            billingHeads.put("Adresse de Facturation", "fr");
-
-            billingHeads.put("Invoice To", "en");
-            billingHeads.put("Invoiced To", "en");
-            billingHeads.put("Invoice Address", "en");
-            billingHeads.put("Bill To", "en");
-            billingHeads.put("Billed To", "en");
-            billingHeads.put("Billing Address", "en");
-            billingHeads.put("Sold To", "en");
-            billingHeads.put("Buyer", "en");
-            billingHeads.put("Purchaser", "en");
-            billingHeads.put("Customer", "en");
-        }
-        {
-            shippingHeads.put("Livraison à", "fr");
-            shippingHeads.put("Adresse Livraison", "fr");
-            shippingHeads.put("Adresse de Livraison", "fr");
-
-            shippingHeads.put("Delivery To", "en");
-            shippingHeads.put("Deliver To", "en");
-            shippingHeads.put("Delivery Address", "en");
-            shippingHeads.put("Ship To", "en");
-            shippingHeads.put("Shipped To", "en");
-            shippingHeads.put("Shipping Address", "en");
-            shippingHeads.put("Send To", "en");
-            shippingHeads.put("Shipping Receiver", "en");
-            shippingHeads.put("Delivery Receiver", "en");
-            shippingHeads.put("Shipping Location", "en");
-        }
-        {
-            // billingHeads and shippingHeads must have the same number of corresponding
-            // values
-            assert billingHeads.size() == shippingHeads.size();
-        }
+        // billingHeads and shippingHeads must have the same number of corresponding values for each language
+        private static final Map<String, List<String>> billingHeads = Map.of(
+                "fr", List.of("Destinataire", "Adresse Facturation", "Adresse de Facturation"),
+                "en", List.of("Invoice To", "Invoiced To", "Invoice Address", "Bill To", "Billed To", "Billing Address",
+                        "Sold To", "Buyer", "Purchaser", "Customer"));
+        private static final Map<String, List<String>> shippingHeads = Map.of(
+                "fr", List.of("Livraison à", "Adresse Livraison", "Adresse de Livraison"),
+                "en", List.of("Delivery To", "Deliver To", "Delivery Address", "Ship To", "Shipped To",
+                        "Shipping Address", "Send To", "Shipping Receiver", "Delivery Receiver", "Shipping Location"));
 
         @Override
         public Client generate(GenerationContext ctx) {
-            Faker faker = Faker.instance(Locale.forLanguageTag(ctx.getLocale()));
+            Faker faker = new Faker(Locale.forLanguageTag(ctx.getLocale()), ctx.getRandom());
             String billingName = faker.name().fullName();
             String shippingName = billingName;
             Address billingAddress = new Address.Generator().generate(ctx);
@@ -197,12 +161,8 @@ public class Client {
             }
 
             // For Address Heads
-            List<String> localizedBillHeads = billingHeads.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> localizedShipHeads = shippingHeads.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
+            List<String> localizedBillHeads = billingHeads.get(ctx.getLanguage());
+            List<String> localizedShipHeads = shippingHeads.get(ctx.getLanguage());
             assert localizedBillHeads.size() == localizedShipHeads.size();
             int idxA = ctx.getRandom().nextInt(localizedBillHeads.size()); // Note: Only one index for both shipping &
                                                                            // billing, to retrieve similar format heads!

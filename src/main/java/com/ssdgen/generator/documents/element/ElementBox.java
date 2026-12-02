@@ -1,5 +1,6 @@
 package com.ssdgen.generator.documents.element;
 
+import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 
 import javax.xml.stream.XMLStreamException;
@@ -7,32 +8,42 @@ import javax.xml.stream.XMLStreamWriter;
 
 public abstract class ElementBox {
 
-    private static int cpt = 0;
     private static final float srcDpi = 72;
     private static final float destDpi = 300;
-    private static final float maxX = 595;
-    private static final float maxY = 842;
 
+    /**
+     * Text fits in a width when it is not more than this much wider, in points. A width can come from a sum of floats,
+     * thus a text at its own width can measure some millionths of a point wider.
+     */
+    protected static final float FIT_TOLERANCE = 0.01f;
 
-    public int nextElementId() {
-        cpt++;
-        return cpt;
-    }
-
+    /**
+     * Gives the box in pixels of the page image, from the top left corner of the page area that the image shows (see
+     * GenerationContext.setImageOrigin).
+     */
     protected BoundingBox convertBox(BoundingBox box) {
+        GenerationContext ctx = GenerationContext.current();
         float scale = destDpi / srcDpi;
         BoundingBox newbox = new BoundingBox(
-                box.getPosX() * scale,
-                (maxY - box.getPosY() - box.getHeight()) * scale,
+                (box.getPosX() - ctx.getImageLeft()) * scale,
+                (ctx.getImageTop() - box.getPosY() - box.getHeight()) * scale,
                 box.getWidth() * scale,
                 box.getHeight() * scale);
         return newbox;
     }
 
+    /**
+     * Gives the number of pixels of a page length in the 300 DPI image. The calculation is the same as in PDFBox
+     * (PDFRenderer.renderImage), thus the XML page size is the size of the image.
+     */
+    public static int pixels(float points) {
+        return (int) Math.floor(points * (destDpi / srcDpi));
+    }
+
     public String writeXMLZone(XMLStreamWriter writer, String type, String content, BoundingBox box, String cclass) throws XMLStreamException {
 
         BoundingBox tbox = convertBox(box);
-        String id = "" + nextElementId();
+        String id = "" + GenerationContext.current().nextZoneId();
         writer.writeStartElement("DL_ZONE");
         writer.writeAttribute("gedi_type", type);
         writer.writeAttribute("id", id);
@@ -51,8 +62,6 @@ public abstract class ElementBox {
     public abstract BoundingBox getBBox();
 
     public abstract void setWidth(float width) throws Exception;
-
-    public abstract void setHeight(float height) throws Exception;
 
     public abstract void translate(float offsetX, float offsetY);
 

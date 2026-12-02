@@ -26,12 +26,11 @@ public class StampBox extends ElementBox {
     private final float alpha;
     private double rotAngle;
 
-    private final InvoiceModel model;
     private final PDDocument document;
     private final Company company;
     private final Map<String, Boolean> proba;
 
-    private final Random rnd = new Random();
+    private final Random rnd;
 
     private VerticalContainer vContainer;
 
@@ -39,12 +38,12 @@ public class StampBox extends ElementBox {
             InvoiceModel model, PDDocument document,
             Company company, Map<String, Boolean> proba) throws Exception {
 
+        this.rnd = model.getRandom();
         this.stampWidth = stampWidth;
         this.stampHeight = stampHeight;
         this.alpha = alpha;
         this.rotAngle = 10 + rnd.nextInt(130);
 
-        this.model = model;
         this.document = document;
         this.company = company;
         this.proba = proba;
@@ -55,8 +54,7 @@ public class StampBox extends ElementBox {
     private void init() throws Exception {
         vContainer = new VerticalContainer(0, 0, 0);
 
-        String stampPath = HelperCommon.getResourceFullPath(this, "common/stamp/" + company.getStamp().getFullPath());
-        PDImageXObject stampImg = PDImageXObject.createFromFile(stampPath, document);
+        PDImageXObject stampImg = HelperCommon.loadImage(document, "common/stamp/" + company.getStamp().getFullPath());
 
         if (company.getStamp().getName().matches("(.*)" + "_rect")) {
             // For Rectangular stamps, set rotation angle to 0 and
@@ -87,11 +85,6 @@ public class StampBox extends ElementBox {
 
     @Override
     public void setWidth(float width) throws Exception {
-        throw new Exception("Not allowed");
-    }
-
-    @Override
-    public void setHeight(float height) throws Exception {
         throw new Exception("Not allowed");
     }
 

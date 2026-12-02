@@ -4,6 +4,7 @@ import com.ssdgen.generator.documents.data.model.Product;
 import com.ssdgen.generator.documents.data.model.ProductContainer;
 import com.ssdgen.generator.documents.element.BoundingBox;
 import com.ssdgen.generator.documents.element.ElementBox;
+import com.ssdgen.generator.documents.element.EntityTag;
 import com.ssdgen.generator.documents.element.HAlign;
 import com.ssdgen.generator.documents.element.VAlign;
 import com.ssdgen.generator.documents.element.border.BorderBox;
@@ -21,23 +22,18 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
-import java.util.logging.Logger;
 
 public class ProductBoxSSD extends ElementBox {
 
-    private static final Logger LOGGER = Logger.getLogger(VerticalContainer.class.getName());
-    private final PDFont font;
     private final PDFont fontB;
     private final float fontSize;
-    private Color headBackgroundColor;
-    private Color bodyBackgroundColor;
     private final VerticalContainer container;
     private final ProductContainer productContainer;
     private String[] chosenFormatForEval;
-    private static final Random rnd = new Random();
+    private final Random rnd;
 
     private static final List<String[]> tableFormat = new ArrayList<>();
-    {
+    static {
         tableFormat.add(new String[] { "PD", "QTY", "UP", "TXR", "PTWTX" });
         tableFormat.add(new String[] { "QTY", "PD", "UP", "TXR", "PTWTX" });
         tableFormat.add(new String[] { "SNO", "PD", "QTY", "UP", "TXR", "PTWTX" });
@@ -45,7 +41,7 @@ public class ProductBoxSSD extends ElementBox {
     }
 
     private static final List<float[]> tableConfig = new ArrayList<>();
-    {
+    static {
         tableConfig.add(new float[] { 210f, 60f, 80f, 80f, 80f });
         tableConfig.add(new float[] { 60f, 210f, 80f, 80f, 80f });
         tableConfig.add(new float[] { 40f, 190f, 70f, 70f, 70f, 70f });
@@ -56,13 +52,13 @@ public class ProductBoxSSD extends ElementBox {
         return rnd;
     }
 
-    public ProductBoxSSD(float posX, float posY, ProductContainer productContainer, PDFont font, PDFont fontB,
-            float fontSize) throws Exception {
+    public ProductBoxSSD(float posX, float posY, ProductContainer productContainer, PDFont fontB, float fontSize,
+            Random rnd) throws Exception {
         container = new VerticalContainer(posX, posY, 0);
         this.productContainer = productContainer;
-        this.font = font;
         this.fontB = fontB;
         this.fontSize = fontSize;
+        this.rnd = rnd;
         this.init();
     }
 
@@ -79,13 +75,11 @@ public class ProductBoxSSD extends ElementBox {
                 productElement = product.getFmtPrice();
                 break;
             case "TXR":
-                productElement = product.getTaxRate() * 100 + "%";
+                productElement = product.getFmtTaxRate();
                 break;
             case "PTWTX":
                 productElement = product.getFmtTotalPrice();
                 break;
-            // case "sn": productElement = product.getFmtTotalPrice();
-            // break;
 
             default:
                 return "Invalid Product Name";
@@ -113,7 +107,7 @@ public class ProductBoxSSD extends ElementBox {
 
         for (String colname : chosenFormat) {
             head.addElement(new SimpleTextBox(fontB, fontSize + 1, 0, 0, headLabels.get(colname), Color.WHITE, null,
-                    HAlign.CENTER), false);
+                    HAlign.CENTER, EntityTag.header(ProductTableBox.PRODUCT_COLUMNS.get(colname))), false);
         }
         container.addElement(head);
 
@@ -130,67 +124,16 @@ public class ProductBoxSSD extends ElementBox {
                 halign = HAlign.CENTER;
                 if (colname.equals("PD"))
                     halign = HAlign.LEFT;
-                // System.out.println(colname + productElement);
-                productLine.addElement(
-                        new SimpleTextBox(fontB, fontSize, 0, 0, productElement, Color.BLACK, null, halign), false);// ,
-                                                                                                                    // colname),
-                                                                                                                    // false);
+                productLine.addElement(new SimpleTextBox(fontB, fontSize, 0, 0, productElement, Color.BLACK, null,
+                        halign, EntityTag.item(ProductTableBox.PRODUCT_COLUMNS.get(colname))), false);
             }
             container.addElement(new BorderBox(Color.WHITE, Color.WHITE, 0, 0, 0, 0, 5));
             container.addElement(productLine);
             container.addElement(new BorderBox(Color.WHITE, Color.WHITE, 0, 0, 0, 0, 5));
         }
 
-        container.addElement(new HorizontalLineBox(0, 0, head.getBBox().getWidth() + 30, 0));
+        container.addElement(new HorizontalLineBox(0, 0, head.getBBox().getWidth(), 0));
         container.addElement(new BorderBox(Color.WHITE, Color.WHITE, 0, 0, 0, 0, 15));
-
-        /*
-         * TableRowBox totalHT = new TableRowBox(configRow, 0, 0);
-         * totalHT.addElement(new SimpleTextBox(font, fontSize, 0, 0, "", Color.BLACK,
-         * null, HAlign.CENTER), false);
-         * totalHT.addElement(new SimpleTextBox(font, fontSize, 0, 0, "", Color.BLACK,
-         * null, HAlign.CENTER), false);
-         * totalHT.addElement(new SimpleTextBox(font, fontSize, 0, 0, "", Color.BLACK,
-         * null, HAlign.CENTER), false);
-         * totalHT.addElement(new SimpleTextBox(fontB, fontSize+1, 0, 0,
-         * productContainer.getTotalHead(), Color.BLACK, null, HAlign.LEFT), false);
-         * totalHT.addElement(new SimpleTextBox(font, fontSize, 0, 0,
-         * productContainer.getFmtTotal(), Color.BLACK, null, HAlign.CENTER , "TWTX"),
-         * false);
-         * 
-         * container.addElement(totalHT);
-         * 
-         * TableRowBox totalTax = new TableRowBox(configRow, 0, 0);
-         * totalTax.addElement(new SimpleTextBox(font, fontSize, 0, 0, "", Color.BLACK,
-         * null, HAlign.CENTER), false);
-         * totalTax.addElement(new SimpleTextBox(font, fontSize, 0, 0, "", Color.BLACK,
-         * null, HAlign.CENTER), false);
-         * totalTax.addElement(new SimpleTextBox(font, fontSize, 0, 0, "", Color.BLACK,
-         * null, HAlign.CENTER), false);
-         * totalTax.addElement(new SimpleTextBox(fontB, fontSize+1, 0, 0,
-         * productContainer.getTaxTotalHead(), Color.BLACK, null, HAlign.LEFT), false);
-         * totalTax.addElement(new SimpleTextBox(font, fontSize, 0, 0,
-         * productContainer.getFmtTotalTax(), Color.BLACK, null, HAlign.CENTER , "TTX"),
-         * false);
-         * 
-         * container.addElement(totalTax);
-         * 
-         * TableRowBox totalTTC = new TableRowBox(configRow, 0, 0);
-         * totalTTC.addElement(new SimpleTextBox(font, fontSize, 0, 0, "", Color.BLACK,
-         * null, HAlign.RIGHT), false);
-         * totalTTC.addElement(new SimpleTextBox(font, fontSize, 0, 0, "", Color.BLACK,
-         * null, HAlign.CENTER), false);
-         * totalTTC.addElement(new SimpleTextBox(font, fontSize, 0, 0, "", Color.BLACK,
-         * null, HAlign.CENTER), false);
-         * totalTTC.addElement(new SimpleTextBox(fontB, fontSize+1, 0, 0,
-         * productContainer.getWithTaxTotalHead(), Color.BLACK, null, HAlign.LEFT),
-         * false);
-         * totalTTC.addElement(new SimpleTextBox(font, fontSize, 0, 0,
-         * productContainer.getFmtTotalWithTax(), Color.BLACK, null, HAlign.CENTER,"TA"
-         * ), false);
-         * 
-         * container.addElement(totalTTC);
-         */
     }
 
     @Override
@@ -200,11 +143,6 @@ public class ProductBoxSSD extends ElementBox {
 
     @Override
     public void setWidth(float width) throws Exception {
-        throw new Exception("Not allowed");
-    }
-
-    @Override
-    public void setHeight(float height) throws Exception {
         throw new Exception("Not allowed");
     }
 

@@ -1,4 +1,4 @@
-name: Java CI with Maven Docker
+name: Java CI with Maven
 
 on:
   push:
@@ -6,41 +6,44 @@ on:
   pull_request:
     branches: [ master ]
 
+permissions:
+  contents: read
+
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
 
-    container:
-      image: maven:3.8.6-openjdk-11
-
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
-      - name: Install Python and pip
-        run: |
-            apt-get update -y
-            apt-get install -y python3 python3-pip unzip
+      - name: Set up JDK 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.x'
+
+      - name: Run the Python tests
+        run: python -m unittest discover -s scripts/utility -p "test_*.py"
 
       - name: Install gdown
-        run: pip3 install gdown
+        run: pip install gdown
 
       - name: Download resources with gdown
+        env:
+          COMMON_ZIP_SHA256: 3dc90470fba58aa2365f48a3264019536c2011ad005983cd7b6c8e8510ff28f4
         run: |
-          gdown 1S9FNmSMYmNOJElW0lrBsX-TrBQpJfM6C -O common.zip
-          unzip common.zip -d src/main/resources/
+          gdown 1swPUBaaiJ6Yvy8ygjR48ZDW1aKhTIljD -O common.zip
+          echo "$COMMON_ZIP_SHA256  common.zip" | sha256sum --check --strict \
+            || { echo "::error::common.zip does not have the expected SHA-256. The download changed or is not complete."; exit 1; }
+          unzip common.zip -x "__MACOSX/*" -d src/main/resources/
           rm common.zip
 
-      - name: Cache Maven packages
-        uses: actions/cache@v4
-        with:
-          path: ~/.m2/repository
-          key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
-          restore-keys: |
-            ${{ runner.os }}-m2
-
-      - name: Build with Maven
-        run: mvn -B package --file pom.xml
-
-      - name: Run Maven Tests
-        run: mvn -B test
+      - name: Build and run the tests
+        run: mvn -B verify

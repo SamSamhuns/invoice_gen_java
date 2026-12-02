@@ -1,7 +1,7 @@
 [
   [{
     "codeElement": null,
-    "heading": "ASSURANCE CHOMAGE",
+    "heading": "UNEMPLOYMENT INSURANCE",
     "base": null,
     "salaryRate": null,
     "employeeContributions": null,
@@ -10,7 +10,7 @@
   },
     {
       "codeElement": null,
-      "heading": "Chômage",
+      "heading": "Unemployment",
       "base": 1,
       "salaryRate": 0,
       "employeeContributions": 0,
@@ -19,7 +19,7 @@
     },
     {
       "codeElement": null,
-      "heading": "AGS",
+      "heading": "Wage guarantee insurance",
       "base": 1,
       "salaryRate": 0,
       "employeeContributions": 0,
@@ -28,7 +28,7 @@
     },
     {
       "codeElement": null,
-      "heading": "APEC",
+      "heading": "Executive employment fund",
       "base": 1,
       "salaryRate": 0.024,
       "employeeContributions": 1,
@@ -38,7 +38,7 @@
   [
     {
       "codeElement": null,
-      "heading": "ASSURANCE CHOMAGE",
+      "heading": "UNEMPLOYMENT INSURANCE",
       "base": null,
       "salaryRate": null,
       "employeeContributions": null,
@@ -47,7 +47,7 @@
     },
     {
     "codeElement": null,
-    "heading": "Chômage",
+    "heading": "Unemployment",
     "base": 1,
     "salaryRate": 0,
     "employeeContributions": 0,

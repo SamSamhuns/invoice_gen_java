@@ -1,7 +1,7 @@
 [
   [{
     "codeElement": null,
-    "heading": "RETRAITE",
+    "heading": "PENSION",
     "base": null,
     "salaryRate": null,
     "employeeContributions": null,
@@ -10,7 +10,7 @@
   },
     {
       "codeElement": null,
-      "heading": "Sécu. Social Plafonée",
+      "heading": "Social security, capped",
       "base": 1,
       "salaryRate": 6.9,
       "employeeContributions": 1,
@@ -19,7 +19,7 @@
     },
     {
       "codeElement": null,
-      "heading": "Sécu. Social Déplafonée",
+      "heading": "Social security, uncapped",
       "base": 1,
       "salaryRate": 0.4,
       "employeeContributions": 1,
@@ -28,7 +28,7 @@
     },
     {
       "codeElement": null,
-      "heading": "Complémentaire Tranche 1",
+      "heading": "Supplementary pension, tranche 1",
       "base": 1,
       "salaryRate": 4.01,
       "employeeContributions": 1,
@@ -38,7 +38,7 @@
 
   [{
     "codeElement": null,
-    "heading": "RETRAITE",
+    "heading": "PENSION",
     "base": null,
     "salaryRate": null,
     "employeeContributions": null,
@@ -47,7 +47,7 @@
   },
     {
       "codeElement": null,
-      "heading": "Sécu. Soc Plafonée",
+      "heading": "Social security, capped",
       "base": 1,
       "salaryRate": 4.83,
       "employeeContributions": 1,
@@ -56,7 +56,7 @@
     },
     {
       "codeElement": null,
-      "heading": "Sécu. Soc Plafonnéee",
+      "heading": "Social security, uncapped",
       "base": 1,
       "salaryRate": 0.28,
       "employeeContributions": 1,
@@ -65,7 +65,7 @@
     },
     {
       "codeElement": null,
-      "heading": "Complémentaire Tranche 1",
+      "heading": "Supplementary pension, tranche 1",
       "base": 1,
       "salaryRate": 4.675,
       "employeeContributions": 1,
@@ -74,7 +74,7 @@
     },
     {
       "codeElement": null,
-      "heading": "Complémentaire Tranche B",
+      "heading": "Supplementary pension, tranche B",
       "base": 1,
       "salaryRate": 8.7,
       "employeeContributions": 1,
@@ -83,7 +83,7 @@
     },
     {
       "codeElement": null,
-      "heading": "CET",
+      "heading": "Exceptional temporary contribution",
       "base": 1,
       "salaryRate": 0.13,
       "employeeContributions": 1,

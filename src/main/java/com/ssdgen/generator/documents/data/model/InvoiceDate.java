@@ -3,13 +3,12 @@ package com.ssdgen.generator.documents.data.model;
 import com.ssdgen.generator.documents.data.generator.ModelGenerator;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
 
-import java.text.SimpleDateFormat;
-import java.util.Calendar;
-import java.util.Date;
-import java.util.LinkedHashMap;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 public class InvoiceDate {
 
@@ -19,15 +18,12 @@ public class InvoiceDate {
     private String valueOrder;
     private String labelShipping;
     private String valueShipping;
-    private String labelPayment;
-    private String valuePayment;
     private String labelPaymentDue;
     private String valuePaymentDue;
 
     public InvoiceDate(String labelInvoice, String valueInvoice,
             String labelOrder, String valueOrder,
             String labelShipping, String valueShipping,
-            String labelPayment, String valuePayment,
             String labelPaymentDue, String valuePaymentDue) {
         this.labelInvoice = labelInvoice;
         this.valueInvoice = valueInvoice;
@@ -35,8 +31,6 @@ public class InvoiceDate {
         this.valueOrder = valueOrder;
         this.labelShipping = labelShipping;
         this.valueShipping = valueShipping;
-        this.labelPayment = labelPayment;
-        this.valuePayment = valuePayment;
         this.labelPaymentDue = labelPaymentDue;
         this.valuePaymentDue = valuePaymentDue;
     }
@@ -61,64 +55,24 @@ public class InvoiceDate {
         return labelOrder;
     }
 
-    public void setLabelOrder(String labelOrder) {
-        this.labelOrder = labelOrder;
-    }
-
     public String getValueOrder() {
         return valueOrder;
-    }
-
-    public void setValueOrder(String valueOrder) {
-        this.valueOrder = valueOrder;
     }
 
     public String getLabelShipping() {
         return labelShipping;
     }
 
-    public void setLabelShipping(String labelShipping) {
-        this.labelShipping = labelShipping;
-    }
-
     public String getValueShipping() {
         return valueShipping;
-    }
-
-    public void setValueShipping(String valueShipping) {
-        this.valueShipping = valueShipping;
-    }
-
-    public String getLabelPayment() {
-        return labelPayment;
-    }
-
-    public void setLabelPayment(String labelPayment) {
-        this.labelPayment = labelPayment;
-    }
-
-    public String getValuePayment() {
-        return valuePayment;
-    }
-
-    public void setValuePayment(String valuePayment) {
-        this.valuePayment = valuePayment;
     }
 
     public String getLabelPaymentDue() {
         return labelPaymentDue;
     }
 
-    public void setLabelPaymentDue(String labelPaymentDue) {
-        this.labelPaymentDue = labelPaymentDue;
-    }
-
     public String getValuePaymentDue() {
         return valuePaymentDue;
-    }
-
-    public void setValuePaymentDue(String valuePaymentDue) {
-        this.valuePaymentDue = valuePaymentDue;
     }
 
     @Override
@@ -130,8 +84,6 @@ public class InvoiceDate {
                 ", valueOrder='" + valueOrder + '\'' +
                 ", labelShipping='" + labelShipping + '\'' +
                 ", valueShipping='" + valueShipping + '\'' +
-                ", labelPayment='" + labelPayment + '\'' +
-                ", valuePayment='" + valuePayment + '\'' +
                 ", labelPaymentDue='" + labelPaymentDue + '\'' +
                 ", valuePaymentDue='" + valuePaymentDue + '\'' +
                 '}';
@@ -140,119 +92,50 @@ public class InvoiceDate {
     public static class Generator implements ModelGenerator<InvoiceDate> {
 
         private static final long from = 942493200; // from Nov 13, 1999
-        private static final long to = System.currentTimeMillis() / 1000;
-        private static final Map<SimpleDateFormat, String> dataFormats = new LinkedHashMap<>();
-        private static final Map<String, String> labelsInvoice = new LinkedHashMap<>();
-        private static final Map<String, String> labelsOrder = new LinkedHashMap<>();
-        private static final Map<String, String> labelsShipping = new LinkedHashMap<>();
-        private static final Map<String, String> labelsPayment = new LinkedHashMap<>();
-        private static final Map<String, String> labelsPaymentDue = new LinkedHashMap<>();
-        {
-            dataFormats.put(new SimpleDateFormat("MMM d, YYYY"), "en");
-            dataFormats.put(new SimpleDateFormat("d MMM, YYYY"), "en");
-            dataFormats.put(new SimpleDateFormat("dd/MM/YY"), "en");
-            dataFormats.put(new SimpleDateFormat("yyyy-MM-dd"), "en");
-            dataFormats.put(new SimpleDateFormat("YYYY, MMM d"), "en");
-            dataFormats.put(new SimpleDateFormat("YYYY, d MMM"), "en");
-
-            // dataFormats.put(new SimpleDateFormat("dd/MM/YY"), "fr");
-            dataFormats.put(new SimpleDateFormat("d MMM YYYY"), "fr");
-        }
-        {
-            labelsInvoice.put("Du", "fr");
-            labelsInvoice.put("Date de la facture", "fr");
-
-            labelsInvoice.put("Invoice Date", "en");
-            labelsInvoice.put("Date", "en");
-            labelsInvoice.put("Dated", "en");
-        }
-        {
-            labelsOrder.put("Commandé le", "fr");
-            labelsOrder.put("Date de commande", "fr");
-
-            labelsOrder.put("Order date", "en");
-            labelsOrder.put("Purchase date", "en");
-            labelsOrder.put("Date of Order", "en");
-            labelsOrder.put("Date of Purchase", "en");
-            labelsOrder.put("Purchased On", "en");
-        }
-        {
-            labelsShipping.put("Expédié le", "fr");
-            labelsShipping.put("Date d'expédition", "fr");
-
-            labelsShipping.put("Shipping date", "en");
-            labelsShipping.put("Shipment date", "en");
-            labelsShipping.put("Date of Shipment", "en");
-            labelsShipping.put("Shipped On", "en");
-        }
-        {
-            labelsPayment.put("Payé le", "fr");
-            labelsPayment.put("Date de paiement", "fr");
-
-            labelsPayment.put("Payment date", "en");
-            labelsPayment.put("Date of Payment", "en");
-            labelsPayment.put("Paid On", "en");
-        }
-        {
-            labelsPaymentDue.put("Payé le", "fr");
-            labelsPaymentDue.put("Date de paiement", "fr");
-
-            labelsPaymentDue.put("Payment Due Date", "en");
-            labelsPaymentDue.put("Payment Deadline", "en");
-            labelsPaymentDue.put("Payment Due On", "en");
-            labelsPaymentDue.put("Payment Due", "en");
-            labelsPaymentDue.put("Pay By", "en");
-            labelsPaymentDue.put("Due Date", "en");
-        }
+        private static final Map<String, List<DateTimeFormatter>> dataFormats = Map.of(
+                "en", List.of(DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ENGLISH),
+                        DateTimeFormatter.ofPattern("d MMM, yyyy", Locale.ENGLISH),
+                        DateTimeFormatter.ofPattern("dd/MM/yy", Locale.ENGLISH),
+                        DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.ENGLISH),
+                        DateTimeFormatter.ofPattern("yyyy, MMM d", Locale.ENGLISH),
+                        DateTimeFormatter.ofPattern("yyyy, d MMM", Locale.ENGLISH)),
+                "fr", List.of(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.FRENCH)));
+        private static final Map<String, List<String>> labelsInvoice = Map.of(
+                "fr", List.of("Du", "Date de la facture"),
+                "en", List.of("Invoice Date", "Date", "Dated"));
+        private static final Map<String, List<String>> labelsOrder = Map.of(
+                "fr", List.of("Commandé le", "Date de commande"),
+                "en", List.of("Order date", "Purchase date", "Date of Order", "Date of Purchase", "Purchased On"));
+        private static final Map<String, List<String>> labelsShipping = Map.of(
+                "fr", List.of("Expédié le", "Date d'expédition"),
+                "en", List.of("Shipping date", "Shipment date", "Date of Shipment", "Shipped On"));
+        private static final Map<String, List<String>> labelsPaymentDue = Map.of(
+                "fr", List.of("Payé le", "Date de paiement"),
+                "en", List.of("Payment Due Date", "Payment Deadline", "Payment Due On", "Payment Due", "Pay By",
+                        "Due Date"));
 
         @Override
         public InvoiceDate generate(GenerationContext ctx) {
-            long date = (ctx.getRandom().nextInt((int) (to - from)) + from) * 1000;
-            ctx.setDate(date);
-            List<SimpleDateFormat> filteredFormats = dataFormats.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
+            long seconds = ctx.getRandom().nextInt((int) (ctx.getNow().toEpochSecond() - from)) + from;
+            String language = ctx.getLanguage();
+            List<DateTimeFormatter> formats = dataFormats.get(language);
 
-            List<String> filteredLabels = labelsInvoice.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> filteredLabelsOrder = labelsOrder.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> filteredLabelsShipping = labelsShipping.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> filteredLabelsPayment = labelsPayment.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> filteredLabelsPaymentDue = labelsPaymentDue.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-
-            Calendar calendar = Calendar.getInstance();
-            calendar.setTimeInMillis(date);
-
-            Date invoiceDate = calendar.getTime();
-            Date shippingDate = calendar.getTime();
+            LocalDate invoiceDate = Instant.ofEpochSecond(seconds).atZone(ctx.getNow().getZone()).toLocalDate();
+            LocalDate shippingDate = invoiceDate;
 
             int addedDays = 2 + ctx.getRandom().nextInt(30);
-            calendar.add(Calendar.DAY_OF_WEEK, addedDays);
-            Date paymentDueDate = calendar.getTime();
+            LocalDate paymentDueDate = invoiceDate.plusDays(addedDays);
 
-            calendar.add(Calendar.DAY_OF_WEEK, -(addedDays + 2 + ctx.getRandom().nextInt(30)));
-            Date orderDate = calendar.getTime();
-            Date paymentDate = calendar.getTime();
+            LocalDate orderDate = paymentDueDate.minusDays(addedDays + 2 + ctx.getRandom().nextInt(30));
             return new InvoiceDate(
-                    filteredLabels.get(ctx.getRandom().nextInt(filteredLabels.size())),
-                    filteredFormats.get(ctx.getRandom().nextInt(filteredFormats.size())).format(invoiceDate),
-                    filteredLabelsOrder.get(ctx.getRandom().nextInt(filteredLabelsOrder.size())),
-                    filteredFormats.get(ctx.getRandom().nextInt(filteredFormats.size())).format(orderDate),
-                    filteredLabelsShipping.get(ctx.getRandom().nextInt(filteredLabelsShipping.size())),
-                    filteredFormats.get(ctx.getRandom().nextInt(filteredFormats.size())).format(shippingDate),
-                    filteredLabelsPayment.get(ctx.getRandom().nextInt(filteredLabelsPayment.size())),
-                    filteredFormats.get(ctx.getRandom().nextInt(filteredFormats.size())).format(paymentDate),
-                    filteredLabelsPaymentDue.get(ctx.getRandom().nextInt(filteredLabelsPaymentDue.size())),
-                    filteredFormats.get(ctx.getRandom().nextInt(filteredFormats.size())).format(paymentDueDate));
+                    ctx.pick(labelsInvoice.get(language)),
+                    ctx.pick(formats).format(invoiceDate),
+                    ctx.pick(labelsOrder.get(language)),
+                    ctx.pick(formats).format(orderDate),
+                    ctx.pick(labelsShipping.get(language)),
+                    ctx.pick(formats).format(shippingDate),
+                    ctx.pick(labelsPaymentDue.get(language)),
+                    ctx.pick(formats).format(paymentDueDate));
         }
 
     }

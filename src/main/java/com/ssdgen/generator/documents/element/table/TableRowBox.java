@@ -3,18 +3,14 @@ package com.ssdgen.generator.documents.element.table;
 import com.ssdgen.generator.documents.element.BoundingBox;
 import com.ssdgen.generator.documents.element.ElementBox;
 import com.ssdgen.generator.documents.element.VAlign;
-import com.ssdgen.generator.documents.element.container.VerticalContainer;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 
 import javax.xml.stream.XMLStreamWriter;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.logging.Logger;
 
 public class TableRowBox extends ElementBox {
-
-    private static final Logger LOGGER = Logger.getLogger(VerticalContainer.class.getName());
 
     private final List<ElementBox> elements;
     private final float[] config;
@@ -29,7 +25,7 @@ public class TableRowBox extends ElementBox {
     }
 
     public TableRowBox(float[] config, float posX, float posY, VAlign valign) {
-        this.config = config;
+        this.config = config.clone(); // setWidth changes the columns of this row only
         this.elements = new ArrayList<>();
         float width = 0;
         for (float row : config) {
@@ -72,7 +68,6 @@ public class TableRowBox extends ElementBox {
     }
 
     private void realignElements() {
-        int cpt = 0;
         for (ElementBox element : elements) {
             float posY = box.getPosY();
             switch (valign) {
@@ -85,7 +80,6 @@ public class TableRowBox extends ElementBox {
             }
             float transY = posY - element.getBBox().getPosY();
             element.translate(0, transY);
-            cpt++;
         }
     }
 
@@ -106,14 +100,21 @@ public class TableRowBox extends ElementBox {
         return box;
     }
 
+    /**
+     * Sets the width of the row. The last column gets the difference, and its element wraps to the new column width.
+     * Thus a row that is too wide does not stop the document.
+     */
     @Override
     public void setWidth(float width) throws Exception {
-        throw new Exception("Not allowed");
-    }
-
-    @Override
-    public void setHeight(float height) throws Exception {
-        throw new Exception("Not allowed");
+        int last = config.length - 1;
+        config[last] += width - box.getWidth();
+        ElementBox element = elements.get(last);
+        element.setWidth(config[last]);
+        box.setWidth(width);
+        if (element.getBBox().getHeight() > box.getHeight()) {
+            box.setHeight(element.getBBox().getHeight());
+        }
+        realignElements();
     }
 
     @Override
@@ -129,9 +130,11 @@ public class TableRowBox extends ElementBox {
         if (borderColor != null) {
             stream.setLineWidth(borderThickness);
             stream.setStrokingColor(borderColor);
-            borderThickness += 1f; // add an expansion factor
-            stream.addRect(box.getPosX() - borderThickness, box.getPosY() - box.getHeight() - borderThickness,
-                    box.getWidth() + borderThickness * 2, box.getHeight() + borderThickness * 2);
+            // The border is 1 pt outside the border width. The build does not change the border width, thus each
+            // build draws the same border.
+            float outside = borderThickness + 1f;
+            stream.addRect(box.getPosX() - outside, box.getPosY() - box.getHeight() - outside,
+                    box.getWidth() + outside * 2, box.getHeight() + outside * 2);
             stream.stroke();
         }
         if (backgroundColor != null) {
@@ -141,12 +144,39 @@ public class TableRowBox extends ElementBox {
         }
 
         for (ElementBox element : this.elements) {
-            // if(element.getBBox().getHeight() < this.getBBox().getHeight()) {
-            // element.translate(0, this.getBBox().getHeight() -
-            // element.getBBox().getHeight());
-            // }
             element.build(stream, writer);
         }
+    }
+
+    /**
+     * The widths of the columns. The widths are proportional to the weights, and each column is at least as wide as
+     * its minimum width. A column that is narrower than its minimum gets its minimum, and the other columns share the
+     * width that is left, in proportion to their weights. The sum of the widths is the width of the table.
+     */
+    public static float[] columnWidths(float[] weights, float[] minWidths, float width) {
+        float[] widths = new float[weights.length];
+        boolean[] atMinimum = new boolean[weights.length];
+        boolean changed = true;
+        while (changed) {
+            float freeWidth = width;
+            float freeWeight = 0;
+            for (int i = 0; i < weights.length; i++) {
+                if (atMinimum[i]) {
+                    freeWidth -= minWidths[i];
+                } else {
+                    freeWeight += weights[i];
+                }
+            }
+            changed = false;
+            for (int i = 0; i < weights.length; i++) {
+                widths[i] = atMinimum[i] ? minWidths[i] : weights[i] * freeWidth / freeWeight;
+                if (!atMinimum[i] && widths[i] < minWidths[i]) {
+                    atMinimum[i] = true;
+                    changed = true;
+                }
+            }
+        }
+        return widths;
     }
 
     private float getColumnOffsetX(int numCol) {

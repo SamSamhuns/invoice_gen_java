@@ -1,0 +1,50 @@
+{
+  "title": "Document title, for example Payslip",
+  "invoice": {
+    "invoice_date": "Date of the document: the payment date"
+  },
+  "vendor": {
+    "vendor_name": "Employer (company) name",
+    "vendor_addr": "Employer address: the address lines, the ZIP code, the city and the country, in the order of the page",
+    "vendor_po_box": "Employer PO Box/ZIP",
+    "vendor_trn": "Employer VAT or tax registration number (TRN)"
+  },
+  "employee": {
+    "employee_name": "Employee name",
+    "employee_addr": "Employee address, in the order of the page",
+    "employee_code": "Employee code: the code of the job, for example 311c",
+    "registration_number": "Employee registration number",
+    "social_security_number": "Social security number",
+    "job": "Job",
+    "classification": "Classification: EXECUTIVE or NON-EXECUTIVE",
+    "coefficient": "Coefficient of the job in the collective agreement",
+    "entry_date": "Date when the employee started",
+    "seniority_date": "Start date of the seniority",
+    "monthly_salary": "Monthly base salary",
+    "reference_salary": "Reference salary: the lowest monthly salary of the coefficient",
+    "hourly_rate": "Hourly rate of the base salary",
+    "monthly_hours": "Monthly hours of the base salary: the monthly base salary / the hourly rate"
+  },
+  "payslip": {
+    "pay_period": "Pay period, for example Nov 2021 or 11/2021",
+    "period_start": "First day of the pay period",
+    "period_end": "Last day of the pay period",
+    "collective_agreement": "Name of the collective agreement",
+    "net_taxable": "Taxable net pay, the base of the income tax"
+  },
+  "salary_lines": [{
+    "code": "Element code",
+    "heading": "Heading of the line, for example BASE SALARY",
+    "base": "Base: an amount, or a number of hours for base salary and overtime",
+    "salary_rate": "Employee rate: a percentage, or an hourly rate for base salary and overtime",
+    "employee_amount": "Pay amount, total or employee contribution",
+    "employer_rate": "Employer rate (percentage)",
+    "employer_amount": "Employer contribution"
+  }],
+  "total": {
+    "subtotal_price": "Net pay before income tax",
+    "tax_rate": "Income tax rate (percentage)",
+    "tax_price": "Income tax that the employer keeps back",
+    "total_price": "Net pay: subtotal_price minus tax_price"
+  }
+}

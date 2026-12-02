@@ -9,11 +9,8 @@ import javax.xml.stream.XMLStreamWriter;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.logging.Logger;
 
 public class VerticalContainer extends ElementBox {
-
-    private static final Logger LOGGER = Logger.getLogger(VerticalContainer.class.getName());
 
     private final List<ElementBox> elements;
     private final BoundingBox box;
@@ -62,20 +59,16 @@ public class VerticalContainer extends ElementBox {
         this.backgroundColor = color;
     }
 
-    public void alignElements(HAlign align) {
-        alignElements(align, maxWidth);
-    }
-
+    /** Aligns each element in a width that starts at the left side of the container. LEFT is the default. */
     public void alignElements(HAlign align, float width) {
-        // default alignment is LEFT
         for (ElementBox element : elements) {
             float posX = box.getPosX();
             switch (align) {
                 case CENTER:
-                    posX = (width - box.getPosX() - element.getBBox().getWidth()) / 2;
+                    posX = box.getPosX() + (width - element.getBBox().getWidth()) / 2;
                     break;
                 case RIGHT:
-                    posX = (width - box.getPosX()) - element.getBBox().getWidth();
+                    posX = box.getPosX() + width - element.getBBox().getWidth();
                     break;
             }
             float transX = posX - element.getBBox().getPosX();
@@ -114,10 +107,8 @@ public class VerticalContainer extends ElementBox {
         }
     }
 
-    @Override
-    public void setHeight(float height) throws Exception {
+    public void setHeight(float height) {
         this.box.setHeight(height);
-        // throw new Exception("Not allowed");
     }
 
     @Override
@@ -133,9 +124,11 @@ public class VerticalContainer extends ElementBox {
         if (borderColor != null) {
             stream.setLineWidth(borderThickness);
             stream.setStrokingColor(borderColor);
-            borderThickness += 1f; // add an expansion factor
-            stream.addRect(box.getPosX() - borderThickness, box.getPosY() - box.getHeight() - borderThickness,
-                    box.getWidth() + borderThickness * 2, box.getHeight() + borderThickness * 2);
+            // The border is 1 pt outside the border width. The build does not change the border width, thus each
+            // build draws the same border.
+            float outside = borderThickness + 1f;
+            stream.addRect(box.getPosX() - outside, box.getPosY() - box.getHeight() - outside,
+                    box.getWidth() + outside * 2, box.getHeight() + outside * 2);
             stream.stroke();
         }
         if (backgroundColor != null) {

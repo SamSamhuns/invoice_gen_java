@@ -1,0 +1,27 @@
+{
+  "title": "Document title i.e. CASH BILL, Receipt",
+  "invoice": {
+    "invoice_date": "Receipt Date",
+    "invoice_id": "Receipt Number",
+    "invoice_order_id": "Order Number"
+  },
+  "vendor": {
+    "vendor_name": "Vendor Name",
+    "vendor_addr": "Vendor Address: the address lines of the page, in the order of the page",
+    "vendor_trn": "Vendor Tax Id"
+  },
+  "items": [{
+    "description": "Item Description",
+    "quantity": "Item Quantity",
+    "unit_price": "Price per unit",
+    "sub_total": "Amount of Item ie. quantity x UnitPrice (no Tax)"
+  }],
+  "total": {
+    "rounding_price": "Rounding Adjustment: the amount before the rounding minus the rounded total",
+    "tax_price": "Tax Total",
+    "discount_price": "Discount Total",
+    "subtotal_price": "SubTotal (no Tax, no Discount)",
+    "total_price": "Amount to pay: subtotal_price + tax_price - discount_price - rounding_price",
+    "currency": "Receipt Currency"
+  }
+}

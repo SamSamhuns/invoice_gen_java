@@ -9,12 +9,6 @@ public class CategorieCoef {
     public CategorieCoef() {
     }
 
-    public CategorieCoef(String category, int coeffMin, int coeffMax) {
-        this.category = category;
-        this.coeffMin = coeffMin;
-        this.coeffMax = coeffMax;
-    }
-
     public String getCategorie() {
         return category;
     }
@@ -25,17 +19,5 @@ public class CategorieCoef {
 
     public int getCoeffMax() {
         return coeffMax;
-    }
-
-    public void setCategorie(String category) {
-        this.category = category;
-    }
-
-    public void setCoeffMin(int coeffMin) {
-        this.coeffMin = coeffMin;
-    }
-
-    public void setCoeffMax(int coeffMax) {
-        this.coeffMax = coeffMax;
     }
 }

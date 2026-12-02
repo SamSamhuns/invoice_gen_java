@@ -8,7 +8,8 @@ public class InvoiceModel extends Model {
     private InvoiceNumber reference;
     private InvoiceDate date;
 
-    public InvoiceModel() {
+    public InvoiceModel(GenerationContext context) {
+        super(context);
     }
 
     public InvoiceDate getDate() {
@@ -46,7 +47,7 @@ public class InvoiceModel extends Model {
 
         @Override
         public InvoiceModel generate(GenerationContext ctx) {
-            InvoiceModel model = new InvoiceModel();
+            InvoiceModel model = new InvoiceModel(ctx);
             model.setReference(new InvoiceNumber.Generator().generate(ctx));
             model.setDate(new InvoiceDate.Generator().generate(ctx));
             model.setLang(ctx.getLanguage());
@@ -56,7 +57,6 @@ public class InvoiceModel extends Model {
             model.getPaymentInfo().setValueAccountName(model.getCompany().getName());
             model.setClient(new Client.Generator().generate(ctx));
             model.setProductContainer(new ProductContainer.Generator().generate(ctx));
-            model.setConfigMaps(ctx.getConfigMaps());
             return model;
         }
     }

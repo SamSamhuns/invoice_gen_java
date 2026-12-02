@@ -20,14 +20,11 @@ public class ImageBox extends ElementBox {
     private final BoundingBox box;
 
     /*
-     * (posX, posY) represent the top left corner of image
+     * (posX, posY) represent the top left corner of image. The box keeps this corner, as the boxes of text and the
+     * containers do.
      */
     public ImageBox(PDImageXObject image, float posX, float posY, String text) {
         this(image, posX, posY, image.getWidth(), image.getHeight(), 1.0f, text);
-    }
-
-    public ImageBox(PDImageXObject image, float posX, float posY, float alpha, String text) {
-        this(image, posX, posY, image.getWidth(), image.getHeight(), alpha, text);
     }
 
     public ImageBox(PDImageXObject image, float posX, float posY, float width, float height, String text) {
@@ -38,7 +35,7 @@ public class ImageBox extends ElementBox {
         this.image = image;
         this.alpha = alpha;
         this.text = text;
-        this.box = new BoundingBox(posX, posY - height, width, height);
+        this.box = new BoundingBox(posX, posY, width, height);
     }
 
     public void setBackgroundColor(Color color) {
@@ -59,7 +56,6 @@ public class ImageBox extends ElementBox {
         }
     }
 
-    @Override
     public void setHeight(float height) {
         float scale = height / box.getHeight();
         box.setHeight(box.getHeight() * scale);
@@ -73,9 +69,12 @@ public class ImageBox extends ElementBox {
 
     @Override
     public void build(PDPageContentStream stream, XMLStreamWriter writer) throws Exception {
+        // PDFBox draws the image up from its bottom left corner
+        BoundingBox drawn = new BoundingBox(box.getPosX(), box.getPosY() - box.getHeight(), box.getWidth(),
+                box.getHeight());
         if (backgroundColor != null) {
             stream.setNonStrokingColor(backgroundColor);
-            stream.addRect(box.getPosX(), box.getPosY(), box.getWidth(), box.getHeight());
+            stream.addRect(drawn.getPosX(), drawn.getPosY(), drawn.getWidth(), drawn.getHeight());
             stream.fill();
         }
         final PDExtendedGraphicsState pdState = new PDExtendedGraphicsState();
@@ -84,9 +83,9 @@ public class ImageBox extends ElementBox {
         pdState.setBlendMode(BlendMode.MULTIPLY);
         pdState.setNonStrokingAlphaConstant(alpha);
         stream.setGraphicsStateParameters(pdState);
-        stream.drawImage(image, box.getPosX(), box.getPosY(), box.getWidth(), box.getHeight());
+        stream.drawImage(image, drawn.getPosX(), drawn.getPosY(), drawn.getWidth(), drawn.getHeight());
         stream.restoreGraphicsState();
-        this.writeXMLZone(writer, "ocr_carea", text, box, "img");
+        this.writeXMLZone(writer, "ocr_carea", text, drawn, "img");
     }
 
 }

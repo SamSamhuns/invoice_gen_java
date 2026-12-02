@@ -2,77 +2,37 @@ package com.ssdgen.generator.documents.data.model;
 
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.generator.ModelGenerator;
-import com.github.javafaker.Faker;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Date;
 import java.util.List;
-import java.util.Locale;
 import java.util.Random;
-import java.util.logging.Logger;
 
 public class LeaveInformation {
 
-    private static final Logger LOGGER = Logger.getLogger(LeaveInformation.class.getName());
-    private final Random random = new Random();
-    private double amount;
-    private Date date;
+    private final Random random;
     private int[] cpNMinus1;
     private int[] cpN;
 
-    public LeaveInformation(double amount, Date date) {
-
-        this.amount = amount;
-        this.date = date;
-    }
-
-    public LeaveInformation(double amount, Date date, int[] cpNMinus1, int[] cpN) {
-        this.amount = amount;
-        this.date = date;
+    public LeaveInformation(int[] cpNMinus1, int[] cpN, Random random) {
         this.cpNMinus1 = cpNMinus1;
         this.cpN = cpN;
-    }
-
-    public String getMntLabel() {
-        List<String> labels = new ArrayList<String>(Arrays.asList("Montant :", "Taux : "));
-        return labels.get(this.random.nextInt(labels.size()));
-    }
-
-    public String getDateLabel() {
-        List<String> labels = new ArrayList<String>(Arrays.asList("Date :", "période : "));
-        return labels.get(this.random.nextInt(labels.size()));
+        this.random = random;
     }
 
     public String getAquisLabel() {
-        List<String> labels = new ArrayList<String>(Arrays.asList("ACQUIS", "Dû", "Acquis"));
+        List<String> labels = new ArrayList<String>(Arrays.asList("EARNED", "Due", "Earned"));
         return labels.get(this.random.nextInt(labels.size()));
     }
 
     public String getPrisLabel() {
-        List<String> labels = new ArrayList<String>(Arrays.asList("PRIS", "Pris", "Total pris"));
+        List<String> labels = new ArrayList<String>(Arrays.asList("TAKEN", "Taken", "Total taken"));
         return labels.get(this.random.nextInt(labels.size()));
     }
 
     public String getSoldeLabel() {
-        List<String> labels = new ArrayList<String>(Arrays.asList("SOLDE", "Resté"));
+        List<String> labels = new ArrayList<String>(Arrays.asList("BALANCE", "Remaining"));
         return labels.get(this.random.nextInt(labels.size()));
-    }
-
-    public double getAmount() {
-        return amount;
-    }
-
-    public Date getDate() {
-        return date;
-    }
-
-    public void setAmount(double amount) {
-        this.amount = amount;
-    }
-
-    public void setDate(Date date) {
-        this.date = date;
     }
 
     public int[] getCpNMinus1() {
@@ -83,25 +43,14 @@ public class LeaveInformation {
         return cpN;
     }
 
-    public void setCpNMinus1(int[] cpNMinus1) {
-        this.cpNMinus1 = cpNMinus1;
-    }
-
-    public void setCpN(int[] cpN) {
-        this.cpN = cpN;
-    }
-
     public static class Generator implements ModelGenerator<LeaveInformation> {
         // TODO LISTS OF HEADS AND CONTENT
 
         @Override
         public LeaveInformation generate(GenerationContext ctx) {
-            Faker faker = Faker.instance(Locale.forLanguageTag(ctx.getLanguagePayslip()));
-            Random rand = new Random();
-            Date date1 = new Date();
-            double mnt = rand.nextDouble();
+            Random rand = ctx.getRandom();
             int[] maxes = { 34, 30, 20 };
-            int max = maxes[rand.nextInt(maxes.length - 1)];
+            int max = maxes[rand.nextInt(maxes.length)];
             int[] acq = { rand.nextInt(max), rand.nextInt(max) };
             int[] pris = { 0, 0 };
 
@@ -111,7 +60,7 @@ public class LeaveInformation {
                 pris[1] = rand.nextInt(acq[1]);
             int[] cpNN = { acq[0], pris[0], acq[0] - pris[0] }; // + min
             int[] cpN = { acq[1], pris[1], acq[1] - pris[1] }; // + min
-            return new LeaveInformation(mnt, date1, cpNN, cpN);
+            return new LeaveInformation(cpNN, cpN, rand);
         }
     }
 }

@@ -1,7 +1,7 @@
 [
   [{
     "codeElement": null,
-    "heading": "SANTE",
+    "heading": "HEALTH",
     "base": null,
     "salaryRate": null,
     "employeeContributions": null,
@@ -10,7 +10,7 @@
   },
   {
     "codeElement": null,
-    "heading": "Sécu. Soc.Mat.Mater.Inval.Déc",
+    "heading": "Sickness, maternity, disability, death",
     "base": 1,
     "salaryRate": 0,
     "employeeContributions": 0,
@@ -19,7 +19,7 @@
   },
     {
       "codeElement": null,
-      "heading": "Complémentaire Incap.Inval.Déc",
+      "heading": "Supplementary incapacity, disability, death",
       "base": 1,
       "salaryRate": 1.052,
       "employeeContributions": 1,
@@ -28,7 +28,7 @@
     },
     {
       "codeElement": null,
-      "heading": "Complémentaire Santé ",
+      "heading": "Supplementary health insurance",
       "base": 1,
       "salaryRate": 3.03,
       "employeeContributions": 1,
@@ -37,7 +37,7 @@
     }],
   [{
     "codeElement": null,
-    "heading": "SANTE",
+    "heading": "HEALTH",
     "base": null,
     "salaryRate": null,
     "employeeContributions": null,
@@ -46,7 +46,7 @@
   },
   {
     "codeElement": null,
-    "heading": "Sécu.Soc-Mat .Mater.Inval .Déc",
+    "heading": "Sickness, maternity, disability, death",
     "base": 1,
     "salaryRate": 0,
     "employeeContributions": 0,
@@ -55,7 +55,7 @@
   },
     {
       "codeElement": null,
-      "heading": "Complémentaire Incap.Inval .Déc",
+      "heading": "Supplementary incapacity, disability, death",
       "base": 1,
       "salaryRate": 0,
       "employeeContributions": 0,
@@ -64,7 +64,7 @@
     },
     {
       "codeElement": null,
-      "heading": "Mutuelle",
+      "heading": "Mutual health insurance",
       "base": 1,
       "salaryRate": 1.5,
       "employeeContributions": 1,
@@ -74,7 +74,7 @@
   ],
   [{
     "codeElement": null,
-    "heading": "SANTE",
+    "heading": "HEALTH",
     "base": null,
     "salaryRate": null,
     "employeeContributions": null,
@@ -83,7 +83,7 @@
   },
     {
       "codeElement": null,
-      "heading": "Sécu.Soc-Mat .Mater.Inval .Déc",
+      "heading": "Sickness, maternity, disability, death",
       "base": 1,
       "salaryRate": 0,
       "employeeContributions": 0,
@@ -92,7 +92,7 @@
     },
     {
       "codeElement": null,
-      "heading": "Complémentaire Incap.Inval .Déc",
+      "heading": "Supplementary incapacity, disability, death",
       "base": 1,
       "salaryRate": 0,
       "employeeContributions": 0,

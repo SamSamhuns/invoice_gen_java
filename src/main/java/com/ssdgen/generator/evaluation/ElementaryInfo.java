@@ -1,6 +1,6 @@
 package com.ssdgen.generator.evaluation;
 
-public class ElementaryInfo implements Comparable<ElementaryInfo> {
+public class ElementaryInfo {
     private int x;
     private int y;
     private String content;
@@ -14,24 +14,8 @@ public class ElementaryInfo implements Comparable<ElementaryInfo> {
         this.content = content;
     }
 
-    public Integer getX() {
-        return x;
-    }
-
-    public Integer getY() {
-        return y;
-    }
-
     public String getContent() {
         return content;
-    }
-
-    public void setX(int x) {
-        this.x = x;
-    }
-
-    public void setY(int y) {
-        this.y = y;
     }
 
     public void setContent(String content) {
@@ -45,14 +29,5 @@ public class ElementaryInfo implements Comparable<ElementaryInfo> {
                 ", y=" + y +
                 ", content='" + content + '\'' +
                 '}';
-    }
-
-    @Override
-    public int compareTo(ElementaryInfo elementaryInfo) {
-        if (this.getY() == elementaryInfo.getY()) {
-            return this.getX().compareTo(elementaryInfo.getX());
-        } else {
-            return this.getY().compareTo(elementaryInfo.getY());
-        }
     }
 }

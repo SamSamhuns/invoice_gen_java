@@ -1,60 +1,53 @@
 package com.ssdgen.generator.documents.data.generator;
 
-import com.google.gson.Gson;
+import com.ssdgen.generator.documents.data.helper.HelperCommon;
 import com.google.gson.reflect.TypeToken;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
 
-import java.lang.reflect.Type;
-import java.io.InputStreamReader;
-import java.io.Reader;
-
+import java.time.ZonedDateTime;
 import java.util.Map;
 import java.util.List;
 import java.util.Random;
 import java.util.ArrayList;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Supplier;
 
+/**
+ * The state of the generation of one document. Each document gets a new context, thus the documents that the job
+ * threads make at the same time share no state that changes. The same seed and the same time give the same document.
+ */
 public class GenerationContext {
-
-    private static final Logger LOGGER = Logger.getLogger(GenerationContext.class.getName());
 
     private static final List<String> countries = new ArrayList<>();
     private static final List<String> languages = new ArrayList<>();
     private static final List<String> locales = new ArrayList<>();
     private static final List<String> currencies = new ArrayList<>();
-    private static final Random rnd = new Random();
-    private static List<Map<String, Object>> configMaps;
-    private static int maxProductNum = 6;
+    // The generation probabilities of each layout. No code changes them.
+    private static final Supplier<List<Map<String, Object>>> configMaps = HelperCommon.loadJsonRows(
+            "config/generation_probabilities.json", new TypeToken<List<Map<String, Object>>>() {
+            }.getType());
+    // The context of the document whose layout the current thread builds. See runLayout.
+    private static final ThreadLocal<GenerationContext> LAYOUT = new ThreadLocal<>();
 
-    {
-        // countries.add("FR");
-        // countries.add("LU");
-        // countries.add("BE");
-        // countries.add("UK");
-        // countries.add("US_west");
+    static {
         countries.add("AE_en");
     }
-    {
-        // languages.add("fr");
+    static {
         languages.add("en");
     }
-    {
-        // locales.add("fr");
+    static {
         locales.add("en");
         locales.add("en-MS");
         locales.add("en-CA");
         locales.add("en-AU");
         locales.add("en-NZ");
         locales.add("en-SG");
-        locales.add("uk");
+        locales.add("en-GB");
     }
-    {
+    static {
         currencies.add("EUR");
-        // currencies.add("€");
         currencies.add("USD");
         currencies.add("$");
-        // currencies.add("Rs.");
-        // currencies.add("₹");
         currencies.add("Yuan");
         currencies.add("¥");
         currencies.add("AED");
@@ -62,27 +55,28 @@ public class GenerationContext {
         currencies.add("Dhs");
         currencies.add("DH");
         currencies.add("Dh");
-        // currencies.add("د.إ");
     }
 
+    // All the random values of the document come from this generator.
+    private final Random random;
+    // The time of the generation. The random dates of the document are before this time.
+    private final ZonedDateTime now;
+    // The last id of a zone in the XML file of the document
+    private int zoneId;
+    // The top left corner of the page area that the image shows, in PDF points. The XML zones are in pixels from this
+    // corner. The invoice and payslip images show the A4 page. A receipt image shows a crop of the page.
+    private float imageLeft = 0;
+    private float imageTop = PDRectangle.A4.getHeight();
     private String country;
     private String language;
     private String locale;
     private String languagePayslip;
-    private String brandName;
     private String currency;
-    private long date;
+    private int maxProductNum = 6;
 
-    public GenerationContext() {
-        brandName = ".*";
-    }
-
-    public String getBrandName() {
-        return brandName;
-    }
-
-    public void setBrandName(String brandName) {
-        this.brandName = brandName;
+    private GenerationContext(Random random, ZonedDateTime now) {
+        this.random = random;
+        this.now = now;
     }
 
     public String getCountry() {
@@ -118,15 +112,35 @@ public class GenerationContext {
     }
 
     public Random getRandom() {
-        return rnd;
+        return random;
     }
 
-    public long getDate() {
-        return date;
+    /** Gives a random item of the list. */
+    public <T> T pick(List<T> items) {
+        return items.get(random.nextInt(items.size()));
     }
 
-    public void setDate(long date) {
-        this.date = date;
+    public ZonedDateTime getNow() {
+        return now;
+    }
+
+    /** Gives the id of the next zone in the XML file. The ids of each document start at 1. */
+    public int nextZoneId() {
+        return ++zoneId;
+    }
+
+    public float getImageLeft() {
+        return imageLeft;
+    }
+
+    public float getImageTop() {
+        return imageTop;
+    }
+
+    /** Sets the top left corner of the page area that the image shows, in PDF points. */
+    public void setImageOrigin(float left, float top) {
+        this.imageLeft = left;
+        this.imageTop = top;
     }
 
     public String getLanguagePayslip() {
@@ -138,11 +152,7 @@ public class GenerationContext {
     }
 
     public List<Map<String, Object>> getConfigMaps() {
-        return configMaps;
-    }
-
-    public void setConfigMaps(List<Map<String, Object>> configMaps) {
-        GenerationContext.configMaps = configMaps;
+        return configMaps.get();
     }
 
     public int getMaxProductNum() {
@@ -150,7 +160,31 @@ public class GenerationContext {
     }
 
     public void setMaxProductNum(int maxProductNum) {
-        GenerationContext.maxProductNum = maxProductNum;
+        this.maxProductNum = maxProductNum;
+    }
+
+    /** A step of the generation that can throw an exception. */
+    @FunctionalInterface
+    public interface Step {
+        void run() throws Exception;
+    }
+
+    /**
+     * Runs the layout of the document on the current thread. The elements of the layout write the zones of the XML
+     * file, and they do not get the context as an argument. Thus they get the zone ids from {@link #current()}.
+     */
+    public void runLayout(Step layout) throws Exception {
+        LAYOUT.set(this);
+        try {
+            layout.run();
+        } finally {
+            LAYOUT.remove();
+        }
+    }
+
+    /** The context of the document whose layout the current thread builds (see runLayout). */
+    public static GenerationContext current() {
+        return LAYOUT.get();
     }
 
     @Override
@@ -159,32 +193,20 @@ public class GenerationContext {
                 "country='" + country + '\'' +
                 ", language='" + language + '\'' +
                 ", locale='" + locale + '\'' +
-                ", brandName='" + brandName + '\'' +
                 ", currency='" + currency + '\'' +
-                ", date=" + date +
+                ", now=" + now +
                 '}';
     }
 
-    // load configuration files //
-    {
-        final String genProbConfigFile = "config/generation_probabilities.json";
-        {
-            configMaps = new ArrayList<Map<String, Object>>();
-            try {
-                Reader jsonReader = new InputStreamReader(
-                        GenerationContext.class.getClassLoader().getResourceAsStream(genProbConfigFile));
-                Gson gson = new Gson();
-                Type collectionType = new TypeToken<List<Map<String, Object>>>() {
-                }.getType();
-                configMaps.addAll(gson.fromJson(jsonReader, collectionType));
-            } catch (Exception e) {
-                LOGGER.log(Level.SEVERE, "unable to parse json source: " + genProbConfigFile, e);
-            }
-        }
+    /** Makes the context of a new document, with a new random seed and the current time. */
+    public static GenerationContext generate() {
+        return generate(ThreadLocalRandom.current().nextLong(), ZonedDateTime.now());
     }
 
-    public static GenerationContext generate() {
-        GenerationContext ctx = new GenerationContext();
+    /** Makes the context of a new document. The same seed and the same time give the same document. */
+    public static GenerationContext generate(long seed, ZonedDateTime now) {
+        GenerationContext ctx = new GenerationContext(new Random(seed), now);
+        Random rnd = ctx.getRandom();
         String lang = languages.get(rnd.nextInt(languages.size()));
         String locale = locales.get(rnd.nextInt(locales.size()));
         String country = countries.get(rnd.nextInt(countries.size()));
@@ -195,7 +217,6 @@ public class GenerationContext {
         ctx.setLocale(locale);
         ctx.setLanguagePayslip(lang);
         ctx.setCurrency(currency);
-        ctx.setConfigMaps(configMaps);
         return ctx;
     }
 }

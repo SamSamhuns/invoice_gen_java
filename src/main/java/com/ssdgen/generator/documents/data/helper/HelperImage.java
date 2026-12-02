@@ -11,8 +11,8 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.util.Matrix;
 
-import org.krysalis.barcode4j.output.bitmap.BitmapCanvasProvider;
-import org.krysalis.barcode4j.impl.upcean.EAN13Bean;
+import uk.org.okapibarcode.backend.Ean;
+import uk.org.okapibarcode.output.Java2DRenderer;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
@@ -20,46 +20,34 @@ import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 
 import java.io.IOException;
+import java.util.Random;
 
-public class HelperImage extends Helper {
+public class HelperImage {
 
     public HelperImage() {
     }
 
-    public static BufferedImage generateEAN13BarcodeImage(String barcodeText) throws Exception {
-        // generates a barcode based on the String barcodeText
-        EAN13Bean barcodeGenerator = new EAN13Bean();
-        BitmapCanvasProvider canvas = new BitmapCanvasProvider(160, BufferedImage.TYPE_BYTE_BINARY, false, 0);
-        barcodeGenerator.generateBarcode(canvas, barcodeText);
-        return canvas.getBufferedImage();
-    }
+    /**
+     * Draws an EAN-13 barcode for 13 digits: 12 digits and the check digit. The image has 1 bit per pixel and is
+     * 238 x 112 px, 2 px for each module. This is almost the size of the barcode4j image at 160 dpi that it replaces
+     * (239 x 112 px). The digits are below the bars, and the first digit is at the left of the guard bars.
+     */
+    public static BufferedImage generateEAN13BarcodeImage(String barcodeText) {
+        Ean ean = new Ean(Ean.Mode.EAN13);
+        ean.setModuleWidth(2);
+        ean.setBarHeight(90);
+        ean.setGuardPatternExtraHeight(9);
+        ean.setFontSize(18);
+        ean.setQuietZoneHorizontal(24); // space for the first digit
+        ean.setContent(barcodeText.substring(0, 12)); // Okapi accepts only the 12 digits and adds the check digit
 
-    public static void drawLine(PDPageContentStream stream, float x1, float y1, float x2, float y2) throws Exception {
-        drawLine(stream, x1, y1, x2, y2, Color.BLACK);
-    }
-
-    public static void drawLine(PDPageContentStream stream, float x1, float y1, float x2, float y2, Color strokeColor)
-            throws Exception {
-        stream.moveTo(x1, y1);
-        stream.lineTo(x2, y2);
-        stream.closePath();
-        stream.setStrokingColor(strokeColor);
-        stream.stroke();
-    }
-
-    public static void drawPolygon(PDPageContentStream stream, float[] x, float[] y) throws IOException {
-        if (x.length != y.length) {
-            throw new IllegalArgumentException("Error: some points are missing coordinate");
-        }
-        for (int i = 0; i < x.length; i++) {
-            if (i == 0) {
-                stream.moveTo(x[i], y[i]);
-            } else {
-                stream.lineTo(x[i], y[i]);
-            }
-        }
-        stream.closePath();
-        stream.stroke();
+        BufferedImage image = new BufferedImage(ean.getWidth(), ean.getHeight(), BufferedImage.TYPE_BYTE_BINARY);
+        Graphics2D g2d = image.createGraphics();
+        g2d.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON); // as barcode4j
+        new Java2DRenderer(g2d, 1, uk.org.okapibarcode.graphics.Color.WHITE,
+                uk.org.okapibarcode.graphics.Color.BLACK).render(ean);
+        g2d.dispose();
+        return image;
     }
 
     public static BufferedImage getRotatedImage(BufferedImage buffImage, double angle) {
@@ -92,8 +80,8 @@ public class HelperImage extends Helper {
         return rotatedImage;
     }
 
-    public static void addWatermarkImagePDF(final PDDocument doc, final PDPage page, final PDImageXObject imgPDF)
-            throws IOException {
+    public static void addWatermarkImagePDF(final PDDocument doc, final PDPage page, final PDImageXObject imgPDF,
+            final Random rnd) throws IOException {
 
         float oImgW = imgPDF.getWidth();
         float oImgH = imgPDF.getHeight();
@@ -108,20 +96,20 @@ public class HelperImage extends Helper {
         float minImgAlpha = 0.08f;
         float maxImgAlpha = 0.18f;
         double rotAngle = 0;
-        addWatermarkImagePDF(doc, page, imgPDF, xoff, yoff, nImgW, nimgH, minImgAlpha, maxImgAlpha, rotAngle);
+        addWatermarkImagePDF(doc, page, imgPDF, xoff, yoff, nImgW, nimgH, minImgAlpha, maxImgAlpha, rotAngle, rnd);
     }
 
     public static void addWatermarkImagePDF(
             final PDDocument doc, final PDPage page, final PDImageXObject imgPDF,
             final float xPos, final float yPos, final float imgW, final float imgH,
-            final float minAlpha, final float maxAlpha, final double rotAngle) throws IOException {
+            final float minAlpha, final float maxAlpha, final double rotAngle, final Random rnd) throws IOException {
         try (PDPageContentStream stream = new PDPageContentStream(doc, page, PDPageContentStream.AppendMode.APPEND,
                 true,
                 true)) {
             stream.saveGraphicsState();
             final PDExtendedGraphicsState pdState = new PDExtendedGraphicsState();
             pdState.setBlendMode(BlendMode.MULTIPLY);
-            float alpha = HelperCommon.rand_uniform(minAlpha, maxAlpha);
+            float alpha = HelperCommon.rand_uniform(minAlpha, maxAlpha, rnd);
             pdState.setNonStrokingAlphaConstant(alpha);
             stream.setGraphicsStateParameters(pdState);
 
@@ -139,7 +127,7 @@ public class HelperImage extends Helper {
     }
 
     public static void addWatermarkTextPDF(final PDDocument doc, final PDPage page, final PDFont font,
-            final String text) throws IOException {
+            final String text, final Random rnd) throws IOException {
         try (PDPageContentStream stream = new PDPageContentStream(doc, page, PDPageContentStream.AppendMode.APPEND,
                 true,
                 true)) {
@@ -159,7 +147,7 @@ public class HelperImage extends Helper {
             }
             final PDExtendedGraphicsState gs = new PDExtendedGraphicsState();
 
-            float alpha = HelperCommon.rand_uniform(0.10f, 0.25f);
+            float alpha = HelperCommon.rand_uniform(0.10f, 0.25f, rnd);
             gs.setNonStrokingAlphaConstant(alpha);
             gs.setStrokingAlphaConstant(alpha);
             gs.setBlendMode(BlendMode.MULTIPLY);

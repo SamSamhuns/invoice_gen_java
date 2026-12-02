@@ -2,23 +2,20 @@ package com.ssdgen.generator.documents.data.model;
 
 import com.ssdgen.generator.documents.data.generator.ModelGenerator;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
-import com.mifmif.common.regex.Generex;
+import com.ssdgen.generator.documents.data.helper.HelperRegex;
+import com.ssdgen.generator.documents.data.helper.HelperCommon;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVRecord;
 
-import java.io.Reader;
-import java.io.InputStreamReader;
+import java.io.IOException;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import java.util.function.Supplier;
 
 public class PaymentInfo {
-
-    private static final Logger LOGGER = Logger.getLogger(Company.class.getName());
 
     private String addressHeader;
     private String labelPaymentTerm;
@@ -170,88 +167,16 @@ public class PaymentInfo {
         return valueAccountCurrency;
     }
 
-    public void setAddressHeader(String addressHeader) {
-        this.addressHeader = addressHeader;
-    }
-
-    public void setLabelPaymentTerm(String labelPaymentTerm) {
-        this.labelPaymentTerm = labelPaymentTerm;
-    }
-
-    public void setValuePaymentTerm(String valuePaymentTerm) {
-        this.valuePaymentTerm = valuePaymentTerm;
-    }
-
-    public void setLabelPaymentType(String labelPaymentType) {
-        this.labelPaymentType = labelPaymentType;
-    }
-
     public void setValuePaymentType(String valuePaymentType) {
         this.valuePaymentType = valuePaymentType;
-    }
-
-    public void setLabelBankName(String labelBankName) {
-        this.labelBankName = labelBankName;
     }
 
     public void setValueBankName(String valueBankName) {
         this.valueBankName = valueBankName;
     }
 
-    public void setLabelAccountName(String labelAccountName) {
-        this.labelAccountName = labelAccountName;
-    }
-
     public void setValueAccountName(String valueAccountName) {
         this.valueAccountName = valueAccountName;
-    }
-
-    public void setLabelAccountNumber(String labelAccountNumber) {
-        this.labelAccountNumber = labelAccountNumber;
-    }
-
-    public void setValueAccountNumber(String valueAccountNumber) {
-        this.valueAccountNumber = valueAccountNumber;
-    }
-
-    public void setLabelBranchName(String labelBranchName) {
-        this.labelBranchName = labelBranchName;
-    }
-
-    public void setValueBranchName(String valueBranchName) {
-        this.valueBranchName = valueBranchName;
-    }
-
-    public void setLabelIBANNumber(String labelIBANNumber) {
-        this.labelIBANNumber = labelIBANNumber;
-    }
-
-    public void setValueIBANNumber(String valueIBANNumber) {
-        this.valueIBANNumber = valueIBANNumber;
-    }
-
-    public void setLabelRoutingNumber(String labelRoutingNumber) {
-        this.labelRoutingNumber = labelRoutingNumber;
-    }
-
-    public void setValueRoutingNumber(String valueRoutingNumber) {
-        this.valueRoutingNumber = valueRoutingNumber;
-    }
-
-    public void setLabelSwiftCode(String labelSwiftCode) {
-        this.labelSwiftCode = labelSwiftCode;
-    }
-
-    public void setValueSwiftCode(String valueSwiftCode) {
-        this.valueSwiftCode = valueSwiftCode;
-    }
-
-    public void setLabelAccountCurrency(String labelAccountCurrency) {
-        this.labelAccountCurrency = labelAccountCurrency;
-    }
-
-    public void setValueAccountCurrency(String valueAccountCurrency) {
-        this.valueAccountCurrency = valueAccountCurrency;
     }
 
     @Override
@@ -283,314 +208,143 @@ public class PaymentInfo {
 
     public static class Generator implements ModelGenerator<PaymentInfo> {
 
-        private static final Map<String, String> addressHeaders = new HashMap<>();
-        private static final Map<String, String> labelsPaymentTerm = new HashMap<>();
-        private static final Map<String, String> valuesPaymentTerm = new HashMap<>();
-        private static final Map<String, String> labelsPaymentType = new HashMap<>();
-        private static final Map<String, String> valuesPaymentType = new HashMap<>();
-        private static final Map<String, String> labelsBankName = new HashMap<>();
-        private static final Map<String, String> valuesBankName = new HashMap<>();
-        private static final Map<String, String> labelsAccountName = new HashMap<>();
-        private static final Map<String, String> valuesAccountName = new HashMap<>();
-        private static final Map<String, String> labelsAccountNumber = new HashMap<>();
-        private static final Map<String, String> valuesAccountNumber = new HashMap<>();
-        private static final Map<String, String> labelsBranchName = new HashMap<>();
-        private static final Map<String, String> valuesBranchName = new HashMap<>();
-        private static final Map<String, String> labelsIBANNumber = new HashMap<>();
-        private static final Map<String, String> valuesIBANNumber = new HashMap<>();
-        private static final Map<String, String> labelsRoutingNumber = new HashMap<>();
-        private static final Map<String, String> valuesRoutingNumber = new HashMap<>();
-        private static final Map<String, String> labelsSwiftCode = new HashMap<>();
-        private static final Map<String, String> valuesSwiftCode = new HashMap<>();
-        private static final Map<String, String> labelsAccountCurrency = new HashMap<>();
+        private static final Map<String, List<String>> addressHeaders = Map.of(
+                "fr", List.of("Adresse de Facturation"),
+                "en", List.of("Pay To", "Wire To", "ACH Payment Instruction", "Wire Instruction", "Payment",
+                        "Payment Address", "Payment Instruction", "Please Wire Funds To"));
+        private static final Map<String, List<String>> labelsPaymentTerm = Map.of(
+                "fr", List.of("Modalités de Paiement"),
+                "en", List.of("Terms", "Payment Terms"));
+        private static final Map<String, List<String>> valuesPaymentTerm = Map.of(
+                "fr", List.of("Fin du Mois"),
+                "en", List.of("[1-5] MD", "Net (7|10|15|30|60|90)( days| )",
+                        "([1-9]|[1-2][0-9]|30) (MFI|of Month Following Inv Date)", "(EOM|End of month)",
+                        "(Cash|Pay) (on delivery|next delivery|before shipment|in advance|with order)"));
+        private static final Map<String, List<String>> labelsPaymentType = Map.of(
+                "fr", List.of("Payment de paiement", "Moyen de paiement", "Mode de règlement"),
+                "en", List.of("Payment type", "Payment means", "Pay through", "Pay with", "Pay by"));
+        private static final Map<String, List<String>> valuesPaymentType = Map.of(
+                "fr", List.of("Paypal", "CB", "Virement", "Chèque"),
+                "en", List.of("Paypal", "Credit Card", "ACH Transfer", "Wire Transfer", "Bank Transfer", "Cheque"));
+        private static final Map<String, List<String>> labelsBankName = Map.of(
+                "fr", List.of("Nom de banque"),
+                "en", List.of("Bank", "Bank Name"));
+        private static final Map<String, List<String>> labelsAccountName = Map.of(
+                "fr", List.of("Nom du compte"),
+                "en", List.of("Account Name", "A/C Name"));
+        private static final Map<String, List<String>> labelsAccountNumber = Map.of(
+                "fr", List.of("Numéro de compte"),
+                "en", List.of("Account Num", "Account #", "A/C Num", "A/C No"));
+        private static final Map<String, List<String>> valuesAccountNumber = Map.of(
+                "FR", List.of("[0-9]{12} "),
+                "US", List.of("[0-9]{13}"),
+                "AE_en", List.of("[0-9]{13}", "[0]{4}[0-9]{9}"));
+        private static final Map<String, List<String>> labelsBranchName = Map.of(
+                "fr", List.of("Nom de la filiale"),
+                "en", List.of("Branch", "Branch Name", "Branch Address"));
+        private static final Map<String, List<String>> labelsIBANNumber = Map.of(
+                "fr", List.of("IBAN", "IBAN No", "IBAN Num"),
+                "en", List.of("IBAN", "IBAN #", "IBAN No", "IBAN Num"));
+        private static final Map<String, List<String>> valuesIBANNumber = Map.of(
+                "FR", List.of("FR[0-9]{8}"),
+                "US", List.of("US[0-9]{8}"),
+                "AE_en", List.of("AE[0-9]{8}", "AE[0]{3}[0-9]{5}"));
+        private static final Map<String, List<String>> labelsRoutingNumber = Map.of(
+                "fr", List.of("Numéro de routage"),
+                "en", List.of("Routing #", "Routing No", "Routing Num", "Routing Code"));
+        private static final Map<String, List<String>> valuesRoutingNumber = Map.of(
+                "FR", List.of("[0-9]{9}"),
+                "AE_en", List.of("[0-9]{9}"));
+        private static final Map<String, List<String>> labelsSwiftCode = Map.of(
+                "fr", List.of("Code Rapide"),
+                "en", List.of("Swift", "Swift #", "Swift Code", "Swift Number"));
+        // A SWIFT code (BIC) has 8 or 11 characters: bank, country, location and an optional branch
+        private static final Map<String, List<String>> valuesSwiftCode = Map.of(
+                "FR", List.of("[A-Z]{4}FR[A-Z0-9]{2}([A-Z0-9]{3})?"),
+                "AE_en", List.of("[A-Z]{4}AE[A-Z0-9]{2}([A-Z0-9]{3})?"));
+        private static final Map<String, List<String>> labelsAccountCurrency = Map.of(
+                "fr", List.of("Devise"),
+                "en", List.of("Cur", "CUR", "Currency"));
         // Currency value is used from ctx.getCurrency()
 
-        {
-            addressHeaders.put("Adresse de Facturation", "fr");
-
-            addressHeaders.put("Pay To", "en");
-            addressHeaders.put("Wire To", "en");
-            addressHeaders.put("ACH Payment Instruction", "en");
-            addressHeaders.put("Wire Instruction", "en");
-            addressHeaders.put("Payment", "en");
-            addressHeaders.put("Payment Address", "en");
-            addressHeaders.put("Payment Instruction", "en");
-            addressHeaders.put("Please Wire Funds To", "en");
-        }
-        {
-            labelsPaymentTerm.put("Modalités de Paiement", "fr");
-
-            labelsPaymentTerm.put("Terms", "en");
-            labelsPaymentTerm.put("Payment Terms", "en");
-        }
-        {
-            valuesPaymentTerm.put("Fin du Mois", "fr");
-
-            valuesPaymentTerm.put("[1-5] MD", "en");
-            valuesPaymentTerm.put("Net (7|10|15|30|60|90)( days| )", "en");
-            valuesPaymentTerm.put("([1-9]|[1-2][0-9]|30) (MFI|of Month Following Inv Date)", "en");
-            valuesPaymentTerm.put("(EOM|End of month)", "en");
-            valuesPaymentTerm.put("(Cash|Pay) (on delivery|next delivery|before shipment|in advance|with order)", "en");
-        }
-        {
-            labelsPaymentType.put("Payment de paiement", "fr");
-            labelsPaymentType.put("Moyen de paiement", "fr");
-            labelsPaymentType.put("Mode de règlement", "fr");
-
-            labelsPaymentType.put("Payment type", "en");
-            labelsPaymentType.put("Payment means", "en");
-            labelsPaymentType.put("Pay through", "en");
-            labelsPaymentType.put("Pay with", "en");
-            labelsPaymentType.put("Pay by", "en");
-        }
-        {
-            valuesPaymentType.put("Paypal ", "fr");
-            valuesPaymentType.put("CB", "fr");
-            valuesPaymentType.put("Virement", "fr");
-            valuesPaymentType.put("Chèque", "fr");
-
-            valuesPaymentType.put("Paypal", "en");
-            valuesPaymentType.put("Credit Card", "en");
-            valuesPaymentType.put("ACH Transfer", "en");
-            valuesPaymentType.put("Wire Transfer", "en");
-            valuesPaymentType.put("Bank Transfer", "en");
-            valuesPaymentType.put("Cheque", "en");
-        }
-        {
-            labelsBankName.put("Nom de banque", "fr");
-
-            labelsBankName.put("Bank", "en");
-            labelsBankName.put("Bank Name", "en");
-        }
-        // valueBankName is loaded from bank csv dataset
-        {
-            labelsAccountName.put("Nom du compte", "fr");
-
-            labelsAccountName.put("Account Name", "en");
-            labelsAccountName.put("A/C Name", "en");
-        }
-        // valueAccountName is same as Vendor/Company Name
-        {
-            labelsAccountNumber.put("Numéro de compte", "fr");
-
-            labelsAccountNumber.put("Account Num", "en");
-            labelsAccountNumber.put("Account #", "en");
-            labelsAccountNumber.put("A/C Num", "en");
-            labelsAccountNumber.put("A/C No", "en");
-        }
-        {
-            valuesAccountNumber.put("[0-9]{12} ", "FR");
-
-            valuesAccountNumber.put("[0-9]{13} ", "US");
-
-            valuesAccountNumber.put("[0-9]{13}", "AE_en");
-            valuesAccountNumber.put("[0]{4}[0-9]{9}", "AE_en");
-        }
-        {
-            labelsBranchName.put("Nom de la filiale", "fr");
-
-            labelsBranchName.put("Branch", "en");
-            labelsBranchName.put("Branch Name", "en");
-            labelsBranchName.put("Branch Address", "en");
-        }
-        // valueBranchName is loaded from bank csv dataset
-        {
-            labelsIBANNumber.put("IBAN ", "fr");
-            labelsIBANNumber.put("IBAN No ", "fr");
-            labelsIBANNumber.put("IBAN Num ", "fr");
-
-            labelsIBANNumber.put("IBAN", "en");
-            labelsIBANNumber.put("IBAN #", "en");
-            labelsIBANNumber.put("IBAN No", "en");
-            labelsIBANNumber.put("IBAN Num", "en");
-        }
-        {
-            valuesIBANNumber.put("FR[0-9]{8}", "FR");
-
-            valuesIBANNumber.put("US[0-9]{8}", "US");
-
-            valuesIBANNumber.put("AE[0-9]{8}", "AE_en");
-            valuesIBANNumber.put("AE[0]{3}[0-9]{5}", "AE_en");
-        }
-        {
-            labelsRoutingNumber.put("Numéro de routage", "fr");
-
-            labelsRoutingNumber.put("Routing #", "en");
-            labelsRoutingNumber.put("Routing No", "en");
-            labelsRoutingNumber.put("Routing Num", "en");
-            labelsRoutingNumber.put("Routing Code", "en");
-        }
-        {
-            valuesRoutingNumber.put("[0-9]{9} ", "FR");
-
-            valuesRoutingNumber.put("[0-9]{9}", "AE_en");
-        }
-        {
-            labelsSwiftCode.put("Code Rapide", "fr");
-
-            labelsSwiftCode.put("Swift", "en");
-            labelsSwiftCode.put("Swift #", "en");
-            labelsSwiftCode.put("Swift Code", "en");
-            labelsSwiftCode.put("Swift Number", "en");
-        }
-        {
-            valuesSwiftCode.put("[A-Z]{8,12}", "FR");
-
-            valuesSwiftCode.put("[A-Z]{8,13}", "AE_en");
-        }
-        {
-            labelsAccountCurrency.put("Devise", "fr");
-
-            labelsAccountCurrency.put("Cur", "en");
-            labelsAccountCurrency.put("CUR", "en");
-            labelsAccountCurrency.put("Currency", "en");
-        }
-
         // Notes: fmt is "csv file, country, language"
-        List<List<String>> banksCsvCountryLangList = Arrays.asList(
+        private static final List<List<String>> banksCsvCountryLangList = Arrays.asList(
                 Arrays.asList("common/bank/ae_en.csv", "AE_en", "en"),
                 Arrays.asList("common/bank/fr.csv", "FR", "fr"));
-        private static final Map<Company, String> banksInfo = new HashMap<>();
-        {
-            for (int i = 0; i < banksCsvCountryLangList.size(); i++) {
-                String banksFile = banksCsvCountryLangList.get(i).get(0);
-                String bankCountry = banksCsvCountryLangList.get(i).get(1);
-                String bankLang = banksCsvCountryLangList.get(i).get(2);
-                try {
-                    Reader in = new InputStreamReader(Logo.class.getClassLoader().getResourceAsStream(banksFile));
-                    Iterable<CSVRecord> records = CSVFormat.newFormat(';').withQuote('"').withFirstRecordAsHeader()
-                            .parse(in);
-                    for (CSVRecord record : records) {
-                        String bankName = record.get("name");
-                        String address = record.get("address");
-                        String country = bankCountry;
+        // The banks of each language. No code changes these banks.
+        private static final Supplier<Map<String, List<Company>>> banksInfo = HelperCommon.loadOnce(
+                Generator::loadBanks);
 
-                        Company bankCompany = new Company();
-                        bankCompany.setName(bankName);
-                        bankCompany.setIndustry("banking");
-                        bankCompany.setAddress(
-                                new Address(address, "", "", new Generex("[0-9]{5}").random(), address, country));
-
-                        banksInfo.put(bankCompany, bankLang);
-                    }
-                } catch (Exception e) {
-                    LOGGER.log(Level.SEVERE, "unable to parse csv source: " + banksFile, e);
+        private static Map<String, List<Company>> loadBanks() throws IOException {
+            Map<String, List<Company>> byLanguage = new HashMap<>();
+            for (List<String> bankFile : banksCsvCountryLangList) {
+                String banksFile = bankFile.get(0);
+                String bankCountry = bankFile.get(1);
+                List<Company> banks = new ArrayList<>();
+                List<CSVRecord> records = HelperCommon.readCsv(banksFile, CSVFormat.newFormat(';').builder()
+                        .setQuote('"').setHeader().setSkipHeaderRecord(true).get());
+                for (CSVRecord record : records) {
+                    String address = record.get("address");
+                    Company bankCompany = new Company();
+                    bankCompany.setName(record.get("name"));
+                    bankCompany.setIndustry("banking");
+                    // The generator uses only the name and the first address line of a bank
+                    bankCompany.setAddress(new Address(address, "", "", "", address, bankCountry));
+                    banks.add(bankCompany);
                 }
+                byLanguage.put(bankFile.get(2), HelperCommon.requireRows(banks, banksFile));
             }
+            return Map.copyOf(byLanguage);
         }
 
         @Override
         public PaymentInfo generate(GenerationContext ctx) {
-            List<String> filteredAddressHeaders = addressHeaders.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> filteredLabelsPaymentTerm = labelsPaymentTerm.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> filteredValuesPaymentTerm = valuesPaymentTerm.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> filteredLabelsPaymentType = labelsPaymentType.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> filteredValuesPaymentType = valuesPaymentType.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> filteredLabelsBankName = labelsBankName.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> filteredLabelsAccountName = labelsAccountName.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> filteredLabelsAccountNumber = labelsAccountNumber.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> filteredValuesAccountNumber = valuesAccountNumber.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getCountry())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> filteredLabelsBranchName = labelsBranchName.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> filteredLabelsIBANNumber = labelsIBANNumber.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> filteredValuesIBANNumber = valuesIBANNumber.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getCountry())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> filteredLabelsRoutingNumber = labelsRoutingNumber.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> filteredValuesRoutingNumber = valuesRoutingNumber.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getCountry())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> filteredLabelsSwiftCode = labelsSwiftCode.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> filteredValuesSwiftCode = valuesSwiftCode.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getCountry())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> filteredLabelsAccountCurrency = labelsAccountCurrency.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
+            String language = ctx.getLanguage();
+            String country = ctx.getCountry();
 
             // select a random bank
-            List<Company> filteredBanksCompanies = banksInfo.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguage())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
+            List<Company> filteredBanksCompanies = banksInfo.get().getOrDefault(language, List.of());
             Company filteredBankCompany = filteredBanksCompanies
                     .get(ctx.getRandom().nextInt(filteredBanksCompanies.size()));
 
             // select or generate the fields
-            String filteredAddressHeader = filteredAddressHeaders
-                    .get(ctx.getRandom().nextInt(filteredAddressHeaders.size()));
+            String filteredAddressHeader = ctx.pick(addressHeaders.get(language));
 
-            String filteredLabelPaymentTerm = new Generex(
-                    filteredLabelsPaymentTerm.get(ctx.getRandom().nextInt(filteredLabelsPaymentTerm.size()))).random();
-            String filteredValuePaymentTerm = new Generex(
-                    filteredValuesPaymentTerm.get(ctx.getRandom().nextInt(filteredValuesPaymentTerm.size()))).random();
+            String filteredLabelPaymentTerm = HelperRegex.generate(ctx.pick(labelsPaymentTerm.get(language)),
+                    ctx.getRandom());
+            String filteredValuePaymentTerm = HelperRegex.generate(ctx.pick(valuesPaymentTerm.get(language)),
+                    ctx.getRandom());
 
-            String filteredLabelPaymentType = filteredLabelsPaymentType
-                    .get(ctx.getRandom().nextInt(filteredLabelsPaymentType.size()));
-            String filteredValuePaymentType = filteredValuesPaymentType
-                    .get(ctx.getRandom().nextInt(filteredValuesPaymentType.size()));
+            String filteredLabelPaymentType = ctx.pick(labelsPaymentType.get(language));
+            String filteredValuePaymentType = ctx.pick(valuesPaymentType.get(language));
 
-            String filteredLabelBankName = filteredLabelsBankName
-                    .get(ctx.getRandom().nextInt(filteredLabelsBankName.size()));
+            String filteredLabelBankName = ctx.pick(labelsBankName.get(language));
             String filteredValueBankName = filteredBankCompany.getName();
 
-            String filteredLabelAccountName = filteredLabelsAccountName
-                    .get(ctx.getRandom().nextInt(filteredLabelsAccountName.size()));
+            String filteredLabelAccountName = ctx.pick(labelsAccountName.get(language));
             String filteredValueAccountName = ""; // valueAccountName is same as Vendor/Company Name and assigned later
 
-            String filteredLabelAccountNumber = filteredLabelsAccountNumber
-                    .get(ctx.getRandom().nextInt(filteredLabelsAccountNumber.size()));
-            String filteredValueAccountNumber = new Generex(
-                    filteredValuesAccountNumber.get(ctx.getRandom().nextInt(filteredValuesAccountNumber.size())))
-                    .random();
+            String filteredLabelAccountNumber = ctx.pick(labelsAccountNumber.get(language));
+            String filteredValueAccountNumber = HelperRegex.generate(ctx.pick(valuesAccountNumber.get(country)),
+                    ctx.getRandom());
 
-            String filteredLabelBranchName = filteredLabelsBranchName
-                    .get(ctx.getRandom().nextInt(filteredLabelsBranchName.size()));
+            String filteredLabelBranchName = ctx.pick(labelsBranchName.get(language));
             String filteredvalueBranchName = filteredBankCompany.getAddress().getLine1();
 
-            String filteredLabelIBANNumber = filteredLabelsIBANNumber
-                    .get(ctx.getRandom().nextInt(filteredLabelsIBANNumber.size()));
-            String filteredValueIBANNumber = new Generex(
-                    filteredValuesIBANNumber.get(ctx.getRandom().nextInt(filteredValuesIBANNumber.size()))).random()
+            String filteredLabelIBANNumber = ctx.pick(labelsIBANNumber.get(language));
+            String filteredValueIBANNumber = HelperRegex.generate(ctx.pick(valuesIBANNumber.get(country)),
+                    ctx.getRandom())
                     + filteredValueAccountNumber; // IBAN number uses the Account Number as a suffix
 
-            String filteredLabelRoutingNumber = filteredLabelsRoutingNumber
-                    .get(ctx.getRandom().nextInt(filteredLabelsRoutingNumber.size()));
-            String filteredValueRoutingNumber = new Generex(
-                    filteredValuesRoutingNumber.get(ctx.getRandom().nextInt(filteredValuesRoutingNumber.size())))
-                    .random();
+            String filteredLabelRoutingNumber = ctx.pick(labelsRoutingNumber.get(language));
+            String filteredValueRoutingNumber = HelperRegex.generate(ctx.pick(valuesRoutingNumber.get(country)),
+                    ctx.getRandom());
 
-            String filteredLabelSwiftCode = filteredLabelsSwiftCode
-                    .get(ctx.getRandom().nextInt(filteredLabelsSwiftCode.size()));
-            String filteredValueSwiftCode = new Generex(
-                    filteredValuesSwiftCode.get(ctx.getRandom().nextInt(filteredValuesSwiftCode.size()))).random();
+            String filteredLabelSwiftCode = ctx.pick(labelsSwiftCode.get(language));
+            String filteredValueSwiftCode = HelperRegex.generate(ctx.pick(valuesSwiftCode.get(country)),
+                    ctx.getRandom());
 
-            String filteredLabelAccountCurrency = filteredLabelsAccountCurrency
-                    .get(ctx.getRandom().nextInt(filteredLabelsAccountCurrency.size()));
+            String filteredLabelAccountCurrency = ctx.pick(labelsAccountCurrency.get(language));
             String filteredValueAccountCurrency = ctx.getCurrency();
 
             return new PaymentInfo(filteredAddressHeader,

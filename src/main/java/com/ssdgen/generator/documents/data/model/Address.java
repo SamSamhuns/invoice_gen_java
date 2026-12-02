@@ -2,22 +2,18 @@ package com.ssdgen.generator.documents.data.model;
 
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.generator.ModelGenerator;
+import com.ssdgen.generator.documents.data.helper.HelperCommon;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVRecord;
 
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.Reader;
+import java.io.IOException;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.logging.Level;
-import java.util.logging.Logger;
-import java.util.stream.Collectors;
+import java.util.function.Supplier;
 
 public class Address {
-
-    private static final Logger LOGGER = Logger.getLogger(Address.class.getName());
 
     private String line1;
     private String line2;
@@ -25,9 +21,6 @@ public class Address {
     private String zip;
     private String city;
     private String country;
-
-    public Address() {
-    }
 
     public Address(String line1, String line2, String line3, String zip, String city, String country) {
         this.line1 = line1;
@@ -42,48 +35,24 @@ public class Address {
         return line1;
     }
 
-    public void setLine1(String line1) {
-        this.line1 = line1;
-    }
-
     public String getLine2() {
         return line2;
-    }
-
-    public void setLine2(String line2) {
-        this.line2 = line2;
     }
 
     public String getLine3() {
         return line3;
     }
 
-    public void setLine3(String line3) {
-        this.line3 = line3;
-    }
-
     public String getZip() {
         return zip;
-    }
-
-    public void setZip(String zip) {
-        this.zip = zip;
     }
 
     public String getCity() {
         return city;
     }
 
-    public void setCity(String city) {
-        this.city = city;
-    }
-
     public String getCountry() {
         return country;
-    }
-
-    public void setCountry(String country) {
-        this.country = country;
     }
 
     @Override
@@ -100,56 +69,39 @@ public class Address {
 
     public static class Generator implements ModelGenerator<Address> {
 
-        private static final String[] addressFiles = new String[] {
-                "common/address/france.csv", "common/address/luxembourg.csv", "common/address/belgium.csv",
-                "common/address/germany.csv", "common/address/ae_dubai_en.csv", "common/address/us_west.csv" };
-        private static final Map<Address, String> addresses = new HashMap<>();
-        {
-            for (String addressFile : addressFiles) {
-                try (InputStream inputStream = this.getClass().getClassLoader().getResourceAsStream(addressFile)) {
-                    Reader in = new InputStreamReader(inputStream);
-                    Iterable<CSVRecord> records = CSVFormat.newFormat(',').withFirstRecordAsHeader().parse(in);
-                    for (CSVRecord record : records) {
-                        String number = record.get("NUMBER");
-                        String street = record.get("STREET");
-                        String city = record.get("CITY");
-                        String postcode = record.get("POSTCODE");
-                        String country = record.get("COUNTRY");
-                        if (street != null && !street.isEmpty()) {
-                            Address address = new Address(number + ", " + street, "", "", postcode, city, country);
-                            switch (addressFile) {
-                                case "common/address/france.csv":
-                                    addresses.put(address, "FR");
-                                    break;
-                                case "common/address/luxembourg.csv":
-                                    addresses.put(address, "LU");
-                                    break;
-                                case "common/address/belgium.csv":
-                                    addresses.put(address, "BE");
-                                    break;
-                                case "common/address/germany.csv":
-                                    addresses.put(address, "DE");
-                                    break;
-                                case "common/address/ae_dubai_en.csv":
-                                    addresses.put(address, "AE_en");
-                                    break;
-                                case "common/address/us_west.csv":
-                                    addresses.put(address, "US_west");
-                                    break;
-                            }
-                        }
+        // The file of addresses for each country
+        private static final Map<String, String> addressFiles = Map.of(
+                "FR", "common/address/france.csv",
+                "LU", "common/address/luxembourg.csv",
+                "BE", "common/address/belgium.csv",
+                "DE", "common/address/germany.csv",
+                "AE_en", "common/address/ae_dubai_en.csv",
+                "US_west", "common/address/us_west.csv");
+        // The addresses of each country. No code changes these addresses.
+        private static final Supplier<Map<String, List<Address>>> addresses = HelperCommon.loadOnce(
+                Generator::loadAddresses);
+
+        private static Map<String, List<Address>> loadAddresses() throws IOException {
+            Map<String, List<Address>> byCountry = new HashMap<>();
+            for (Map.Entry<String, String> file : addressFiles.entrySet()) {
+                List<Address> countryAddresses = new ArrayList<>();
+                List<CSVRecord> records = HelperCommon.readCsv(file.getValue(), CSVFormat.newFormat(',').builder()
+                        .setHeader().setSkipHeaderRecord(true).get());
+                for (CSVRecord record : records) {
+                    String street = record.get("STREET");
+                    if (street != null && !street.isEmpty()) {
+                        countryAddresses.add(new Address(record.get("NUMBER") + ", " + street, "", "",
+                                record.get("POSTCODE"), record.get("CITY"), record.get("COUNTRY")));
                     }
-                } catch (Exception e) {
-                    LOGGER.log(Level.SEVERE, "unable to parse csv source: " + addressFile, e);
                 }
+                byCountry.put(file.getKey(), HelperCommon.requireRows(countryAddresses, file.getValue()));
             }
+            return Map.copyOf(byCountry);
         }
 
         @Override
         public Address generate(GenerationContext ctx) {
-            List<Address> goodAddresses = addresses.entrySet().stream()
-                    .filter(comp -> comp.getValue().matches(ctx.getCountry())).map(comp -> comp.getKey())
-                    .collect(Collectors.toList());
+            List<Address> goodAddresses = addresses.get().getOrDefault(ctx.getCountry(), List.of());
             Address address = goodAddresses.get(ctx.getRandom().nextInt(goodAddresses.size()));
             // TODO include a random line 3 with app No 2, Stage 3...
             return address;

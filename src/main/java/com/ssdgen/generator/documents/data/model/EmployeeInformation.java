@@ -2,70 +2,62 @@ package com.ssdgen.generator.documents.data.model;
 
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.generator.ModelGenerator;
-import com.github.javafaker.Faker;
+import com.ssdgen.generator.documents.data.helper.HelperCommon;
 
-import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 
-import java.io.InputStreamReader;
-import java.io.Reader;
-import java.lang.reflect.Type;
-import java.text.DateFormat;
-import java.text.DecimalFormat;
-import java.text.SimpleDateFormat;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Calendar;
-import java.util.Collection;
 import java.util.Collections;
-import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import java.util.Random;
-import java.util.logging.Logger;
+import java.util.function.Supplier;
 
 public class EmployeeInformation {
 
-    private static final Logger LOGGER = Logger.getLogger(EmployeeInformation.class.getName());
-    private static final DecimalFormat dfd = new DecimalFormat("0.00");
-    private final Random random = new Random();
+    private final Random random;
     private String employeCode;
     private String registrationNumber; // Matricule
     private String socialSecurityNumber;
 
     private String assignment; // affectation
+    private String qualification;
     private String employment;
     private String classification;
     private String echelon;
     private String contratType;
     private String arrivalDate;
     private String socialSecurityCeiling; // plafonSecuriteSociale
-    private String timetable; // horaire
-    private String hourlyRate; // tauxHoraire
+    private String timetable; // monthly hours of the base salary
+    private String hourlyRate; // hourly rate of the base salary
     private String mincoef;
     private String coef;
     private String monthlyPay; // salaireMensuel
-    private String monthlyPayRef; // salaireMensuelRef
-    private String categoryLabel; // libCategorie
+    private String monthlyPayRef; // the lowest monthly salary of the coefficient
     private String dateSeniority; // dateEnciennte
-    private String localisation;
-    private String releaseDate; // dateSortie
-    private String meansOfPayment; // moyenPaiement
     private String PaymentDate;
-    private Date periode;
+    private LocalDate periode;
     private String conv;
 
     public EmployeeInformation(String employeCode, String registrationNumber, String socialSecurityNumber,
-            String assignment,
+            String assignment, String qualification,
             String employment, String classification, String echelon, String contratType,
             String arrivalDate, String socialSecurityCeiling, String timetable, String hourlyRate,
-            String mincoef, String coef, String monthlyPay, String monthlyPayRef, String categoryLabel,
-            String dateSeniority, String localisation, String releaseDate, String meansOfPayment, String PaymentDate,
-            Date periode, String conv) {
+            String mincoef, String coef, String monthlyPay, String monthlyPayRef,
+            String dateSeniority, String PaymentDate, LocalDate periode, String conv, Random random) {
         this.employeCode = employeCode;
         this.registrationNumber = registrationNumber;
         this.socialSecurityNumber = socialSecurityNumber;
         this.assignment = assignment;
+        this.qualification = qualification;
         this.employment = employment;
         this.classification = classification;
         this.echelon = echelon;
@@ -78,18 +70,11 @@ public class EmployeeInformation {
         this.coef = coef;
         this.monthlyPay = monthlyPay;
         this.monthlyPayRef = monthlyPayRef;
-        this.categoryLabel = categoryLabel;
         this.dateSeniority = dateSeniority;
-        this.localisation = localisation;
-        this.releaseDate = releaseDate;
-        this.meansOfPayment = meansOfPayment;
         this.PaymentDate = PaymentDate;
         this.periode = periode;
         this.conv = conv;
-
-    }
-
-    public EmployeeInformation() {
+        this.random = random;
     }
 
     public String getEmployeCode() {
@@ -106,6 +91,11 @@ public class EmployeeInformation {
 
     public String getAssignment() {
         return assignment;
+    }
+
+    /** The qualification of the job: the coefficient category of its job category, for example Worker. */
+    public String getQualification() {
+        return qualification;
     }
 
     public String getClassification() {
@@ -140,24 +130,8 @@ public class EmployeeInformation {
         return monthlyPayRef;
     }
 
-    public String getCategoryLabel() {
-        return categoryLabel;
-    }
-
     public String getDateSeniority() {
         return dateSeniority;
-    }
-
-    public String getLocalisation() {
-        return localisation;
-    }
-
-    public String getReleaseDate() {
-        return releaseDate;
-    }
-
-    public String getMeansOfPayment() {
-        return meansOfPayment;
     }
 
     public String getPaymentDate() {
@@ -180,108 +154,12 @@ public class EmployeeInformation {
         return coef;
     }
 
-    public void setSocialSecurityNumber(String socialSecurityNumber) {
-        this.socialSecurityNumber = socialSecurityNumber;
-    }
-
-    public void setEmployment(String employment) {
-        this.employment = employment;
-    }
-
-    public void setContratType(String contratType) {
-        this.contratType = contratType;
-    }
-
-    public void setArrivalDate(String arrivalDate) {
-        this.arrivalDate = arrivalDate;
-    }
-
-    public void setCoef(String coef) {
-        this.coef = coef;
-    }
-
-    public void setEmployeCode(String employeCode) {
-        this.employeCode = employeCode;
-    }
-
-    public void setRegistrationNumber(String registrationNumber) {
-        this.registrationNumber = registrationNumber;
-    }
-
-    public void setAssignment(String assignment) {
-        this.assignment = assignment;
-    }
-
-    public void setClassification(String classification) {
-        this.classification = classification;
-    }
-
-    public void setEchelon(String echelon) {
-        this.echelon = echelon;
-    }
-
-    public void setSocialSecurityCeiling(String socialSecurityCeiling) {
-        this.socialSecurityCeiling = socialSecurityCeiling;
-    }
-
-    public void setTimetable(String timetable) {
-        this.timetable = timetable;
-    }
-
-    public void setHourlyRate(String hourlyRate) {
-        this.hourlyRate = hourlyRate;
-    }
-
-    public void setMincoef(String mincoef) {
-        this.mincoef = mincoef;
-    }
-
-    public void setMonthlyPay(String monthlyPay) {
-        this.monthlyPay = monthlyPay;
-    }
-
-    public void setMonthlyPayRef(String monthlyPayRef) {
-        this.monthlyPayRef = monthlyPayRef;
-    }
-
-    public void setCategoryLabel(String categoryLabel) {
-        this.categoryLabel = categoryLabel;
-    }
-
-    public void setDateSeniority(String dateSeniority) {
-        this.dateSeniority = dateSeniority;
-    }
-
-    public void setLocalisation(String localisation) {
-        this.localisation = localisation;
-    }
-
-    public void setReleaseDate(String releaseDate) {
-        this.releaseDate = releaseDate;
-    }
-
-    public void setMeansOfPayment(String meansOfPayment) {
-        this.meansOfPayment = meansOfPayment;
-    }
-
-    public void setPaymentDate(String paymentDate) {
-        PaymentDate = paymentDate;
-    }
-
-    public Date getPeriode() {
+    public LocalDate getPeriode() {
         return periode;
-    }
-
-    public void setPeriode(Date periode) {
-        this.periode = periode;
     }
 
     public String getConv() {
         return conv;
-    }
-
-    public void setConv(String conv) {
-        this.conv = conv;
     }
 
     public String getEmployeCodeLabel() {
@@ -290,12 +168,12 @@ public class EmployeeInformation {
     }
 
     public String getRegistartionNumberLabel() {
-        List<String> labels = new ArrayList<String>(Arrays.asList("Mat:", "Matricule"));
+        List<String> labels = new ArrayList<String>(Arrays.asList("Reg. No:", "Registration No."));
         return labels.get(this.random.nextInt(labels.size()));
     }
 
     public String getSecurityNumberLabel() {
-        List<String> labels = new ArrayList<String>(Arrays.asList("Social Security Number", "N SS"));
+        List<String> labels = new ArrayList<String>(Arrays.asList("Social Security Number", "SSN"));
         return labels.get(this.random.nextInt(labels.size()));
     }
 
@@ -311,11 +189,6 @@ public class EmployeeInformation {
 
     public String getQualifLabel() {
         List<String> labels = new ArrayList<String>(Collections.singletonList("Qualification :"));
-        return labels.get(this.random.nextInt(labels.size()));
-    }
-
-    public String getReleaseDateLabel() {
-        List<String> labels = new ArrayList<String>(Arrays.asList("Released on :", "Released Date"));
         return labels.get(this.random.nextInt(labels.size()));
     }
 
@@ -335,7 +208,7 @@ public class EmployeeInformation {
     }
 
     public String getHourlyRateLabel() {
-        List<String> labels = new ArrayList<String>(Arrays.asList("Hourly Rate :", "Hourly Minimum Wage :"));
+        List<String> labels = new ArrayList<String>(Collections.singletonList("Hourly Rate :"));
         return labels.get(this.random.nextInt(labels.size()));
     }
 
@@ -355,7 +228,7 @@ public class EmployeeInformation {
     }
 
     public String getTimeTableLabel() {
-        List<String> labels = new ArrayList<String>(Arrays.asList("Schedule :", "Index or number of hours"));
+        List<String> labels = new ArrayList<String>(Arrays.asList("Monthly hours :", "Number of hours"));
         return labels.get(this.random.nextInt(labels.size()));
     }
 
@@ -401,6 +274,7 @@ public class EmployeeInformation {
                 ", registrationNumber='" + registrationNumber + '\'' +
                 ", socialSecurityNumber='" + socialSecurityNumber + '\'' +
                 ", assignment='" + assignment + '\'' +
+                ", qualification='" + qualification + '\'' +
                 ", employment='" + employment + '\'' +
                 ", classification='" + classification + '\'' +
                 ", echelon='" + echelon + '\'' +
@@ -412,11 +286,7 @@ public class EmployeeInformation {
                 ", mincoef='" + mincoef + '\'' +
                 ", monthlyPay='" + monthlyPay + '\'' +
                 ", monthlyPayRef='" + monthlyPayRef + '\'' +
-                ", categoryLabel='" + categoryLabel + '\'' +
                 ", dateSeniority='" + dateSeniority + '\'' +
-                ", localisation='" + localisation + '\'' +
-                ", releaseDate='" + releaseDate + '\'' +
-                ", meansOfPayment='" + meansOfPayment + '\'' +
                 ", PaymentDate='" + PaymentDate + '\'' +
                 '}';
     }
@@ -424,189 +294,104 @@ public class EmployeeInformation {
     public static class Generator implements ModelGenerator<EmployeeInformation> {
         // TODO HEADS AND CONTENT LISTS
 
-        private final List<DepartCommune> DepartsComm;
-        private static final String DepartCommFile = "payslips/employee/commonCodeInsee.json";
-        {
-            Reader jsonReader = new InputStreamReader(
-                    EmployeeInformation.class.getClassLoader().getResourceAsStream(DepartCommFile));
-            Gson gson = new Gson();
-            Type collectionType = new TypeToken<Collection<DepartCommune>>() {
-            }.getType();
-            DepartsComm = gson.fromJson(jsonReader, collectionType);
-        }
+        // The date formats of payslips: the arrival date, the payment date and the leave date
+        public static final List<DateTimeFormatter> dateFormats = List.of(
+                DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH),
+                DateTimeFormatter.ofPattern("d/MM/yyyy", Locale.ENGLISH));
 
-        private final List<CategoryEmployee> CategoriesEmp;
-        private static final String CategoriesEmpFile = "payslips/employee/employeeCode.json";
-        {
-            Reader jsonReader = new InputStreamReader(
-                    EmployeeInformation.class.getClassLoader().getResourceAsStream(CategoriesEmpFile));
-            Gson gson = new Gson();
-            Type collectionType = new TypeToken<Collection<CategoryEmployee>>() {
-            }.getType();
-            CategoriesEmp = gson.fromJson(jsonReader, collectionType);
-        }
-
-        private final List<CategorieCoef> CategorieCoef;
-        private static final String CategoriesCoefFile = "payslips/employee/categorie_coeff.json";
-        {
-            Reader jsonReader = new InputStreamReader(
-                    EmployeeInformation.class.getClassLoader().getResourceAsStream(CategoriesCoefFile));
-            Gson gson = new Gson();
-            Type collectionType = new TypeToken<Collection<CategorieCoef>>() {
-            }.getType();
-            CategorieCoef = gson.fromJson(jsonReader, collectionType);
-        }
-
-        private final List<ConventionCollec> ConvColl;
-        private static final String ConvCollFile = "payslips/employee/conventions_list.json";
-        {
-            Reader jsonReader = new InputStreamReader(
-                    EmployeeInformation.class.getClassLoader().getResourceAsStream(ConvCollFile));
-            Gson gson = new Gson();
-            Type collectionType = new TypeToken<Collection<ConventionCollec>>() {
-            }.getType();
-            ConvColl = gson.fromJson(jsonReader, collectionType);
-        }
-
-        private final List<CoeffSalary> CoefSalary;
-        private static final String CoefSalaryFile = "payslips/employee/coeff_salary_min.json";
-        {
-            Reader jsonReader = new InputStreamReader(
-                    EmployeeInformation.class.getClassLoader().getResourceAsStream(CoefSalaryFile));
-            Gson gson = new Gson();
-            Type collectionType = new TypeToken<Collection<CoeffSalary>>() {
-            }.getType();
-            CoefSalary = gson.fromJson(jsonReader, collectionType);
-        }
+        // No code changes the rows of these files.
+        private static final Supplier<List<DepartCommune>> departsCommData = HelperCommon.loadJsonRows(
+                "payslips/employee/commonCodeInsee.json", new TypeToken<List<DepartCommune>>() {
+                }.getType());
+        private static final Supplier<List<CategoryEmployee>> categoriesEmpData = HelperCommon.loadJsonRows(
+                "payslips/employee/employeeCode.json", new TypeToken<List<CategoryEmployee>>() {
+                }.getType());
+        private static final Supplier<List<CategorieCoef>> categorieCoefData = HelperCommon.loadJsonRows(
+                "payslips/employee/categorie_coeff.json", new TypeToken<List<CategorieCoef>>() {
+                }.getType());
+        private static final Supplier<List<ConventionCollec>> convCollData = HelperCommon.loadJsonRows(
+                "payslips/employee/conventions_list.json", new TypeToken<List<ConventionCollec>>() {
+                }.getType());
+        private static final Supplier<List<CoeffSalary>> coefSalaryData = HelperCommon.loadJsonRows(
+                "payslips/employee/coeff_salary_min.json", new TypeToken<List<CoeffSalary>>() {
+                }.getType());
 
         @Override
         public EmployeeInformation generate(GenerationContext ctx) {
-            Faker faker = Faker.instance(Locale.forLanguageTag(ctx.getLanguagePayslip()));
-            Random rand = new Random();
-            EmployeeInformation employeeInformation = new EmployeeInformation();
+            List<DepartCommune> DepartsComm = departsCommData.get();
+            List<CategoryEmployee> CategoriesEmp = categoriesEmpData.get();
+            List<CategorieCoef> coeffRanges = categorieCoefData.get();
+            List<ConventionCollec> ConvColl = convCollData.get();
+            List<CoeffSalary> CoefSalary = coefSalaryData.get();
+            Random rand = ctx.getRandom();
 
-            String registrationNumber = String.format("%03d", rand.nextInt(100) + 1);
+            String registrationNumber = String.format(Locale.ROOT, "%03d", rand.nextInt(100) + 1);
 
             String gender = "" + (rand.nextInt(2) + 1);
-            String yearBirth = String.format("%02d", rand.nextInt(99) + 1);
+            String yearBirth = String.format(Locale.ROOT, "%02d", rand.nextInt(99) + 1);
 
-            String monthBirth = String.format("%02d", rand.nextInt(12) + 1);
+            String monthBirth = String.format(Locale.ROOT, "%02d", rand.nextInt(12) + 1);
 
             DepartCommune departComm = DepartsComm.get(ctx.getRandom().nextInt(DepartsComm.size()));
             String departmentCode = departComm.getCode_dept();
             String commonBirth = departComm.getCode_comm();
 
-            String orderBirth = String.format("%03d", rand.nextInt(999) + 1);
-            String keySS = String.format("%02d", rand.nextInt(99) + 1);
+            String orderBirth = String.format(Locale.ROOT, "%03d", rand.nextInt(999) + 1);
+            String keySS = String.format(Locale.ROOT, "%02d", rand.nextInt(99) + 1);
 
             String socialSecurityNumber = gender + yearBirth + monthBirth + departmentCode + commonBirth + orderBirth
                     + keySS;
 
-            String assignment = String.format("%03d", rand.nextInt(999) + 1);
+            String assignment = String.format(Locale.ROOT, "%03d", rand.nextInt(999) + 1);
 
             CategoryEmployee categorieEmp = CategoriesEmp.get(ctx.getRandom().nextInt(CategoriesEmp.size()));
             List<Job> listEmp = categorieEmp.getList_job();
             Job emp = listEmp.get(ctx.getRandom().nextInt(listEmp.size()));
-            String categoryLabel = categorieEmp.getCategorie();
             String employeCode = emp.getCode();
             String employment = emp.getLabel();
-            /*
-             * String arr[] = employment.split(" ", 4);
-             * if (arr.length>=3) employment = arr[0]+ " "+ arr[1] +" "+arr[2];
-             * else if (arr.length>=2 ) employment = arr[0]+ " "+ arr[1] ;
-             * else employment = arr[0];
-             */
-            String classification;
-            if (categoryLabel.toLowerCase().contains("cadre"))
-                classification = "CADRE";
-            else
-                classification = "NON CADRE";
+            String classification = categorieEmp.getCoeffCategory().equals("executive") ? "EXECUTIVE" : "NON-EXECUTIVE";
 
-            String echelon = String.format("%01d", rand.nextInt(9) + 1);
+            String echelon = String.format(Locale.ROOT, "%01d", rand.nextInt(9) + 1);
 
             int cntrType = rand.nextInt(2);
             String contratType = "";
             switch (cntrType) {
                 case 0:
-                    contratType = "CDI";
+                    contratType = "Permanent";
                     break;
                 case 1:
-                    contratType = "CDD";
+                    contratType = "Fixed-term";
                     break;
             }
 
             /////////////////
             long from = 946684800;
             long to = 1483228800;
-            long date = (ctx.getRandom().nextInt((int) (to - from)) + from) * 1000;
-            Calendar calendar = Calendar.getInstance();
-            calendar.setTimeInMillis(date);
-            Date d1 = calendar.getTime();
+            long date = ctx.getRandom().nextInt((int) (to - from)) + from;
+            ZoneId zone = ctx.getNow().getZone();
+            LocalDate d1 = Instant.ofEpochSecond(date).atZone(zone).toLocalDate();
             ////////////////
-            // Date d1 = new Date();
-            String pattern = "";// ""d MMM YYYY"; // "D/MM/yyyy";
-            int rnd = ctx.getRandom().nextInt(2);
-            switch (rnd) {
-                case 0:
-                    pattern = "d MMM YYYY";
-                    break;
-                case 1:
-                    pattern = "d/MM/yyyy";
-                    break;
-            }
-            DateFormat df = new SimpleDateFormat(pattern);
+            DateTimeFormatter df = dateFormats.get(ctx.getRandom().nextInt(dateFormats.size()));
             String arrivalDate = df.format(d1);
             String mincoef = "120";
-            String coef = " ";
-            int coefInt = 0;
-            boolean stop = false;
-            int i = 0;
-            while (!stop) {
-                if (categoryLabel.toLowerCase().contains(CategorieCoef.get(i).getCategorie())) {
-                    int low = CategorieCoef.get(i).getCoeffMin();
-                    int high = CategorieCoef.get(i).getCoeffMax();
-                    coefInt = rand.nextInt(high - low) + low;
-                    stop = true;
-                } else {
-                    i++;
-                }
-                if (i == (CategorieCoef.size() - 1) && !stop) {
-                    stop = true;
-                    coefInt = 200;
-
-                }
-            }
-            coef = Integer.toString(coefInt);
+            // The coefficient is in the range of the coefficient category of the job category
+            CategorieCoef range = coeffRanges.stream()
+                    .filter(r -> r.getCategorie().equals(categorieEmp.getCoeffCategory())).findFirst().orElseThrow();
+            int coefInt = rand.nextInt(range.getCoeffMax() - range.getCoeffMin()) + range.getCoeffMin();
+            String coef = Integer.toString(coefInt);
             String socialSecurityCeiling = "2435";
             String dateSeniority = arrivalDate;
-            String releaseDate = " ";
+            // The coefficient category with an upper-case first letter, for example "Worker"
+            String coeffCategory = categorieEmp.getCoeffCategory();
+            String qualification = Character.toUpperCase(coeffCategory.charAt(0)) + coeffCategory.substring(1);
 
             ///////////////
             long from1 = 1483228800;
-            long to1 = System.currentTimeMillis() / 1000;
-            long date1 = (ctx.getRandom().nextInt((int) (to1 - from1)) + from1) * 1000;
-            Calendar calendar1 = Calendar.getInstance();
-            calendar1.setTimeInMillis(date1);
-            Date periode = calendar1.getTime();
+            long to1 = ctx.getNow().toEpochSecond();
+            long date1 = ctx.getRandom().nextInt((int) (to1 - from1)) + from1;
+            LocalDate periode = Instant.ofEpochSecond(date1).atZone(zone).toLocalDate();
             //////////////
-            Calendar cal = Calendar.getInstance();
-            cal.setTime(periode);
-            cal.set(Calendar.DAY_OF_MONTH, cal.getActualMaximum(Calendar.DAY_OF_MONTH));
-            String PaymentDate = df.format(cal.getTime());
-
-            String meansOfPayment = null;
-            int randPay = rand.nextInt(2);
-            switch (randPay) {
-                case 0:
-                    meansOfPayment = "Par chèque";
-                    break;
-                case 1:
-                    meansOfPayment = "Par virement";
-                    break;
-            }
-
-            String timetable = null;
-            String hourlyRate = null;
+            String PaymentDate = df.format(periode.with(TemporalAdjusters.lastDayOfMonth()));
 
             int diff = Math.abs(CoefSalary.get(0).getCoefficient() - coefInt);
             int indexCloser = 0;
@@ -617,17 +402,21 @@ public class EmployeeInformation {
                 }
             }
 
-            String monthlyPay = dfd.format(CoefSalary.get(indexCloser).getBaseMin() + (rand.nextDouble() * 200));
-            String monthlyPayRef = " ";
+            String monthlyPay = String.format(Locale.ROOT, "%.2f",
+                    CoefSalary.get(indexCloser).getBaseMin() + (rand.nextDouble() * 200));
+            String monthlyPayRef = String.format(Locale.ROOT, "%.2f", CoefSalary.get(indexCloser).getBaseMin());
+            // The base salary line of the salary table shows these values: hours = monthly pay / hourly rate
+            BigDecimal rate = BigDecimal.valueOf(10.15 + rand.nextDouble() * 10).setScale(2, RoundingMode.HALF_UP);
+            String hourlyRate = rate.toPlainString();
+            String timetable = new BigDecimal(monthlyPay).divide(rate, 2, RoundingMode.HALF_UP).toPlainString();
 
-            String localisation = " ";
             ConventionCollec conv = ConvColl.get(rand.nextInt(ConvColl.size()));
             String convColl = conv.getName();
 
             return new EmployeeInformation(employeCode, registrationNumber, socialSecurityNumber, assignment,
-                    employment, classification, echelon, contratType, arrivalDate, socialSecurityCeiling,
-                    timetable, hourlyRate, mincoef, coef, monthlyPay, monthlyPayRef, categoryLabel,
-                    dateSeniority, localisation, releaseDate, meansOfPayment, PaymentDate, periode, convColl);
+                    qualification, employment, classification, echelon, contratType, arrivalDate,
+                    socialSecurityCeiling, timetable, hourlyRate, mincoef, coef, monthlyPay, monthlyPayRef,
+                    dateSeniority, PaymentDate, periode, convColl, rand);
         }
     }
 }

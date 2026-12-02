@@ -49,9 +49,7 @@
       "stamp_bottom": 55,
       "stamp_bottom_elongated": 30,
       "logo_watermark": 15,
-      "confidential_watermark": 2,
-      "vendor_info_footer": 70,
-      "vendor_tax_number_bottom": 50
+      "confidential_watermark": 2
     }
   },
   {
@@ -62,9 +60,6 @@
       "doc_title_top_right": 40,
       "purchase_order_number_top_right": 15,
       "vendor_tax_number_top": 55,
-      "vendor_address_country": 10,
-      "vendor_address_phone": 35,
-      "vendor_address_fax": 20,
       "purchase_order_number_left": 30,
       "payment_due_left": 50,
       "currency_left": 60,
@@ -117,7 +112,6 @@
       "vendor_address_tax_number": 85,
       "addresses_bordered": 80,
       "payment_address_tabular": 50,
-      "payment_address": 40,
       "payment_account_number": 40,
       "payment_branch_name": 40,
       "payment_routing_number": 40,
@@ -146,22 +140,18 @@
       "stamp_bottom": 55,
       "stamp_bottom_elongated": 30,
       "logo_watermark": 15,
-      "confidential_watermark": 2,
-      "vendor_info_footer": 70,
-      "vendor_tax_number_bottom": 50
+      "confidential_watermark": 2
     }
   },
   {
     "layout": "Darty",
     "probability": {
-      "doc_title_top": 40,
       "line_stroke_black": 96,
       "vendor_address_country": 10,
       "vendor_address_phone": 35,
       "vendor_address_fax": 20,
       "vendor_address_tax_number": 85,
       "addresses_bordered": 80,
-      "switch_bill_ship_addresses": 20,
       "bill_address_tax_number": 50,
       "bill_address_country": 25,
       "bill_address_phone": 30,
@@ -199,7 +189,6 @@
   {
     "layout": "LDLC",
     "probability": {
-      "doc_title_top": 40,
       "line_stroke_black": 96,
       "barcode_top": 90,
       "vendor_tax_number_top": 100,
@@ -223,7 +212,6 @@
       "draw_table_vertical_lines": 100,
       "total_in_words": 50,
       "payment_address_tabular": 50,
-      "payment_address": 40,
       "payment_account_number": 40,
       "payment_branch_name": 40,
       "payment_routing_number": 40,
@@ -290,7 +278,6 @@
   {
     "layout": "Materielnet",
     "probability": {
-      "doc_title_top": 40,
       "line_stroke_black": 96,
       "vendor_address_country": 10,
       "vendor_address_phone": 35,
@@ -343,7 +330,6 @@
       "vendor_address_tax_number": 85,
       "addresses_bordered": 80,
       "payment_address_tabular": 50,
-      "payment_address": 40,
       "payment_account_number": 40,
       "payment_branch_name": 40,
       "payment_routing_number": 40,

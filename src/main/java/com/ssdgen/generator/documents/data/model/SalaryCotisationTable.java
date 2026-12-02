@@ -1,29 +1,29 @@
 package com.ssdgen.generator.documents.data.model;
 
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
-import com.google.gson.Gson;
+import com.ssdgen.generator.documents.data.helper.HelperCommon;
 import com.google.gson.reflect.TypeToken;
 
-import java.io.InputStreamReader;
-import java.io.Reader;
-import java.lang.reflect.Type;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
-import java.util.Collection;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
-import java.util.stream.Collectors;
+import java.util.function.Supplier;
 
+/**
+ * The salary table of a payslip and the income tax. The values are BigDecimal numbers with two decimals, as the page
+ * shows them. Each amount of a line has one rounding (HALF_UP to the cent), and each total is the sum of the rounded
+ * amounts, as for invoices.
+ */
 public class SalaryCotisationTable {
 
-    private final Random random = new Random();
     private List<SalaryLine> salaryTableLines = new ArrayList<SalaryLine>();
-    private float baseSalary = 1539.42f;
-    private float brutSalary = 1539.42f;
-    private float netSalary = 0;
-    private float netImposabel = 0;
-    private float tauxHorr = 10.15f;
+    private BigDecimal netTaxable;
+    private BigDecimal netBeforeTax;
+    private BigDecimal incomeTaxRate;
+    private BigDecimal incomeTax;
 
     // News
     private String codeElementHead;
@@ -48,41 +48,6 @@ public class SalaryCotisationTable {
 
     public void addLineSalary(SalaryLine sLine) {
         salaryTableLines.add(sLine);
-        // TODO ADD THE NECESSARY CALCULATIONS
-    }
-
-    public List<Float> getTotalCotisations(List<SalaryLine> listCot) {
-        float sumEmployee = 0;
-        float sumEmployer = 0;
-        List<Float> list = new ArrayList<>();
-
-        for (int i = 0; i < listCot.size(); i++) {
-            sumEmployee += listCot.get(i).getEmployeeContributions();
-            sumEmployer += listCot.get(i).getEmployerContributions();
-        }
-        list.add(sumEmployee);
-        list.add(sumEmployer);
-        return list;
-    }
-
-    public List<SalaryLine> getTotalCotisationslist(List<Float> listCot) {
-        List<SalaryLine> totalCot = new ArrayList<SalaryLine>();
-        int rnd = random.nextInt(2);
-        switch (rnd) {
-            case 0:
-                SalaryLine s = new SalaryLine(0, "Total des retenues", 0, 0, listCot.get(0), 0, listCot.get(1));
-                totalCot.add(s);
-                break;
-            case 1:
-                SalaryLine s1 = new SalaryLine(0, "TOTAL CONTRIBUTIONS ET COTISATIONS SALARIALES", 0, 0, listCot.get(0),
-                        0, 0);
-                totalCot.add(s1);
-                SalaryLine s2 = new SalaryLine(0, "TOTAL CONTRIBUTIONS ET COTISATIONS PATRONALES", 0, 0, 0, 0,
-                        listCot.get(1));
-                totalCot.add(s2);
-                break;
-        }
-        return totalCot;
     }
 
     public List<SalaryLine> getSalaryTableLines() {
@@ -117,76 +82,29 @@ public class SalaryCotisationTable {
         return employerContrHead;
     }
 
-    public void setSalaryTableLines(List<SalaryLine> salaryTableLines) {
-        this.salaryTableLines = salaryTableLines;
+    /** The gross salary minus the total of the employee contributions. */
+    public BigDecimal getNetTaxable() {
+        return netTaxable;
     }
 
-    public void setCodeElementHead(String codeElementHead) {
-        this.codeElementHead = codeElementHead;
+    /** The net taxable salary minus the contributions that are not deductible. */
+    public BigDecimal getNetBeforeTax() {
+        return netBeforeTax;
     }
 
-    public void setHeadingHead(String headingHead) {
-        this.headingHead = headingHead;
+    /** The rate of the income tax, in percent, with two decimals. */
+    public BigDecimal getIncomeTaxRate() {
+        return incomeTaxRate;
     }
 
-    public void setBaseHead(String baseHead) {
-        this.baseHead = baseHead;
+    /** The net taxable salary times the rate of the income tax, rounded to the cent. */
+    public BigDecimal getIncomeTax() {
+        return incomeTax;
     }
 
-    public void setSalaryRateHead(String salaryRateHead) {
-        this.salaryRateHead = salaryRateHead;
-    }
-
-    public void setEmployeeContrHead(String employeeContrHead) {
-        this.employeeContrHead = employeeContrHead;
-    }
-
-    public void setEmployerRateHead(String employerRateHead) {
-        this.employerRateHead = employerRateHead;
-    }
-
-    public void setEmployerContrHead(String employerContrHead) {
-        this.employerContrHead = employerContrHead;
-    }
-
-    public float getBaseSalary() {
-        return baseSalary;
-    }
-
-    public float getBrutSalary() {
-        return brutSalary;
-    }
-
-    public float getNetSalary() {
-        return netSalary;
-    }
-
-    public void setBaseSalary(float baseSalary) {
-        this.baseSalary = baseSalary;
-    }
-
-    public void setBrutSalary(float brutSalary) {
-        this.brutSalary = brutSalary;
-    }
-
-    public void setNetSalary(float netSalary) {
-        this.netSalary = netSalary;
-    }
-
-    public double getTauxHorr() {
-        return tauxHorr;
-    }
-
-    public void setTauxHorr(float tauxHorr) {
-        this.tauxHorr = tauxHorr;
-    }
-
-    public float getNetImposabel() {
-        return netImposabel;
-    }
-
-    public void setNetImposabel(float netImposabel) {
-        this.netImposabel = netImposabel;
+    /** The net pay before income tax minus the income tax. */
+    public BigDecimal getNetPay() {
+        return netBeforeTax.subtract(incomeTax);
     }
 
     @Override
@@ -196,386 +114,223 @@ public class SalaryCotisationTable {
                 '}';
     }
 
-    public static class Generator {// implements ModelGenerator<SalaryCotisationTable> {
+    public static class Generator {
 
-        private static final Map<String, String> codeElementHeads = new LinkedHashMap<>();
-        private static final Map<String, String> headingHeads = new LinkedHashMap<>();
-        private static final Map<String, String> baseHeads = new LinkedHashMap<>();
-        private static final Map<String, String> salaryRateHeads = new LinkedHashMap<>();
-        private static final Map<String, String> employeeContrHeads = new LinkedHashMap<>();
-        private static final Map<String, String> employerRateHeads = new LinkedHashMap<>();
-        private static final Map<String, String> employerContrHeads = new LinkedHashMap<>();
+        private static final Map<String, List<String>> codeElementHeads = Map.of(
+                "fr", List.of("Élément"),
+                "en", List.of("Element"));
+        private static final Map<String, List<String>> headingHeads = Map.of(
+                "fr", List.of("Désignation", "Rubriques", "libellé"),
+                "en", List.of("Designation", "Headings", "Description"));
+        private static final Map<String, List<String>> baseHeads = Map.of(
+                "fr", List.of("Base", "Nombre ou base", "Quantité ou base"),
+                "en", List.of("Base", "Number or base", "Quantity or base"));
+        private static final Map<String, List<String>> salaryRateHeads = Map.of(
+                "fr", List.of("Taux salarial", "Taux ou %", "Tx. SAL", "TAUX"),
+                "en", List.of("Wage Rate", "Rate or %", "RATE"));
+        private static final Map<String, List<String>> employeeContrHeads = Map.of(
+                "fr", List.of("Cot. Salariales", "Montant", "Mt. SAL", "Montant salarial", "À déduire"),
+                "en", List.of("Employee contributions", "Amount", "Employee amount"));
+        private static final Map<String, List<String>> employerRateHeads = Map.of(
+                "fr", List.of("Taux patronal", "Tx. PAT", "Taux"),
+                "en", List.of("Employer rate", "Rate"));
+        private static final Map<String, List<String>> employerContrHeads = Map.of(
+                "fr", List.of("Cot. Patronales", "Montant", "Mt. PAT", "Mt. Patronal"),
+                "en", List.of("Employer contributions", "Employer amount"));
 
-        {
-            codeElementHeads.put("Élément", "fr");
-            codeElementHeads.put("Element", "en");
+        // Each file has groups of salary lines. A document gets a copy of one group, thus the groups do not change.
+        // health contributions
+        private static final Supplier<List<List<SalaryLine>>> santeCotisations =
+                loadGroups("payslips/salary/cotisations_santé.json");
+        // work accident contributions
+        private static final Supplier<List<List<SalaryLine>>> accidentCotisation =
+                loadGroups("payslips/salary/cotisations_accidents.json");
+        // pension contributions
+        private static final Supplier<List<List<SalaryLine>>> retaraiteCotisation =
+                loadGroups("payslips/salary/cotisations_retraite.json");
+        // family benefit contributions
+        private static final Supplier<List<List<SalaryLine>>> prestationsCotisation =
+                loadGroups("payslips/salary/cotisations_prestation_fam.json");
+        // unemployment contributions
+        private static final Supplier<List<List<SalaryLine>>> chomageCotisation =
+                loadGroups("payslips/salary/cotisations_chomage.json");
+        // other contributions
+        private static final Supplier<List<List<SalaryLine>>> othercotisations =
+                loadGroups("payslips/salary/cotisations_autres.json");
+        // CSG that is not deductible
+        private static final Supplier<List<List<SalaryLine>>> csgcotisations =
+                loadGroups("payslips/salary/cotisations_csg_nondeduct.json");
+        // pay components
+        private static final Supplier<List<List<SalaryLine>>> composantesRenum =
+                loadGroups("payslips/salary/composantes_remunération.json");
+
+        private static Supplier<List<List<SalaryLine>>> loadGroups(String file) {
+            return HelperCommon.loadJsonRows(file, new TypeToken<List<List<SalaryLine>>>() {
+            }.getType());
         }
 
-        {
-            headingHeads.put("Désignation", "fr");
-            headingHeads.put("Rubriques", "fr");
-            headingHeads.put("libellé", "fr");
-
-            headingHeads.put("Designation", "en");
-            headingHeads.put("Headings", "en");
-            headingHeads.put("Wording", "en");
+        // Gives a copy of a random group of salary lines, with the values that the page shows: two decimals. Some
+        // rates of the files have three decimals; the amounts use the rounded rates.
+        private static List<SalaryLine> randomGroup(Supplier<List<List<SalaryLine>>> groups, GenerationContext ctx) {
+            List<List<SalaryLine>> all = groups.get();
+            List<SalaryLine> copy = new ArrayList<>();
+            for (SalaryLine line : all.get(ctx.getRandom().nextInt(all.size()))) {
+                copy.add(new SalaryLine(line.getCodeElement(), line.getHeading(), cents(line.getBase()),
+                        cents(line.getSalaryRate()), cents(line.getEmployeeContributions()),
+                        cents(line.getEmployerRate()), cents(line.getEmployerContributions())));
+            }
+            return copy;
         }
 
-        {
-            baseHeads.put("Base", "fr");
-            baseHeads.put("Nombre ou base", "fr");
-            baseHeads.put("Quantité ou base", "fr");
-
-            baseHeads.put("Base", "en");
-            baseHeads.put("Number or base", "en");
-            baseHeads.put("Quantity or base", "en");
-
+        private static BigDecimal cents(BigDecimal value) {
+            return value == null ? null : value.setScale(2, RoundingMode.HALF_UP);
         }
 
-        {
-            salaryRateHeads.put("Taux salarial", "fr");
-            salaryRateHeads.put("Taux ou %", "fr");
-            salaryRateHeads.put("Tx. SAL", "fr");
-            salaryRateHeads.put("TAUX", "fr");
-
-            salaryRateHeads.put("Wage Rate", "en");
-            salaryRateHeads.put("Rate or %", "en");
-            salaryRateHeads.put("RATE", "en");
+        private static BigDecimal cents(double value) {
+            return BigDecimal.valueOf(value).setScale(2, RoundingMode.HALF_UP);
         }
 
-        {
-            employeeContrHeads.put("Cot. Salariales", "fr");
-            employeeContrHeads.put("Montant", "fr");
-            employeeContrHeads.put("Mt. SAL", "fr");
-            employeeContrHeads.put("Montant salarial", "fr");
-            employeeContrHeads.put("À déduire", "fr");
-
-            employeeContrHeads.put("Cost Salaries", "en");
-            employeeContrHeads.put("Raise", "en");
-            employeeContrHeads.put("Salary Amount", "en");
+        // base x rate / 100, rounded to the cent
+        private static BigDecimal percent(BigDecimal base, BigDecimal rate) {
+            return base.multiply(rate).movePointLeft(2).setScale(2, RoundingMode.HALF_UP);
         }
 
-        {
-            employerRateHeads.put("Taux patronal", "fr");
-            employerRateHeads.put("Tx. PAT", "fr");
-            employerRateHeads.put("Taux", "fr");
-
-            employerRateHeads.put("To employers", "en");
-            employerRateHeads.put("Rate", "en");
+        private static boolean isZero(BigDecimal value) {
+            return value == null || value.signum() == 0;
         }
 
-        {
-            employerContrHeads.put("Cot. Patronales", "fr");
-            employerContrHeads.put("Montant", "fr");
-            employerContrHeads.put("Mt. PAT", "fr");
-            employerContrHeads.put("Mt. Patronal", "fr");
-
-            employerContrHeads.put("Cost Employers", "en");
-            employerContrHeads.put("Raise", "en");
-
+        // True if the value of the file is the marker, for example base 1
+        private static boolean isMarker(BigDecimal value, int marker) {
+            return value != null && value.compareTo(BigDecimal.valueOf(marker)) == 0;
         }
 
-        // cotisations santé
-        private final List<List<SalaryLine>> santeCotisations;// products;
-        private static final String cotisationFileSante = "payslips/salary/cotisations_santé.json";
-        {
-            Reader jsonReader = new InputStreamReader(
-                    SalaryCotisationTable.class.getClassLoader().getResourceAsStream(cotisationFileSante));
-            Gson gson = new Gson();
-            Type collectionType = new TypeToken<Collection<Collection<SalaryLine>>>() {
-            }.getType();
-            santeCotisations = gson.fromJson(jsonReader, collectionType);
-        }
-        // cotisations accidents de travail
-        private final List<List<SalaryLine>> accidentCotisation;// products;
-        private static final String cotisationFileAccident = "payslips/salary/cotisations_accidents.json";
-        {
-            Reader jsonReader = new InputStreamReader(
-                    SalaryCotisationTable.class.getClassLoader().getResourceAsStream(cotisationFileAccident));
-            Gson gson = new Gson();
-            Type collectionType = new TypeToken<Collection<Collection<SalaryLine>>>() {
-            }.getType();
-            accidentCotisation = gson.fromJson(jsonReader, collectionType);
-        }
-        // cotisation retraite
-        private final List<List<SalaryLine>> retaraiteCotisation;// products;
-        private static final String cotisationFileRetraite = "payslips/salary/cotisations_retraite.json";
-        {
-            Reader jsonReader = new InputStreamReader(
-                    SalaryCotisationTable.class.getClassLoader().getResourceAsStream(cotisationFileRetraite));
-            Gson gson = new Gson();
-            Type collectionType = new TypeToken<Collection<Collection<SalaryLine>>>() {
-            }.getType();
-            retaraiteCotisation = gson.fromJson(jsonReader, collectionType);
-        }
-        // cotisations prestations familiales
-        private final List<List<SalaryLine>> prestationsCotisation;// products;
-        private static final String cotisationFilePrest = "payslips/salary/cotisations_prestation_fam.json";
-        {
-            Reader jsonReader = new InputStreamReader(
-                    SalaryCotisationTable.class.getClassLoader().getResourceAsStream(cotisationFilePrest));
-            Gson gson = new Gson();
-            Type collectionType = new TypeToken<Collection<Collection<SalaryLine>>>() {
-            }.getType();
-            prestationsCotisation = gson.fromJson(jsonReader, collectionType);
-        }
-        // cotisations chomage
-        private final List<List<SalaryLine>> chomageCotisation;// products;
-        private static final String cotisationFileChomage = "payslips/salary/cotisations_chomage.json";
-        {
-            Reader jsonReader = new InputStreamReader(
-                    SalaryCotisationTable.class.getClassLoader().getResourceAsStream(cotisationFileChomage));
-            Gson gson = new Gson();
-            Type collectionType = new TypeToken<Collection<Collection<SalaryLine>>>() {
-            }.getType();
-            chomageCotisation = gson.fromJson(jsonReader, collectionType);
+        private static BigDecimal orZero(BigDecimal value) {
+            return value == null ? BigDecimal.ZERO : value;
         }
 
-        // autres cotisations
-        private final List<List<SalaryLine>> othercotisations;// products;
-        private static final String othercotisationsFile = "payslips/salary/cotisations_autres.json";
-        {
-            Reader jsonReader = new InputStreamReader(
-                    SalaryCotisationTable.class.getClassLoader().getResourceAsStream(othercotisationsFile));
-            Gson gson = new Gson();
-            Type collectionType = new TypeToken<Collection<Collection<SalaryLine>>>() {
-            }.getType();
-            othercotisations = gson.fromJson(jsonReader, collectionType);
-        }
-
-        // csg deductible
-        private final List<List<SalaryLine>> csgcotisations;// products;
-        private static final String csgcotisationsFile = "payslips/salary/cotisations_csg_nondeduct.json";
-        {
-            Reader jsonReader = new InputStreamReader(
-                    SalaryCotisationTable.class.getClassLoader().getResourceAsStream(csgcotisationsFile));
-            Gson gson = new Gson();
-            Type collectionType = new TypeToken<Collection<Collection<SalaryLine>>>() {
-            }.getType();
-            csgcotisations = gson.fromJson(jsonReader, collectionType);
-        }
-
-        // composantes remuneration
-        private final List<List<SalaryLine>> composantesRenum;// products;
-        private static final String composantesRenumFile = "payslips/salary/composantes_remunération.json";
-        {
-            Reader jsonReader = new InputStreamReader(
-                    SalaryCotisationTable.class.getClassLoader().getResourceAsStream(composantesRenumFile));
-            Gson gson = new Gson();
-            Type collectionType = new TypeToken<Collection<Collection<SalaryLine>>>() {
-            }.getType();
-            composantesRenum = gson.fromJson(jsonReader, collectionType);
+        // A contribution: base 1 is the gross salary, and an amount is the base times its rate / 100. A line without a
+        // rate keeps the amount of the file.
+        private static void contribution(SalaryLine line, BigDecimal gross) {
+            if (isMarker(line.getBase(), 1)) {
+                line.setBase(gross);
+            }
+            if (!isZero(line.getSalaryRate())) {
+                line.setEmployeeContributions(percent(line.getBase(), line.getSalaryRate()));
+            }
+            if (!isZero(line.getEmployerRate())) {
+                line.setEmployerContributions(percent(line.getBase(), line.getEmployerRate()));
+            }
         }
 
         // @Override
-        public SalaryCotisationTable generate(GenerationContext ctx, String brutSal) {
+        public SalaryCotisationTable generate(GenerationContext ctx, EmployeeInformation info) {
+            Random random = ctx.getRandom();
+            String language = ctx.getLanguagePayslip();
+            SalaryCotisationTable table = new SalaryCotisationTable(
+                    ctx.pick(codeElementHeads.get(language)),
+                    ctx.pick(headingHeads.get(language)),
+                    ctx.pick(baseHeads.get(language)),
+                    ctx.pick(salaryRateHeads.get(language)),
+                    ctx.pick(employeeContrHeads.get(language)),
+                    ctx.pick(employerRateHeads.get(language)),
+                    ctx.pick(employerContrHeads.get(language)));
 
-            float brut;
-            float tauxHorr;
-            float base;
-            List<SalaryLine> listCotisations = new ArrayList<SalaryLine>();
+            // The pay components. The last line of a group is the gross salary.
+            BigDecimal monthlyPay = new BigDecimal(info.getMonthlyPay());
+            BigDecimal hourlyRate = new BigDecimal(info.getHourlyRate());
+            List<SalaryLine> payLines = randomGroup(composantesRenum, ctx);
+            BigDecimal gross = monthlyPay;
+            if (payLines.size() > 1) {
+                // The base salary: the monthly hours and the hourly rate of the employee information, and the
+                // monthly pay
+                SalaryLine baseLine = payLines.getFirst();
+                baseLine.setBase(new BigDecimal(info.getTimetable()));
+                baseLine.setSalaryRate(hourlyRate);
+                baseLine.setEmployeeContributions(monthlyPay);
+                table.addLineSalary(baseLine);
 
-            List<String> localcodeElementHead = codeElementHeads.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguagePayslip())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> localheadingHead = headingHeads.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguagePayslip())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> localbaseHead = baseHeads.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguagePayslip())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> localsalaryRateHead = salaryRateHeads.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguagePayslip())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> localemployeeContrHead = employeeContrHeads.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguagePayslip())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> localemployerRateHead = employerRateHeads.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguagePayslip())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-            List<String> localemployerContrHead = employerContrHeads.entrySet().stream()
-                    .filter(entry -> entry.getValue().equals(ctx.getLanguagePayslip())).map(Map.Entry::getKey)
-                    .collect(Collectors.toList());
-
-            SalaryCotisationTable salaryTableContainer = new SalaryCotisationTable(
-                    localcodeElementHead.get(ctx.getRandom().nextInt(localcodeElementHead.size())),
-                    localheadingHead.get(ctx.getRandom().nextInt(localheadingHead.size())),
-                    localbaseHead.get(ctx.getRandom().nextInt(localbaseHead.size())),
-                    localsalaryRateHead.get(ctx.getRandom().nextInt(localsalaryRateHead.size())),
-                    localemployeeContrHead.get(ctx.getRandom().nextInt(localemployeeContrHead.size())),
-                    localemployerRateHead.get(ctx.getRandom().nextInt(localemployerRateHead.size())),
-                    localemployerContrHead.get(ctx.getRandom().nextInt(localemployerContrHead.size())));
-
-            // composantes remun
-            List<SalaryLine> composantesRemunLines = composantesRenum
-                    .get(ctx.getRandom().nextInt(composantesRenum.size()));
-
-            if (composantesRemunLines.size() == 1) {
-
-                // **
-                brut = Float.parseFloat(brutSal.replace(',', '.'));
-                // brut=
-                // (float)(salaryTableContainer.getBrutSalary()+salaryTableContainer.random.nextDouble()*100);
-                salaryTableContainer.setBrutSalary(brut);
-                SalaryLine s = composantesRemunLines.get(0);
-                s.setEmployeeContributions(brut);
-                salaryTableContainer.addLineSalary(s);
-            } else {
-                tauxHorr = (float) salaryTableContainer.getTauxHorr() + salaryTableContainer.random.nextFloat() * 10;
-                salaryTableContainer.setTauxHorr(tauxHorr);
-
-                // la base
-                brut = Float.parseFloat(brutSal.replace(',', '.'));
-                SalaryLine s = composantesRemunLines.get(0);
-                s.setBase(brut / tauxHorr);
-                s.setSalaryRate(tauxHorr);
-                base = brut;// s.getBase()*tauxHorr;
-                s.setEmployeeContributions(base);
-                salaryTableContainer.addLineSalary(s);
-
-                for (int i = 1; i < composantesRemunLines.size() - 1; i++) {
-                    SalaryLine s1 = composantesRemunLines.get(i);
-                    // base
-                    if (s1.getBase() == 1)
-                        s1.setBase(base);
-                    else if (s1.getBase() == 2)
-                        s1.setBase(salaryTableContainer.random.nextFloat() * 200);
-                    // taux
-                    if (s1.getSalaryRate() == 2)
-                        s1.setSalaryRate(tauxHorr + salaryTableContainer.random.nextFloat() * 10);
-                    // cotisations salarié
-                    if (s1.getBase() != 0 && s1.getSalaryRate() != 0)
-                        s1.setEmployeeContributions(s1.getSalaryRate() * s1.getBase() / 100);
-                    else if (s1.getBase() != 0 && s1.getSalaryRate() == 0)
-                        s1.setEmployeeContributions(s1.getBase());
-                    salaryTableContainer.addLineSalary(s1);
-                    brut += s1.getEmployeeContributions();
+                // The pay lines between the base salary and the gross salary. In the file, base 1 is the base
+                // salary, and salary rate 2 identifies an overtime line at 25 %. Its rate is 1.25 x the hourly rate,
+                // rounded to the cent. Its hours are random, from 1.00 to 34.67, with two decimals. The 25 % rate is
+                // for the first 8 overtime hours of a week, thus for 34.67 hours (8 x 52 / 12) of a month at most.
+                // - overtime (the base is a number of hours): amount = hours x rate
+                // - bonus (base 1): amount = base salary x rate / 100
+                // - fixed amount, for example a benefit in kind (a base and no rate): amount = base
+                // - subtotal (no base and no rate): amount = the sum of the lines above it. The gross salary does not
+                //   include it.
+                // gross salary = base salary + the amounts of the lines that are not subtotals
+                for (SalaryLine line : payLines.subList(1, payLines.size() - 1)) {
+                    boolean bonus = isMarker(line.getBase(), 1);
+                    if (bonus) {
+                        line.setBase(monthlyPay);
+                    }
+                    if (isMarker(line.getSalaryRate(), 2)) {
+                        line.setBase(BigDecimal.valueOf(100 + random.nextInt(3368), 2));
+                        line.setSalaryRate(hourlyRate.multiply(new BigDecimal("1.25"))
+                                .setScale(2, RoundingMode.HALF_UP));
+                    }
+                    if (isZero(line.getBase()) && isZero(line.getSalaryRate())) {
+                        line.setEmployeeContributions(gross);
+                    } else {
+                        BigDecimal amount = isZero(line.getSalaryRate()) ? line.getBase()
+                                : bonus ? percent(line.getBase(), line.getSalaryRate())
+                                : line.getBase().multiply(line.getSalaryRate()).setScale(2, RoundingMode.HALF_UP);
+                        line.setEmployeeContributions(amount);
+                        gross = gross.add(amount);
+                    }
+                    table.addLineSalary(line);
                 }
-                salaryTableContainer.setBrutSalary(brut);
+            }
+            SalaryLine grossLine = payLines.getLast();
+            grossLine.setEmployeeContributions(gross);
+            table.addLineSalary(grossLine);
 
-                SalaryLine s2 = composantesRemunLines.get(composantesRemunLines.size() - 1);
-                s2.setEmployeeContributions(brut);
-                salaryTableContainer.addLineSalary(s2);
+            // The contributions, in the order of the page: health, work accidents, pension, family benefits,
+            // unemployment and the other contributions
+            List<SalaryLine> contributions = new ArrayList<SalaryLine>();
+            for (Supplier<List<List<SalaryLine>>> groups : List.of(santeCotisations, accidentCotisation,
+                    retaraiteCotisation, prestationsCotisation, chomageCotisation, othercotisations)) {
+                for (SalaryLine line : randomGroup(groups, ctx)) {
+                    contribution(line, gross);
+                    table.addLineSalary(line);
+                    contributions.add(line);
+                }
             }
-            // santé
-            List<SalaryLine> santeLines = santeCotisations.get(ctx.getRandom().nextInt(santeCotisations.size()));
-            for (int i = 0; i < santeLines.size(); i++) {
-                SalaryLine s = santeLines.get(i);
-                if (s.getBase() == 1)
-                    s.setBase(brut);
-                if (s.getSalaryRate() != 0)
-                    s.setEmployeeContributions(s.getBase() * s.getSalaryRate() / 100);
-                if (s.getEmployerRate() != 0)
-                    s.setEmployerContributions(s.getBase() * s.getEmployerRate() / 100);
-                salaryTableContainer.addLineSalary(s);
-                listCotisations.add(s);
+            // The totals are the sums of the amounts that the lines show
+            BigDecimal employeeTotal = BigDecimal.ZERO;
+            BigDecimal employerTotal = BigDecimal.ZERO;
+            for (SalaryLine line : contributions) {
+                employeeTotal = employeeTotal.add(orZero(line.getEmployeeContributions()));
+                employerTotal = employerTotal.add(orZero(line.getEmployerContributions()));
             }
-            // accident de travail
-            List<SalaryLine> accidentLines = accidentCotisation.get(ctx.getRandom().nextInt(accidentCotisation.size()));
-            for (int i = 0; i < accidentLines.size(); i++) {
-                SalaryLine s = accidentLines.get(i);
-                if (s.getBase() == 1)
-                    s.setBase(brut);
-                if (s.getSalaryRate() != 0)
-                    s.setEmployeeContributions(s.getBase() * s.getSalaryRate() / 100);
-                if (s.getEmployerRate() != 0)
-                    s.setEmployerContributions(s.getBase() * s.getEmployerRate() / 100);
-                salaryTableContainer.addLineSalary(s);
-                listCotisations.add(s);
+            if (random.nextInt(2) == 0) {
+                table.addLineSalary(new SalaryLine(0, "Total deductions", null, null, employeeTotal, null,
+                        employerTotal));
+            } else {
+                table.addLineSalary(new SalaryLine(0, "TOTAL EMPLOYEE CONTRIBUTIONS", null, null, employeeTotal,
+                        null, null));
+                table.addLineSalary(new SalaryLine(0, "TOTAL EMPLOYER CONTRIBUTIONS", null, null, null, null,
+                        employerTotal));
             }
-            // Retraite
-            List<SalaryLine> retraiteLines = retaraiteCotisation
-                    .get(ctx.getRandom().nextInt(retaraiteCotisation.size()));
-            for (int i = 0; i < retraiteLines.size(); i++) {
-                SalaryLine s = retraiteLines.get(i);
-                if (s.getBase() == 1)
-                    s.setBase(brut);
-                if (s.getSalaryRate() != 0)
-                    s.setEmployeeContributions(s.getBase() * s.getSalaryRate() / 100);
-                if (s.getEmployerRate() != 0)
-                    s.setEmployerContributions(s.getBase() * s.getEmployerRate() / 100);
-                salaryTableContainer.addLineSalary(s);
-                listCotisations.add(s);
-            }
-            // prestations familiales
-            List<SalaryLine> prestationLines = prestationsCotisation
-                    .get(ctx.getRandom().nextInt(prestationsCotisation.size()));
-            for (int i = 0; i < prestationLines.size(); i++) {
-                SalaryLine s = prestationLines.get(i);
-                if (s.getBase() == 1)
-                    s.setBase(brut);
-                if (s.getSalaryRate() != 0)
-                    s.setEmployeeContributions(s.getBase() * s.getSalaryRate() / 100);
-                if (s.getEmployerRate() != 0)
-                    s.setEmployerContributions(s.getBase() * s.getEmployerRate() / 100);
-                salaryTableContainer.addLineSalary(s);
-                listCotisations.add(s);
-            }
-            // chomage
-            List<SalaryLine> chomageLines = chomageCotisation.get(ctx.getRandom().nextInt(chomageCotisation.size()));
-            for (int i = 0; i < chomageLines.size(); i++) {
-                SalaryLine s = chomageLines.get(i);
-                if (s.getBase() == 1)
-                    s.setBase(brut);
-                if (s.getSalaryRate() != 0)
-                    s.setEmployeeContributions(s.getBase() * s.getSalaryRate() / 100);
-                if (s.getEmployerRate() != 0)
-                    s.setEmployerContributions(s.getBase() * s.getEmployerRate() / 100);
-                salaryTableContainer.addLineSalary(s);
-                listCotisations.add(s);
-            }
-            // autres contributions due à l'emplyeur
-            List<SalaryLine> otherCotLines = othercotisations.get(ctx.getRandom().nextInt(othercotisations.size()));
-            for (int i = 0; i < otherCotLines.size(); i++) {
-                SalaryLine s = otherCotLines.get(i);
-                if (s.getBase() == 1)
-                    s.setBase(brut);
-                if (s.getSalaryRate() != 0)
-                    s.setEmployeeContributions(s.getBase() * s.getSalaryRate() / 100);
-                if (s.getEmployerRate() != 0)
-                    s.setEmployerContributions(s.getBase() * s.getEmployerRate() / 100);
-                salaryTableContainer.addLineSalary(s);
-                listCotisations.add(s);
-            }
-            // Total des retenues
-            List<Float> totalRetenue = salaryTableContainer.getTotalCotisations(listCotisations);
+            table.netTaxable = gross.subtract(employeeTotal);
+            table.addLineSalary(new SalaryLine(0, "Net taxable", null, null, table.netTaxable, null, null));
 
-            List<SalaryLine> totalCotisations = salaryTableContainer.getTotalCotisationslist(totalRetenue);
-            for (int i = 0; i < totalCotisations.size(); i++) {
-                salaryTableContainer.addLineSalary(totalCotisations.get(i));
+            // The contributions that are not deductible from the taxable salary
+            BigDecimal notDeductible = BigDecimal.ZERO;
+            for (SalaryLine line : randomGroup(csgcotisations, ctx)) {
+                contribution(line, gross);
+                table.addLineSalary(line);
+                notDeductible = notDeductible.add(orZero(line.getEmployeeContributions()));
             }
-            // Total imposable
-            float netImpos = brut - totalRetenue.get(0);
-            salaryTableContainer.setNetImposabel(netImpos);
-            SalaryLine netimposable = new SalaryLine(0, "Net Imposable ", 0, 0, netImpos, 0, 0);
-            salaryTableContainer.addLineSalary(netimposable);
+            table.netBeforeTax = table.netTaxable.subtract(notDeductible);
+            table.addLineSalary(new SalaryLine(0, "NET PAY BEFORE INCOME TAX", null, null, table.netBeforeTax, null,
+                    null));
 
-            // csg non deductible
-            List<SalaryLine> csgCotLines = csgcotisations.get(ctx.getRandom().nextInt(csgcotisations.size()));
-            for (int i = 0; i < csgCotLines.size(); i++) {
-                SalaryLine s = csgCotLines.get(i);
-                if (s.getBase() == 1)
-                    s.setBase(brut);
-                if (s.getSalaryRate() != 0)
-                    s.setEmployeeContributions(s.getBase() * s.getSalaryRate() / 100);
-                if (s.getEmployerRate() != 0)
-                    s.setEmployerContributions(s.getBase() * s.getEmployerRate() / 100);
-                csgCotLines.set(i, s);
-                salaryTableContainer.addLineSalary(s);
-            }
-            float adeduire = 0;
-            // a deduite du net imoosable
-            for (int i = 0; i < csgCotLines.size(); i++) {
-                adeduire += csgCotLines.get(i).getEmployeeContributions();
-            }
-            float net = netimposable.getEmployeeContributions() - adeduire;
-
-            salaryTableContainer.setNetSalary(net);
-            // net à payer avnt impot sur le revenue
-            SalaryLine s1 = new SalaryLine(0, "NET À PAYER AVANT IMPOT SUR LE REVENU", 0, 0, net, 0, 0);
-            salaryTableContainer.addLineSalary(s1);
-            //
-            return salaryTableContainer;
+            // The income tax: net taxable salary x rate / 100, with a rate of 10 to 20 % that has the two decimals of
+            // the page
+            table.incomeTaxRate = cents(10 + random.nextDouble() * 10);
+            table.incomeTax = percent(table.netTaxable, table.incomeTaxRate);
+            return table;
         }
     }
 }

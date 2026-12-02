@@ -5,11 +5,6 @@ public class Job {
     private String code;
     private String label;
 
-    public Job(String code, String label) {
-        this.code = code;
-        this.label = label;
-    }
-
     public Job() {
     }
 
@@ -19,14 +14,6 @@ public class Job {
 
     public String getLabel() {
         return label;
-    }
-
-    public void setCode(String code) {
-        this.code = code;
-    }
-
-    public void setLabel(String label) {
-        this.label = label;
     }
 
     @Override

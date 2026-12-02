@@ -94,6 +94,19 @@
                 {/if}
                 </tbody>
             </table>
+            {#if workspace.pageCount gt 1}
+            <nav aria-label="File pages">
+                <ul class="pagination pagination-sm">
+                    {#if workspace.previousPage gt 0}
+                    <li class="page-item"><a class="page-link" href="/api/ws/{workspace.id}?page={workspace.previousPage}">Previous</a></li>
+                    {/if}
+                    <li class="page-item disabled"><span class="page-link">Page {workspace.page} of {workspace.pageCount} ({workspace.fileCount} files)</span></li>
+                    {#if workspace.nextPage gt 0}
+                    <li class="page-item"><a class="page-link" href="/api/ws/{workspace.id}?page={workspace.nextPage}">Next</a></li>
+                    {/if}
+                </ul>
+            </nav>
+            {/if}
         </div>
     </div>
 </div>
@@ -116,6 +129,18 @@
                         <label for="numberOfSamples">Number of samples to generate</label>
                         <input type="text" class="form-control" id="numberOfSamplesR" name="qty"/>
                         <small id="numberOfSamplesHelpR" class="form-text text-muted">Depending on your account you may be limited by workspace size.</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="rendererR">Renderer of the page images</label>
+                        <select class="form-control" id="rendererR" name="renderer">
+                            <option value="pdfbox" selected>PDFBox (default)</option>
+                            {#if pdfium}
+                            <option value="pdfium">PDFium</option>
+                            {#else}
+                            <option value="pdfium" disabled>PDFium (not available on this server)</option>
+                            {/if}
+                        </select>
+                        <small id="rendererHelpR" class="form-text text-muted">With 1 thread, PDFium is faster. With 6 threads, PDFBox is faster, because only one thread at a time can use PDFium. PDFium images can look different: thinner Courier text, and harder edges in reduced logos, signatures, stamps and barcodes. The PDF, the XML and the JSON do not change.</small>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -146,6 +171,18 @@
                         <input type="text" class="form-control" id="numberOfSamplesP" name="qty"/>
                         <small id="numberOfSamplesHelpP" class="form-text text-muted">Depending on your account you may be limited by workspace size.</small>
                     </div>
+                    <div class="form-group">
+                        <label for="rendererP">Renderer of the page images</label>
+                        <select class="form-control" id="rendererP" name="renderer">
+                            <option value="pdfbox" selected>PDFBox (default)</option>
+                            {#if pdfium}
+                            <option value="pdfium">PDFium</option>
+                            {#else}
+                            <option value="pdfium" disabled>PDFium (not available on this server)</option>
+                            {/if}
+                        </select>
+                        <small id="rendererHelpP" class="form-text text-muted">With 1 thread, PDFium is faster. With 6 threads, PDFBox is faster, because only one thread at a time can use PDFium. PDFium images can look different: thinner Courier text, and harder edges in reduced logos, signatures, stamps and barcodes. The PDF, the XML and the JSON do not change.</small>
+                    </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
@@ -175,6 +212,18 @@
                         <input type="text" class="form-control" id="numberOfSamples" name="qty"/>
                         <small id="numberOfSamplesHelp" class="form-text text-muted">Depending on your account you may be limited by workspace size.</small>
                     </div>
+                    <div class="form-group">
+                        <label for="renderer">Renderer of the page images</label>
+                        <select class="form-control" id="renderer" name="renderer">
+                            <option value="pdfbox" selected>PDFBox (default)</option>
+                            {#if pdfium}
+                            <option value="pdfium">PDFium</option>
+                            {#else}
+                            <option value="pdfium" disabled>PDFium (not available on this server)</option>
+                            {/if}
+                        </select>
+                        <small id="rendererHelp" class="form-text text-muted">With 1 thread, PDFium is faster. With 6 threads, PDFBox is faster, because only one thread at a time can use PDFium. PDFium images can look different: thinner Courier text, and harder edges in reduced logos, signatures, stamps and barcodes. The PDF, the XML and the JSON do not change.</small>
+                    </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
@@ -197,8 +246,8 @@
                 <div class="modal-body">
                     <div class="form-group">
                         <label for="wsname">Workspace Name</label>
-                        <input type="text" class="form-control" id="wsname" name="wsname" value="admin"/>
-                        <small id="wsnameHelp" class="form-text text-muted">Please confirm workspace name to allow purge. (default: admin)</small>
+                        <input type="text" class="form-control" id="wsname" name="wsname"/>
+                        <small id="wsnameHelp" class="form-text text-muted">Type the workspace name ({workspace.owner}) to confirm the purge.</small>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -226,6 +275,7 @@
                         <th class="sort-numeric">Stop Date</th>
                         <th data-priority="1">Type</th>
                         <th>Status</th>
+                        <th>Message</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -238,6 +288,7 @@
                             <i class="fa fa-file mr-2"></i>{job.type}
                         </td>
                         <td>{job.status}</td>
+                        <td style="white-space: pre-line">{job.message ?: ''}</td>
                     </tr>
                     {/for}
                     {#else}

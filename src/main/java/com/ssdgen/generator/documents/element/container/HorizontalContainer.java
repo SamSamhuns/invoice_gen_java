@@ -8,11 +8,8 @@ import javax.xml.stream.XMLStreamWriter;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.logging.Logger;
 
 public class HorizontalContainer extends ElementBox {
-
-    private static final Logger LOGGER = Logger.getLogger(VerticalContainer.class.getName());
 
     private final List<ElementBox> elements;
     private final BoundingBox box;
@@ -44,14 +41,6 @@ public class HorizontalContainer extends ElementBox {
         this.box.setWidth(this.box.getWidth() + element.getBBox().getWidth());
     }
 
-    public void setBorderThickness(float thick) {
-        this.borderThickness = thick;
-    }
-
-    public void setBorderColor(Color color) {
-        this.borderColor = color;
-    }
-
     public void setBackgroundColor(Color color) {
         this.backgroundColor = color;
     }
@@ -61,16 +50,38 @@ public class HorizontalContainer extends ElementBox {
         return box;
     }
 
+    /**
+     * Sets the width. If the elements are wider, the elements that do not fit go on the next line, and an element
+     * that is wider than the width wraps its text. Thus no text goes out of the container.
+     */
     @Override
     public void setWidth(float width) throws Exception {
+        ElementBox last = elements.getLast();
+        if (last.getBBox().getPosX() + last.getBBox().getWidth() - box.getPosX() > width + FIT_TOLERANCE) {
+            float x = 0;
+            float lineTop = 0;
+            float lineHeight = 0;
+            for (ElementBox element : elements) {
+                if (element.getBBox().getWidth() > width + FIT_TOLERANCE) {
+                    element.setWidth(width);
+                }
+                if (x > 0 && x + element.getBBox().getWidth() > width + FIT_TOLERANCE) {
+                    x = 0;
+                    lineTop += lineHeight;
+                    lineHeight = 0;
+                }
+                element.translate(box.getPosX() + x - element.getBBox().getPosX(),
+                        box.getPosY() - lineTop - element.getBBox().getPosY());
+                x += element.getBBox().getWidth();
+                lineHeight = Math.max(lineHeight, element.getBBox().getHeight());
+            }
+            this.box.setHeight(lineTop + lineHeight);
+        }
         this.box.setWidth(width);
-        // throw new Exception("Not allowed");
     }
 
-    @Override
-    public void setHeight(float height) throws Exception {
+    public void setHeight(float height) {
         this.box.setHeight(height);
-        // throw new Exception("Not allowed");
     }
 
     @Override

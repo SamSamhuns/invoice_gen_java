@@ -7,8 +7,6 @@ import javax.xml.stream.XMLStreamWriter;
 
 public interface SSDLayout {
 
-    String name();
-
     void builtSSD(Model model, PDDocument document, XMLStreamWriter writer,XMLStreamWriter writerEval) throws Exception;
 
 }

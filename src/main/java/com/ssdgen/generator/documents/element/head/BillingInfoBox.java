@@ -1,5 +1,6 @@
 package com.ssdgen.generator.documents.element.head;
 
+import com.ssdgen.generator.documents.common.VerifCharEncoding;
 import com.ssdgen.generator.documents.data.model.InvoiceAnnotModel;
 import com.ssdgen.generator.documents.data.model.InvoiceModel;
 import com.ssdgen.generator.documents.data.model.Client;
@@ -9,7 +10,9 @@ import com.ssdgen.generator.documents.data.model.ContactNumber;
 
 import com.ssdgen.generator.documents.element.BoundingBox;
 import com.ssdgen.generator.documents.element.ElementBox;
+import com.ssdgen.generator.documents.element.EntityTag;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBox;
+import com.ssdgen.generator.documents.element.textbox.SimpleTextBox.Part;
 import com.ssdgen.generator.documents.element.container.VerticalContainer;
 
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
@@ -17,13 +20,13 @@ import org.apache.pdfbox.pdmodel.font.PDFont;
 
 import java.awt.Color;
 import javax.xml.stream.XMLStreamWriter;
+import java.util.List;
 import java.util.Map;
 
 public class BillingInfoBox extends ElementBox {
 
     private final PDFont fontN;
     private final PDFont fontB;
-    private final PDFont fontI;
     private final float fontSizeSmall;
     private final float fontSizeBig;
     private final float width;
@@ -35,25 +38,12 @@ public class BillingInfoBox extends ElementBox {
 
     private VerticalContainer vContainer;
 
-    public void setBorderThickness(float thick) {
-        vContainer.setBorderThickness(thick);
-    }
-
-    public void setBorderColor(Color color) {
-        vContainer.setBorderColor(color);
-    }
-
-    public void setBackgroundColor(Color color) {
-        vContainer.setBackgroundColor(color);
-    }
-
-    public BillingInfoBox(PDFont fontN, PDFont fontB, PDFont fontI,
+    public BillingInfoBox(PDFont fontN, PDFont fontB,
             float fontSizeSmall, float fontSizeBig,
             float width, Color lineStrokeColor,
             InvoiceModel model, InvoiceAnnotModel annot, Map<String, Boolean> proba) throws Exception {
         this.fontN = fontN;
         this.fontB = fontB;
-        this.fontI = fontI;
         this.fontSizeSmall = fontSizeSmall;
         this.fontSizeBig = fontSizeBig;
         this.width = width;
@@ -76,35 +66,35 @@ public class BillingInfoBox extends ElementBox {
         String clientAddr = address.getLine1() + " " + address.getZip() + " " + address.getCity();
         String clientZip = address.getZip();
 
-        vContainer.addElement(new SimpleTextBox(fontB, fontSizeBig, 0, 0, client.getBillingHead(), "BH"));
-        vContainer.addElement(new SimpleTextBox(fontN, fontSizeBig, 0, 0, clientName, "BN"));
-        vContainer.addElement(new SimpleTextBox(fontN, fontSizeBig, 0, 0, address.getLine1(), "BA"));
-        vContainer.addElement(
-                new SimpleTextBox(fontN, fontSizeBig, 0, 0, address.getZip() + " " + address.getCity(), "BA"));
+        vContainer.addElement(new SimpleTextBox(fontB, fontSizeBig, 0, 0, client.getBillingHead()));
+        vContainer.addElement(new SimpleTextBox(fontN, fontSizeBig, 0, 0, clientName, EntityTag.BN));
+        vContainer.addElement(new SimpleTextBox(fontN, fontSizeBig, 0, 0, address.getLine1(), EntityTag.BA));
+        vContainer.addElement(new SimpleTextBox(fontN, fontSizeBig, 0, 0,
+                address.getZip() + " " + address.getCity(), EntityTag.BA));
         if (proba.get("bill_address_phone")) {
-            vContainer.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0,
-                    contact.getPhoneLabel() + ": " + contact.getPhoneValue(), "BC"));
+            vContainer.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, List.of(
+                    new Part(contact.getPhoneLabel() + ": "), new Part(contact.getPhoneValue(), EntityTag.BCN))));
         } else if (proba.get("bill_address_country")) {
-            vContainer.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, address.getCountry(), "BA"));
+            vContainer.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, address.getCountry(), EntityTag.BA));
             clientAddr += " " + address.getCountry();
         }
 
         if (proba.get("bill_address_tax_number")) {
-            vContainer.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0,
-                    idNumber.getVatLabel() + ": " + idNumber.getVatValue(), "BT"));
+            vContainer.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, List.of(
+                    new Part(idNumber.getVatLabel() + ": "), new Part(idNumber.getVatValue(), EntityTag.BVAT))));
             annot.getBillto().setCustomerTrn(idNumber.getVatValue());
         } else if (proba.get("bill_address_fax")) {
-            vContainer.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0,
-                    contact.getFaxLabel() + ": " + contact.getFaxValue(), "BF"));
+            vContainer.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, List.of(
+                    new Part(contact.getFaxLabel() + ": "), new Part(contact.getFaxValue(), EntityTag.BFAX))));
         }
 
         if (proba.get("addresses_bordered") && client.getBillingHead().length() > 0) {
             vContainer.setBorderColor(lineStrokeColor);
             vContainer.setBorderThickness(0.5f);
         }
-        annot.getBillto().setCustomerName(clientName);
-        annot.getBillto().setCustomerAddr(clientAddr);
-        annot.getBillto().setCustomerPOBox(clientZip);
+        annot.getBillto().setCustomerName(VerifCharEncoding.shownText(clientName, fontN));
+        annot.getBillto().setCustomerAddr(VerifCharEncoding.shownText(clientAddr, fontN));
+        annot.getBillto().setCustomerPOBox(VerifCharEncoding.shownText(clientZip, fontN));
     }
 
     @Override
@@ -114,11 +104,6 @@ public class BillingInfoBox extends ElementBox {
 
     @Override
     public void setWidth(float width) throws Exception {
-        throw new Exception("Not allowed");
-    }
-
-    @Override
-    public void setHeight(float height) throws Exception {
         throw new Exception("Not allowed");
     }
 

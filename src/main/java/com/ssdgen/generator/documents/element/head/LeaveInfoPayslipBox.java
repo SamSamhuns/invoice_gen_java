@@ -1,15 +1,14 @@
 package com.ssdgen.generator.documents.element.head;
 
-import com.ssdgen.generator.documents.data.model.IDNumbers;
 import com.ssdgen.generator.documents.data.model.PayslipModel;
 import com.ssdgen.generator.documents.element.BoundingBox;
 import com.ssdgen.generator.documents.element.ElementBox;
+import com.ssdgen.generator.documents.element.EntityTag;
 import com.ssdgen.generator.documents.element.container.HorizontalContainer;
 import com.ssdgen.generator.documents.element.container.VerticalContainer;
 import com.ssdgen.generator.documents.element.line.HorizontalLineBox;
 import com.ssdgen.generator.documents.element.line.VerticalLineBox;
 import com.ssdgen.generator.documents.element.textbox.SimpleTextBox;
-import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.font.PDFont;
 
@@ -17,85 +16,28 @@ import javax.xml.stream.XMLStreamWriter;
 
 public class LeaveInfoPayslipBox extends ElementBox {
 
+    /**
+     * The font size of the heads of the tables 3 and 4. Each head word must fit in its column with a padding of 2 pt,
+     * in each font of the payslips. The frame of table 4 is 155 pt wide, thus its last three columns have 103 pt. At
+     * 9.5 pt, the widest head words need 129 pt. At 7 pt, the widest head words are "EARNED" (29.2 pt in Helvetica),
+     * "TAKEN" (23.3 pt in Helvetica) and "Remaining" (37.8 pt in Courier). They fit in columns of 33, 28 and 42 pt.
+     */
+    private static final float HEAD_FONT_SIZE = 7f;
+
     private PDFont font;
-    private PDFont fontB;
     private float fontSize;
     private PayslipModel model;
     private VerticalContainer container;
-    private HorizontalContainer hcontainer;
-    private PDDocument document;
-    private IDNumbers idnumObj;
-    private String[] idNames;
-
-    public LeaveInfoPayslipBox(HorizontalContainer hcontainer) {
-        this.hcontainer = hcontainer;
-    }
 
     public LeaveInfoPayslipBox(VerticalContainer container) {
         this.container = container;
     }
 
-    public LeaveInfoPayslipBox(PDFont font, PDFont fontB, float fontSize, PayslipModel model, PDDocument document)
-            throws Exception {
+    public LeaveInfoPayslipBox(PDFont font, float fontSize, PayslipModel model) {
         this.font = font;
-        this.fontB = fontB;
         this.fontSize = fontSize;
         this.model = model;
-        this.document = document;
         this.container = new VerticalContainer(0, 0, 0);
-        this.hcontainer = new HorizontalContainer(0, 0);
-        this.idnumObj = model.getCompany().getIdNumbers();
-
-        this.init();
-    }
-
-    private void init() throws Exception {
-        container.addElement(concatContainersVertically(new ElementBox[] {
-                getAMountLeaveBlock(), getLeaveDateBlock() }));
-    }
-
-    public VerticalContainer getLeaveDateBlock() throws Exception {
-        VerticalContainer idContainer = new VerticalContainer(0, 0, 0);
-        HorizontalContainer companyIDContainer = new HorizontalContainer(0, 0);
-
-        SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0, model.getLeaveInformation().getDateLabel());
-        Label.setPadding(0, 0, 2, 0);
-        companyIDContainer.addElement(Label);
-        SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0, model.getLeaveInformation().getDate().toString());
-        // Value.setEntityName("S" + idName.toUpperCase());
-        Value.setPadding(0, 0, 3, 0);
-        companyIDContainer.addElement(Value);
-
-        idContainer.addElement(companyIDContainer);
-
-        return idContainer;
-    }
-
-    public VerticalContainer getAMountLeaveBlock() throws Exception {
-        VerticalContainer idContainer = new VerticalContainer(0, 0, 0);
-        HorizontalContainer companyIDContainer = new HorizontalContainer(0, 0);
-
-        SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0, model.getLeaveInformation().getMntLabel());
-        Label.setPadding(0, 0, 2, 0);
-        companyIDContainer.addElement(Label);
-        SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0,
-                Double.toString(model.getLeaveInformation().getAmount()));
-        // Value.setEntityName("S" + idName.toUpperCase());
-        Value.setPadding(0, 0, 3, 0);
-        companyIDContainer.addElement(Value);
-
-        idContainer.addElement(companyIDContainer);
-
-        return idContainer;
-    }
-
-    public VerticalContainer concatContainersVertically(ElementBox[] parts) throws Exception {
-        int x = 1;
-        VerticalContainer result = new VerticalContainer(0, 0, 0);
-        for (ElementBox part : parts) {
-            result.addElement(part);
-        }
-        return result;
     }
 
     public VerticalContainer getLeaveInformationTable1() throws Exception {
@@ -107,20 +49,18 @@ public class LeaveInfoPayslipBox extends ElementBox {
         HorizontalContainer pris = new HorizontalContainer(0, 0);
         HorizontalContainer solde = new HorizontalContainer(0, 0);
 
-        SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0, "Congés payés");
+        SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0, "Paid leave");
         Label.setPadding(0, 0, 2, 0);
         titleContainer.addElement(Label);
-        // Label.setWidth(configRow[0]);
         idContainer.addElement(titleContainer);
 
         // encours
-        SimpleTextBox Label0 = new SimpleTextBox(font, fontSize, 0, 0, "En cours");
+        SimpleTextBox Label0 = new SimpleTextBox(font, fontSize, 0, 0, "Current");
         Label0.setPadding(0, 0, 2, 0);
         Label0.setWidth(configRow[0]);
         encours.addElement(Label0);
         SimpleTextBox Value0 = new SimpleTextBox(font, fontSize, 0, 0,
                 Integer.toString(model.getLeaveInformation().getCpN()[0]));
-        // Value.setEntityName("S" + idName.toUpperCase());
         Value0.setPadding(0, 0, 3, 0);
         Value0.setWidth(configRow[1]);
         encours.addElement(Value0);
@@ -128,13 +68,11 @@ public class LeaveInfoPayslipBox extends ElementBox {
 
         // Ecquis
         SimpleTextBox Label1 = new SimpleTextBox(font, fontSize, 0, 0, model.getLeaveInformation().getAquisLabel());
-        // Label1.setEntityName("LDH");
         Label1.setPadding(0, 0, 2, 0);
         Label1.setWidth(configRow[0]);
         acquis.addElement(Label1);
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0,
-                Integer.toString(model.getLeaveInformation().getCpNMinus1()[0]));
-        Value.setEntityName("LD");
+                Integer.toString(model.getLeaveInformation().getCpNMinus1()[0]), EntityTag.LD);
         Value.setPadding(0, 0, 3, 0);
         Value.setWidth(configRow[1]);
         acquis.addElement(Value);
@@ -147,7 +85,6 @@ public class LeaveInfoPayslipBox extends ElementBox {
         pris.addElement(Label2);
         SimpleTextBox Value1 = new SimpleTextBox(font, fontSize, 0, 0,
                 Integer.toString(model.getLeaveInformation().getCpNMinus1()[1]));
-        // Value.setEntityName("S" + idName.toUpperCase());
         Value1.setPadding(0, 0, 3, 0);
         Value1.setWidth(configRow[1]);
         pris.addElement(Value1);
@@ -160,7 +97,6 @@ public class LeaveInfoPayslipBox extends ElementBox {
         solde.addElement(Label3);
         SimpleTextBox Value2 = new SimpleTextBox(font, fontSize, 0, 0,
                 Integer.toString(model.getLeaveInformation().getCpNMinus1()[2]));
-        // Value.setEntityName("S" + idName.toUpperCase());
         Value2.setPadding(0, 0, 3, 0);
         Value2.setWidth(configRow[1]);
         solde.addElement(Value2);
@@ -170,10 +106,11 @@ public class LeaveInfoPayslipBox extends ElementBox {
     }
 
     public VerticalContainer getLeaveInformationTable2() throws Exception {
-        float[] configRow = { 50f, 50f, 50f };
+        // The first column holds the widest row label, "Remaining" (51.3 pt in Courier), with the padding of 2 pt. The
+        // table stays 150 pt wide, because the layout can put it in a cell of 150 pt.
+        float[] configRow = { 54f, 48f, 48f };
         VerticalContainer idContainer = new VerticalContainer(0, 0, 0);
         HorizontalContainer titleContainer = new HorizontalContainer(0, 0);
-        HorizontalContainer encours = new HorizontalContainer(0, 0);
         HorizontalContainer acquis = new HorizontalContainer(0, 0);
         HorizontalContainer pris = new HorizontalContainer(0, 0);
         HorizontalContainer solde = new HorizontalContainer(0, 0);
@@ -183,13 +120,12 @@ public class LeaveInfoPayslipBox extends ElementBox {
         Label.setWidth(configRow[0]);
         titleContainer.addElement(Label);
 
-        SimpleTextBox Label1 = new SimpleTextBox(font, fontSize, 0, 0, "CP N-1");
-        // Label1.setEntityName("LDH");
+        SimpleTextBox Label1 = new SimpleTextBox(font, fontSize, 0, 0, "Leave N-1");
         Label1.setPadding(0, 0, 2, 0);
         Label1.setWidth(configRow[1]);
         titleContainer.addElement(Label1);
 
-        SimpleTextBox Label2 = new SimpleTextBox(font, fontSize, 0, 0, "CP N");
+        SimpleTextBox Label2 = new SimpleTextBox(font, fontSize, 0, 0, "Leave N");
         Label2.setPadding(0, 0, 2, 0);
         Label2.setWidth(configRow[2]);
         titleContainer.addElement(Label2);
@@ -203,15 +139,13 @@ public class LeaveInfoPayslipBox extends ElementBox {
         acquis.addElement(Label3);
 
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0,
-                Integer.toString(model.getLeaveInformation().getCpNMinus1()[0]));
-        Value.setEntityName("LD");
+                Integer.toString(model.getLeaveInformation().getCpNMinus1()[0]), EntityTag.LD);
         Value.setPadding(0, 0, 3, 0);
         Value.setWidth(configRow[1]);
         acquis.addElement(Value);
 
         SimpleTextBox Value1 = new SimpleTextBox(font, fontSize, 0, 0,
                 Integer.toString(model.getLeaveInformation().getCpN()[0]));
-        // Value.setEntityName("S" + idName.toUpperCase());
         Value1.setPadding(0, 0, 3, 0);
         Value1.setWidth(configRow[2]);
         acquis.addElement(Value1);
@@ -226,14 +160,12 @@ public class LeaveInfoPayslipBox extends ElementBox {
 
         SimpleTextBox Value2 = new SimpleTextBox(font, fontSize, 0, 0,
                 Integer.toString(model.getLeaveInformation().getCpNMinus1()[1]));
-        // Value.setEntityName("S" + idName.toUpperCase());
         Value2.setPadding(0, 0, 3, 0);
         Value2.setWidth(configRow[1]);
         pris.addElement(Value2);
 
         SimpleTextBox Value3 = new SimpleTextBox(font, fontSize, 0, 0,
                 Integer.toString(model.getLeaveInformation().getCpN()[1]));
-        // Value.setEntityName("S" + idName.toUpperCase());
         Value3.setPadding(0, 0, 3, 0);
         Value3.setWidth(configRow[2]);
         pris.addElement(Value3);
@@ -248,14 +180,12 @@ public class LeaveInfoPayslipBox extends ElementBox {
 
         SimpleTextBox Value4 = new SimpleTextBox(font, fontSize, 0, 0,
                 Integer.toString(model.getLeaveInformation().getCpNMinus1()[2]));
-        // Value.setEntityName("S" + idName.toUpperCase());
         Value4.setPadding(0, 0, 3, 0);
         Value4.setWidth(configRow[1]);
         solde.addElement(Value4);
 
         SimpleTextBox Value5 = new SimpleTextBox(font, fontSize, 0, 0,
                 Integer.toString(model.getLeaveInformation().getCpN()[2]));
-        // Value.setEntityName("S" + idName.toUpperCase());
         Value5.setPadding(0, 0, 3, 0);
         Value5.setWidth(configRow[2]);
         solde.addElement(Value5);
@@ -266,28 +196,31 @@ public class LeaveInfoPayslipBox extends ElementBox {
     }
 
     public VerticalContainer getLeaveInformationTable3() throws Exception {
-        float[] configRow = { 50f, 30f, 30f, 30f };
+        float[] configRow = { 50f, 33f, 28f, 42f };
         VerticalContainer idContainer = new VerticalContainer(0, 0, 0);
         HorizontalContainer titleContainer = new HorizontalContainer(0, 0);
         HorizontalContainer encours = new HorizontalContainer(0, 0);
         HorizontalContainer acquis = new HorizontalContainer(0, 0);
 
-        SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0, "Congé payés");
+        SimpleTextBox Label = new SimpleTextBox(font, HEAD_FONT_SIZE, 0, 0, "Paid leave");
         Label.setPadding(0, 0, 2, 0);
         Label.setWidth(configRow[0]);
         titleContainer.addElement(Label);
 
-        SimpleTextBox Label1 = new SimpleTextBox(font, fontSize, 0, 0, model.getLeaveInformation().getAquisLabel());
+        SimpleTextBox Label1 = new SimpleTextBox(font, HEAD_FONT_SIZE, 0, 0,
+                model.getLeaveInformation().getAquisLabel());
         Label1.setPadding(0, 0, 2, 0);
         Label1.setWidth(configRow[1]);
         titleContainer.addElement(Label1);
 
-        SimpleTextBox Label2 = new SimpleTextBox(font, fontSize, 0, 0, model.getLeaveInformation().getPrisLabel());
+        SimpleTextBox Label2 = new SimpleTextBox(font, HEAD_FONT_SIZE, 0, 0,
+                model.getLeaveInformation().getPrisLabel());
         Label2.setPadding(0, 0, 2, 0);
         Label2.setWidth(configRow[2]);
         titleContainer.addElement(Label2);
 
-        SimpleTextBox Label3 = new SimpleTextBox(font, fontSize, 0, 0, model.getLeaveInformation().getSoldeLabel());
+        SimpleTextBox Label3 = new SimpleTextBox(font, HEAD_FONT_SIZE, 0, 0,
+                model.getLeaveInformation().getSoldeLabel());
         Label3.setPadding(0, 0, 2, 0);
         Label3.setWidth(configRow[3]);
         titleContainer.addElement(Label3);
@@ -295,29 +228,25 @@ public class LeaveInfoPayslipBox extends ElementBox {
         idContainer.addElement(titleContainer);
 
         // Ecquis
-        SimpleTextBox Label4 = new SimpleTextBox(font, fontSize, 0, 0, "ACQUIS");
-        // Label4.setEntityName("LDH");
+        SimpleTextBox Label4 = new SimpleTextBox(font, fontSize, 0, 0, "EARNED");
         Label4.setPadding(0, 0, 2, 0);
         Label4.setWidth(configRow[0]);
         acquis.addElement(Label4);
 
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0,
-                Integer.toString(model.getLeaveInformation().getCpNMinus1()[0]));
-        Value.setEntityName("LD");
+                Integer.toString(model.getLeaveInformation().getCpNMinus1()[0]), EntityTag.LD);
         Value.setPadding(0, 0, 3, 0);
         Value.setWidth(configRow[1]);
         acquis.addElement(Value);
 
         SimpleTextBox Value1 = new SimpleTextBox(font, fontSize, 0, 0,
                 Integer.toString(model.getLeaveInformation().getCpNMinus1()[1]));
-        // Value.setEntityName("S" + idName.toUpperCase());
         Value1.setPadding(0, 0, 3, 0);
         Value1.setWidth(configRow[2]);
         acquis.addElement(Value1);
 
         SimpleTextBox Value2 = new SimpleTextBox(font, fontSize, 0, 0,
                 Integer.toString(model.getLeaveInformation().getCpNMinus1()[2]));
-        // Value.setEntityName("S" + idName.toUpperCase());
         Value2.setPadding(0, 0, 3, 0);
         Value2.setWidth(configRow[3]);
         acquis.addElement(Value2);
@@ -325,28 +254,25 @@ public class LeaveInfoPayslipBox extends ElementBox {
         idContainer.addElement(acquis);
 
         // Encours
-        SimpleTextBox Label5 = new SimpleTextBox(font, fontSize, 0, 0, "EN COURS");
+        SimpleTextBox Label5 = new SimpleTextBox(font, fontSize, 0, 0, "CURRENT");
         Label5.setPadding(0, 0, 2, 0);
         Label5.setWidth(configRow[0]);
         encours.addElement(Label5);
 
         SimpleTextBox Value3 = new SimpleTextBox(font, fontSize, 0, 0,
                 Integer.toString(model.getLeaveInformation().getCpN()[0]));
-        // Value.setEntityName("S" + idName.toUpperCase());
         Value3.setPadding(0, 0, 3, 0);
         Value3.setWidth(configRow[1]);
         encours.addElement(Value3);
 
         SimpleTextBox Value4 = new SimpleTextBox(font, fontSize, 0, 0,
                 Integer.toString(model.getLeaveInformation().getCpN()[1]));
-        // Value.setEntityName("S" + idName.toUpperCase());
         Value4.setPadding(0, 0, 3, 0);
         Value4.setWidth(configRow[2]);
         encours.addElement(Value4);
 
         SimpleTextBox Value5 = new SimpleTextBox(font, fontSize, 0, 0,
                 Integer.toString(model.getLeaveInformation().getCpN()[2]));
-        // Value.setEntityName("S" + idName.toUpperCase());
         Value5.setPadding(0, 0, 3, 0);
         Value5.setWidth(configRow[3]);
         encours.addElement(Value5);
@@ -356,7 +282,10 @@ public class LeaveInfoPayslipBox extends ElementBox {
     }
 
     public VerticalContainer getLeaveInformationTable4() throws Exception {
-        float[] configRow = { 50f, 30f, 30f, 30f };
+        // A line is at the left of the first cell of each row. A padding of 2 pt keeps the text apart. The first
+        // column is 2 pt wider for the padding, thus "CURRENT" (46.4 pt in Helvetica) does not break. The columns fill
+        // the frame of 155 pt.
+        float[] configRow = { 52f, 33f, 28f, 42f };
         VerticalContainer idContainer = new VerticalContainer(0, 0, 0);
         HorizontalContainer titleContainer = new HorizontalContainer(0, 0);
         HorizontalContainer encours = new HorizontalContainer(0, 0);
@@ -364,23 +293,25 @@ public class LeaveInfoPayslipBox extends ElementBox {
 
         idContainer.addElement(new HorizontalLineBox(0, 0, 155f, 0));
 
-        SimpleTextBox Label = new SimpleTextBox(font, fontSize, 0, 0, "Congé payés");
-        Label.setPadding(0, 0, 2, 0);
+        SimpleTextBox Label = new SimpleTextBox(font, HEAD_FONT_SIZE, 0, 0, "Paid leave");
+        Label.setPadding(2, 0, 2, 0);
         Label.setWidth(configRow[0]);
         titleContainer.addElement(Label);
 
-        SimpleTextBox Label1 = new SimpleTextBox(font, fontSize, 0, 0, model.getLeaveInformation().getAquisLabel());
-        // Label1.setEntityName("LDH");
+        SimpleTextBox Label1 = new SimpleTextBox(font, HEAD_FONT_SIZE, 0, 0,
+                model.getLeaveInformation().getAquisLabel());
         Label1.setPadding(0, 0, 2, 0);
         Label1.setWidth(configRow[1]);
         titleContainer.addElement(Label1);
 
-        SimpleTextBox Label2 = new SimpleTextBox(font, fontSize, 0, 0, model.getLeaveInformation().getPrisLabel());
+        SimpleTextBox Label2 = new SimpleTextBox(font, HEAD_FONT_SIZE, 0, 0,
+                model.getLeaveInformation().getPrisLabel());
         Label2.setPadding(0, 0, 2, 0);
         Label2.setWidth(configRow[2]);
         titleContainer.addElement(Label2);
 
-        SimpleTextBox Label3 = new SimpleTextBox(font, fontSize, 0, 0, model.getLeaveInformation().getSoldeLabel());
+        SimpleTextBox Label3 = new SimpleTextBox(font, HEAD_FONT_SIZE, 0, 0,
+                model.getLeaveInformation().getSoldeLabel());
         Label3.setPadding(0, 0, 2, 0);
         Label3.setWidth(configRow[3]);
         titleContainer.addElement(Label3);
@@ -388,29 +319,25 @@ public class LeaveInfoPayslipBox extends ElementBox {
         idContainer.addElement(titleContainer);
 
         // Ecquis
-        SimpleTextBox Label4 = new SimpleTextBox(font, fontSize, 0, 0, "ACQUIS");
-        // Label4.setEntityName("LDH");
-        Label4.setPadding(0, 0, 2, 0);
+        SimpleTextBox Label4 = new SimpleTextBox(font, fontSize, 0, 0, "EARNED");
+        Label4.setPadding(2, 0, 2, 0);
         Label4.setWidth(configRow[0]);
         acquis.addElement(Label4);
 
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0,
-                Integer.toString(model.getLeaveInformation().getCpNMinus1()[0]));
-        Value.setEntityName("LD");
+                Integer.toString(model.getLeaveInformation().getCpNMinus1()[0]), EntityTag.LD);
         Value.setPadding(0, 0, 3, 0);
         Value.setWidth(configRow[1]);
         acquis.addElement(Value);
 
         SimpleTextBox Value1 = new SimpleTextBox(font, fontSize, 0, 0,
                 Integer.toString(model.getLeaveInformation().getCpNMinus1()[1]));
-        // Value.setEntityName("S" + idName.toUpperCase());
         Value1.setPadding(0, 0, 3, 0);
         Value1.setWidth(configRow[2]);
         acquis.addElement(Value1);
 
         SimpleTextBox Value2 = new SimpleTextBox(font, fontSize, 0, 0,
                 Integer.toString(model.getLeaveInformation().getCpNMinus1()[2]));
-        // Value.setEntityName("S" + idName.toUpperCase());
         Value2.setPadding(0, 0, 3, 0);
         Value2.setWidth(configRow[3]);
         acquis.addElement(Value2);
@@ -418,73 +345,54 @@ public class LeaveInfoPayslipBox extends ElementBox {
         idContainer.addElement(acquis);
 
         // Encours
-        SimpleTextBox Label5 = new SimpleTextBox(font, fontSize, 0, 0, "EN COURS");
-        Label5.setPadding(0, 0, 2, 0);
+        SimpleTextBox Label5 = new SimpleTextBox(font, fontSize, 0, 0, "CURRENT");
+        Label5.setPadding(2, 0, 2, 0);
         Label5.setWidth(configRow[0]);
         encours.addElement(Label5);
 
         SimpleTextBox Value3 = new SimpleTextBox(font, fontSize, 0, 0,
                 Integer.toString(model.getLeaveInformation().getCpN()[0]));
-        // Value.setEntityName("S" + idName.toUpperCase());
         Value3.setPadding(0, 0, 3, 0);
         Value3.setWidth(configRow[1]);
         encours.addElement(Value3);
 
         SimpleTextBox Value4 = new SimpleTextBox(font, fontSize, 0, 0,
                 Integer.toString(model.getLeaveInformation().getCpN()[1]));
-        // Value.setEntityName("S" + idName.toUpperCase());
         Value4.setPadding(0, 0, 3, 0);
         Value4.setWidth(configRow[2]);
         encours.addElement(Value4);
 
         SimpleTextBox Value5 = new SimpleTextBox(font, fontSize, 0, 0,
                 Integer.toString(model.getLeaveInformation().getCpN()[2]));
-        // Value.setEntityName("S" + idName.toUpperCase());
         Value5.setPadding(0, 0, 3, 0);
         Value5.setWidth(configRow[3]);
         encours.addElement(Value5);
 
         idContainer.addElement(encours);
         idContainer.addElement(new HorizontalLineBox(0, 0, 155f, 0));
-        idContainer.addElement(new VerticalLineBox(0, 0, 0, idContainer.getBBox().getHeight())); // sumUp.getBBox().getPosY()
-        idContainer.addElement(new VerticalLineBox(0, 0, 155f, idContainer.getBBox().getHeight())); // sumUp.getBBox().getPosY()
+        idContainer.addElement(new VerticalLineBox(0, 0, 0, idContainer.getBBox().getHeight()));
+        idContainer.addElement(new VerticalLineBox(0, 0, 155f, idContainer.getBBox().getHeight()));
 
         return idContainer;
     }
 
     @Override
     public BoundingBox getBBox() {
-        if (container != null)
-            return container.getBBox();
-        return hcontainer.getBBox();
+        return container.getBBox();
     }
 
     @Override
     public void setWidth(float width) throws Exception {
-        if (container == null)
-            hcontainer.getBBox().setWidth(width);
-        else
-            container.getBBox().setWidth(width);
-    }
-
-    @Override
-    public void setHeight(float height) throws Exception {
-        throw new Exception("Not allowed");
+        container.getBBox().setWidth(width);
     }
 
     @Override
     public void translate(float offsetX, float offsetY) {
-        if (container == null)
-            hcontainer.translate(offsetX, offsetY);
-        else
-            container.translate(offsetX, offsetY);
+        container.translate(offsetX, offsetY);
     }
 
     @Override
     public void build(PDPageContentStream stream, XMLStreamWriter writer) throws Exception {
-        if (container == null)
-            hcontainer.build(stream, writer);
-        else
-            container.build(stream, writer);
+        container.build(stream, writer);
     }
 }

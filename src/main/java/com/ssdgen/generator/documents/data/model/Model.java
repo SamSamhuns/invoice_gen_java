@@ -1,24 +1,31 @@
 package com.ssdgen.generator.documents.data.model;
 
+import com.ssdgen.generator.documents.data.generator.GenerationContext;
+
 import java.util.Map;
 import java.util.List;
 import java.util.Random;
 
 public class Model {
+    private final GenerationContext context;
     private String lang;
     private String locale;
     private PaymentInfo paymentInfo;
     private Company company;
     private Client client;
     private ProductContainer productContainer;
-    private static final Random rnd = new Random();
-    private static List<Map<String, Object>> configMaps;
 
-    public Model() {
+    public Model(GenerationContext context) {
+        this.context = context;
+    }
+
+    /** The context of the document. The layouts get the random values and the time of the document from it. */
+    public GenerationContext getContext() {
+        return context;
     }
 
     public Random getRandom() {
-        return rnd;
+        return context.getRandom();
     }
 
     public Object callviaName(Object c, String methodName) throws Exception {
@@ -75,11 +82,7 @@ public class Model {
     }
 
     public List<Map<String, Object>> getConfigMaps() {
-        return configMaps;
-    }
-
-    public void setConfigMaps(List<Map<String, Object>> configMaps) {
-        Model.configMaps = configMaps;
+        return context.getConfigMaps();
     }
 
     @Override
@@ -91,7 +94,7 @@ public class Model {
                 ", company=" + company +
                 ", client=" + client +
                 ", productContainer=" + productContainer +
-                ", configMaps=" + configMaps +
+                ", configMaps=" + getConfigMaps() +
                 '}';
     }
 }

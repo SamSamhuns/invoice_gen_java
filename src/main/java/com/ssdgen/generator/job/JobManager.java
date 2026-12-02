@@ -3,13 +3,18 @@ package com.ssdgen.generator.job;
 import com.ssdgen.generator.job.entity.Job;
 import com.ssdgen.generator.job.handler.JobHandler;
 import com.ssdgen.generator.workspace.entity.Workspace;
+import io.smallrye.context.api.ManagedExecutorConfig;
 import org.eclipse.microprofile.context.ManagedExecutor;
+import org.eclipse.microprofile.context.ThreadContext;
 
-import javax.enterprise.context.RequestScoped;
-import javax.enterprise.inject.Any;
-import javax.enterprise.inject.Instance;
-import javax.inject.Inject;
-import javax.transaction.Transactional;
+import jakarta.enterprise.context.RequestScoped;
+import jakarta.enterprise.inject.Any;
+import jakarta.enterprise.inject.Instance;
+import jakarta.inject.Inject;
+import jakarta.transaction.Status;
+import jakarta.transaction.Synchronization;
+import jakarta.transaction.TransactionSynchronizationRegistry;
+import jakarta.transaction.Transactional;
 import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
@@ -20,8 +25,14 @@ public class JobManager {
 
     private static final Logger LOGGER = Logger.getLogger(JobManager.class.getName());
 
+    // Jobs outlive the HTTP request that submits them, so the request's CDI context and transaction must not
+    // be propagated to the job thread. The handlers activate their own request context.
     @Inject
+    @ManagedExecutorConfig(propagated = {}, cleared = ThreadContext.ALL_REMAINING)
     ManagedExecutor executor;
+
+    @Inject
+    TransactionSynchronizationRegistry transactions;
 
     @Inject
     @Any
@@ -35,12 +46,6 @@ public class JobManager {
     public List<Job> findForOwner(String owner) {
         LOGGER.log(Level.INFO, "Listing jobs for owner : " + owner);
         return Job.findForOwner(owner);
-    }
-
-    @Transactional(Transactional.TxType.SUPPORTS)
-    public List<Job> findActiveForOwner(String owner) {
-        LOGGER.log(Level.INFO, "Listing active jobs for owner : " + owner);
-        return Job.findActiveForOwner(owner);
     }
 
     @Transactional(Transactional.TxType.SUPPORTS)
@@ -69,7 +74,19 @@ public class JobManager {
         handler.setJobId(job.id);
         handler.setJobRoot(workspace.root);
         handler.setJobParams(params);
-        executor.submit(handler);
+        // start the handler only once the job is committed, otherwise it may not find the job
+        transactions.registerInterposedSynchronization(new Synchronization() {
+            @Override
+            public void beforeCompletion() {
+            }
+
+            @Override
+            public void afterCompletion(int status) {
+                if (status == Status.STATUS_COMMITTED) {
+                    executor.submit(handler);
+                }
+            }
+        });
         return job;
     }
 
