@@ -34,15 +34,13 @@ Generate semi-structured documents **(invoices, payslips, and receipts)**. This 
 
 ### Download resources
 
-Download [common.zip](https://drive.google.com/file/d/1swPUBaaiJ6Yvy8ygjR48ZDW1aKhTIljD/view), unzip and place under `src/main/resources` so that the resources are in `src/main/resources/common`
+Download [common.zip](https://drive.google.com/file/d/1IJFbT5Mi-w3y9cb57KA-vlakbYG_x6TI/view), unzip and place under `src/main/resources` so that the resources are in `src/main/resources/common`
 
 Or download using `gdown` then unzip into the required path.
 
 ```shell
 pip install gdown  # inside a python virtual or conda environment
-gdown 1swPUBaaiJ6Yvy8ygjR48ZDW1aKhTIljD
-# Check the download. On macOS, use "shasum -a 256 -c" instead of "sha256sum -c".
-echo "3dc90470fba58aa2365f48a3264019536c2011ad005983cd7b6c8e8510ff28f4  common.zip" | sha256sum -c
+gdown 1IJFbT5Mi-w3y9cb57KA-vlakbYG_x6TI
 unzip common.zip -x "__MACOSX/*" -d src/main/resources/
 rm common.zip
 ```
@@ -373,14 +371,16 @@ Generating your own invoices and other SSDs with custom data.
         -   Address CSV files acquired from <https://results.openaddresses.io/>
     - [Client Info: Bill To, Ship To](src/main/java/com/ssdgen/generator/documents/data/model/Client.java)
     - [Company Info](src/main/java/com/ssdgen/generator/documents/data/model/Company.java)
-      - Required Fields for company info CSV file
+      - Required Fields for company info CSV file (`;` separator, `"` quotes)
             - `name`: Sign or name of the operation
-            - `address_l1`: Address line 1
-            - `address_l2`: Address line 2
-            - `postal_code`
+            - `domain`: Website
+            - `industry`
+            - `address1`: Address line 1
+            - `address2`: Address line 2, can be empty
+            - `postcode`: The UAE companies use it as the P.O. Box. The stamp images show the same number.
             - `city` Town/Municipality where the establishment
             - `country`: Country of the establishment
-        - `companies_ar.csv` and `companies_us.csv` generated from [7-million Company Dataset](https://www.kaggle.com/datasets/peopledatalabssf/free-7-million-company-dataset). Postcodes were randomly generated from the `Faker` library
+        - `companies_ae_en.csv` and `companies_us.csv` generated from [7-million Company Dataset](https://www.kaggle.com/datasets/peopledatalabssf/free-7-million-company-dataset). Postcodes were randomly generated from the `Faker` library
         - [The French Companies Sirene Dataset](https://www.sirene.fr/static-resources/doc/dessin_L2_description_complete.pdf?version=1.33.25) csv format requires the same fields as above but named `ENSEIGNE`, `L4_NORMALISEE`, `L5_NORMALISEE`, `CODPOS`, `LIBCOM`, `L7_NORMALISEE`,
     - [Contact Info: Telephone, Fax](src/main/java/com/ssdgen/generator/documents/data/model/ContactNumber.java)
       - The Fields must be present in the Company Info CSV file

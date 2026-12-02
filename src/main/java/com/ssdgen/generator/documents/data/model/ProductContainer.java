@@ -428,8 +428,13 @@ public class ProductContainer {
 
             final int maxProductNum = ctx.getMaxProductNum();
             final int MAXQTYPERPRODUCT = 5;
-            // All the product codes in a document have the same length
+            // A document takes its product codes from one source: random codes or the SKUs of the catalogue
+            boolean skuCodes = ctx.getRandom().nextBoolean();
+            // All the random product codes in a document have the same length
             String codePattern = "[A-Z0-9]{" + HelperRegex.generate("[4-9]", ctx.getRandom()) + "}";
+            // Half of the documents show the catalogue names. The other documents add the brand or the category.
+            NameStyle nameStyle = ctx.pick(List.of(NameStyle.NAME, NameStyle.NAME, NameStyle.BRAND,
+                    NameStyle.CATEGORY));
 
             int productCount = ctx.getRandom().nextInt(maxProductNum) + 1;
             for (int i = 0; i < productCount; i++) {
@@ -448,7 +453,10 @@ public class ProductContainer {
                     // discountRate from 5% to 15%
                     product.setDiscountRate(BigDecimal.valueOf(ctx.getRandom().nextInt(11) + 5, 2));
                 }
-                product.setCode(HelperRegex.generate(codePattern, ctx.getRandom()));
+                // Some products have no SKU. They get a random code.
+                product.setCode(skuCodes && product.getSku() != null ? product.getSku().replaceFirst("^0+", "")
+                        : HelperRegex.generate(codePattern, ctx.getRandom()));
+                product.setName(styledName(product, nameStyle));
 
                 productContainer.addProduct(product);
             }
@@ -474,6 +482,28 @@ public class ProductContainer {
         // Selects one head pattern and makes its text
         private static String randomHead(List<String> heads, GenerationContext ctx) {
             return HelperRegex.generate(ctx.pick(heads), ctx.getRandom());
+        }
+
+        enum NameStyle { NAME, BRAND, CATEGORY }
+
+        // Puts the brand or the most specific category before the name. If the name has it already, or the product
+        // does not have it, the name does not change.
+        static String styledName(Product product, NameStyle style) {
+            List<String> categories = product.getCategories();
+            String prefix = switch (style) {
+                case NAME -> null;
+                case BRAND -> product.getBrand();
+                case CATEGORY -> categories.isEmpty() ? null : categories.getLast();
+            };
+            if (prefix == null || lettersAndDigits(product.getName()).contains(lettersAndDigits(prefix))) {
+                return product.getName();
+            }
+            return style == NameStyle.BRAND ? prefix + " " + product.getName() : prefix + " - " + product.getName();
+        }
+
+        // The brand "CambridgeAudio" is in the name "Cambridge Audio TOPAZ SR20"
+        private static String lettersAndDigits(String text) {
+            return text.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]", "");
         }
 
     }

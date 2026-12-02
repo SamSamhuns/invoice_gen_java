@@ -1,5 +1,6 @@
 package com.ssdgen.generator.documents;
 
+import com.google.gson.Gson;
 import com.ssdgen.generator.documents.PageImage.Renderer;
 import com.ssdgen.generator.documents.common.StandardFonts;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
@@ -670,6 +671,23 @@ public class TextMeasurementTest {
     }
 
     @Test
+    public void registeredAddressDoesNotShowAnEmptyLine2() throws Exception {
+        requireBundle();
+        // The companies of the bundle have no address line 2. Before the fix, the registered address was
+        // "line 1, , zip, city, country".
+        InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(1, NOW));
+        Address address = new Address("12 Road", "", "", "12345", "Dubai", "UAE");
+        model.getCompany().setAddress(address);
+        Map<String, Boolean> proba = tableFlags();
+        proba.put("registered_address_info", true);
+        InvoiceAnnotModel annot = new InvoiceAnnotModel();
+        annot.setVendor(new InvoiceAnnotModel.Vendor());
+        narrowTable(model, proba, annot);
+        assertEquals("12 Road, 12345, Dubai, UAE", new Gson().toJsonTree(annot).getAsJsonObject()
+                .getAsJsonObject("vendor").get("vendor_addr").getAsString());
+    }
+
+    @Test
     public void cdiscountAddressesAndBodyStartBelowTheVendorBox() throws Exception {
         requireBundle();
         // A long name and a long address make the vendor box at the top left end below 168 pt from the top (row 700),
@@ -802,8 +820,9 @@ public class TextMeasurementTest {
                 product.setName("Al ".repeat(200).trim());
             }
             List<Zone> zones = zones(DocumentGenerationTest.layOutInvoice(new LDLCLayout(), model));
+            // A table of the columns SN, Tax and Total has no item zones and no long names. The test skips it.
             int tableBottom = zones.stream().filter(z -> z.tag().startsWith("Item"))
-                    .mapToInt(z -> z.row() + z.height()).max().orElseThrow();
+                    .mapToInt(z -> z.row() + z.height()).max().orElse(0);
             if (tableBottom <= 2466) {
                 continue;
             }

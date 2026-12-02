@@ -75,7 +75,7 @@ public class Address {
                 "LU", "common/address/luxembourg.csv",
                 "BE", "common/address/belgium.csv",
                 "DE", "common/address/germany.csv",
-                "AE_en", "common/address/ae_dubai_en.csv",
+                "AE_en", "common/address/ae_en.csv",
                 "US_west", "common/address/us_west.csv");
         // The addresses of each country. No code changes these addresses.
         private static final Supplier<Map<String, List<Address>>> addresses = HelperCommon.loadOnce(

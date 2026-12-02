@@ -36,6 +36,8 @@ import java.util.Map;
 import java.util.Random;
 import java.util.HashMap;
 import java.util.Collection;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public class ProductTableBox extends ElementBox {
 
@@ -550,8 +552,10 @@ public class ProductTableBox extends ElementBox {
             vContainer.addElement(new BorderBox(white, white, 0, 0, 0, 0, 5));
 
             Address address = company.getAddress();
-            String vendorAddr = String.format("%s, %s, %s, %s, %s", address.getLine1(), address.getLine2(),
-                    address.getZip(), address.getCity(), address.getCountry());
+            // An address can have no line 2
+            String vendorAddr = Stream.of(address.getLine1(), address.getLine2(), address.getZip(),
+                    address.getCity(), address.getCountry()).filter(part -> !part.isEmpty())
+                    .collect(Collectors.joining(", "));
             SimpleTextBox addressFooter = new SimpleTextBox(fontN, fontSizeBig, 0, 0,
                     List.of(new Part("Registered Address for "), new Part(company.getName(), EntityTag.SN),
                             new Part(", "), new Part(vendorAddr, EntityTag.SA)));

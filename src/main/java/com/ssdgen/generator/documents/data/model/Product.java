@@ -2,6 +2,7 @@ package com.ssdgen.generator.documents.data.model;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -14,6 +15,10 @@ public class Product {
     private String name;
     private String ean;
     private String language;
+    // From the catalogue. Some products have no brand or no SKU.
+    private String brand;
+    private List<String> categories = List.of();
+    private String sku;
 
     private BigDecimal price;
     // assigned during generation
@@ -31,8 +36,24 @@ public class Product {
         copy.name = name;
         copy.ean = ean;
         copy.language = language;
+        copy.brand = brand;
+        copy.categories = categories;
+        copy.sku = sku;
         copy.price = price;
         return copy;
+    }
+
+    public String getBrand() {
+        return brand;
+    }
+
+    /** The categories, from the most general to the most specific */
+    public List<String> getCategories() {
+        return categories;
+    }
+
+    public String getSku() {
+        return sku;
     }
 
     public String getName() {

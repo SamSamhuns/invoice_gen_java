@@ -67,7 +67,7 @@ with open(csv_path, newline="") as csvfile:
     data_rows = data_rows[::-1]
 print(conv, "rows converted")
 
-with open("ae_dubai_en.csv", "w", newline="") as csvfile:
+with open("ae_en.csv", "w", newline="") as csvfile:
     csv_writer = csv.writer(csvfile, delimiter=",", quotechar='"')
     for row in tqdm.tqdm(data_rows):
         csv_writer.writerow(row)

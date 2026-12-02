@@ -1,10 +1,12 @@
 package com.ssdgen.generator.documents.data.model;
 
+import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 import com.ssdgen.generator.documents.common.StandardFonts;
 import com.ssdgen.generator.documents.common.VerifCharEncoding;
 import com.ssdgen.generator.documents.data.generator.GenerationContext;
 import com.ssdgen.generator.documents.data.helper.HelperCommon;
+import com.ssdgen.generator.documents.data.model.ProductContainer.Generator.NameStyle;
 import org.junit.Test;
 
 import java.lang.reflect.Field;
@@ -30,6 +32,7 @@ import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
+import static com.ssdgen.generator.documents.data.model.ProductContainer.Generator.styledName;
 import static com.ssdgen.generator.documents.data.model.ProductReceiptContainer.Generator.*;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -70,6 +73,43 @@ public class ModelValuesTest {
                 assertTrue(n + " products: " + counts[n], Math.abs(counts[n] - draws / 6) < draws / 30);
             }
         }
+    }
+
+    @Test
+    public void invoiceProductsSometimesShowTheBrandTheCategoryOrTheSku() {
+        Gson gson = new Gson();
+        Product flosser = gson.fromJson("{\"name\": \"Flosser HX8210\", \"brand\": \"Philips\","
+                + " \"categories\": [\"Beauty - health\", \"Oral hygiene\"]}", Product.class);
+        Product amplifier = gson.fromJson("{\"name\": \"Cambridge Audio SR20 Hifi amp\","
+                + " \"brand\": \"CambridgeAudio\", \"categories\": [\"TV - audio\", \"Hifi amp\"]}", Product.class);
+        Product shelf = gson.fromJson("{\"name\": \"Shelf 01\"}", Product.class);
+        assertEquals("Flosser HX8210", styledName(flosser, NameStyle.NAME));
+        assertEquals("Philips Flosser HX8210", styledName(flosser, NameStyle.BRAND));
+        assertEquals("Oral hygiene - Flosser HX8210", styledName(flosser, NameStyle.CATEGORY));
+        // The name has the brand and the category already
+        assertEquals("Cambridge Audio SR20 Hifi amp", styledName(amplifier, NameStyle.BRAND));
+        assertEquals("Cambridge Audio SR20 Hifi amp", styledName(amplifier, NameStyle.CATEGORY));
+        assertEquals("Shelf 01", styledName(shelf, NameStyle.BRAND));
+        assertEquals("Shelf 01", styledName(shelf, NameStyle.CATEGORY));
+
+        requireBundle();
+        Map<String, String> skus = new TreeMap<>();
+        for (Product product : ProductContainer.Generator.productsOf("en")) {
+            if (product.getSku() != null) {
+                skus.put(product.getName(), product.getSku().replaceFirst("^0+", ""));
+            }
+        }
+        int skuCodes = 0;
+        int invoices = 200;
+        for (int seed = 0; seed < invoices; seed++) {
+            ProductContainer invoice = new ProductContainer.Generator().generate(GenerationContext.generate(seed, NOW));
+            Product first = invoice.getProducts().getFirst();
+            if (first.getCode().equals(skus.get(first.getName()))) {
+                skuCodes++;
+            }
+        }
+        // Half of the invoices use the SKUs. A changed name is not in the map, thus the count is lower.
+        assertTrue(skuCodes + " invoices with SKU codes", skuCodes > invoices / 5 && skuCodes < invoices * 3 / 5);
     }
 
     @Test
