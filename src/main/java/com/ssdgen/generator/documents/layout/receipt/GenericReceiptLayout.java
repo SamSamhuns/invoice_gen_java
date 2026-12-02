@@ -33,6 +33,7 @@ import java.awt.Color;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Random;
 
 @ApplicationScoped
@@ -159,7 +160,7 @@ public class GenericReceiptLayout implements ReceiptLayout {
         annot.setTitle(VerifCharEncoding.shownText(this.model.getHeadTitle(), font));
         if(model.getRandom().nextBoolean()) font = fonts[1];
         else font = fonts[0];
-        String name = model.getCompany().getName().toUpperCase();
+        String name = model.getCompany().getName().toUpperCase(Locale.ROOT);
         SimpleTextBox companyName = new SimpleTextBox(font, fontSize, 0, 0, name, Color.BLACK, null, HAlign.CENTER, EntityTag.SN);
         annot.getVendor().setVendorName(VerifCharEncoding.shownText(name, font));
         String addressLine1 = model.getCompany().getAddress().getLine1();

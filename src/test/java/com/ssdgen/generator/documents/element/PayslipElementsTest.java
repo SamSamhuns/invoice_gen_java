@@ -115,16 +115,38 @@ public class PayslipElementsTest {
     }
 
     @Test
-    public void table7NamesEachOfItsBlocks() throws Exception {
+    public void employeeTablesNameEachOfTheirBlocks() throws Exception {
         requireBundle();
         PayslipModel model = new PayslipModel.Generator().generate(GenerationContext.generate(1, NOW));
         EmployeeInfoPayslipBox box = new EmployeeInfoPayslipBox(StandardFonts.HELVETICA, StandardFonts.HELVETICA_BOLD,
                 9, model, new PayslipAnnotModel());
-        box.getEmployeeInformationTable7();
-        // The evaluation file names the blocks of the table in their order. Before the fix, the list had
-        // "Assignement" two times and no "Coeff", and it had "Hourlyrate".
-        assertEquals(List.of("Assignement", "Job", "Coeff", "Classification", "CoeffMin", "MonthlyPay", "TimeTable",
-                "HourlyRate", "MonthlyPayRef"), box.getListOptClasses());
+        // The evaluation file has one class for each block that the table shows, in the order of the blocks: the rows
+        // of table 1, the lines of table 2 and the columns of tables 3 to 8. A value has the same class in all the
+        // tables. Before the fix, table 3 had no class for the registration number, the hourly rate was "HourRate" in
+        // table 1, and the minimum coefficient was "MinCoeff" in table 8. Before an earlier fix, table 7 had
+        // "Assignement" two times, no "Coeff" and "Hourlyrate".
+        List<Block> tables = List.of(EmployeeInfoPayslipBox::getEmployeeInformationTable1,
+                EmployeeInfoPayslipBox::getEmployeeInformationTable2,
+                EmployeeInfoPayslipBox::getEmployeeInformationTable3,
+                EmployeeInfoPayslipBox::getEmployeeInformationTable4,
+                EmployeeInfoPayslipBox::getEmployeeInformationTable5,
+                EmployeeInfoPayslipBox::getEmployeeInformationTable6,
+                EmployeeInfoPayslipBox::getEmployeeInformationTable7,
+                EmployeeInfoPayslipBox::getEmployeeInformationTable8);
+        List<String> columns6And7 = List.of("Assignement", "Job", "Coeff", "Classification", "CoeffMin", "MonthlyPay",
+                "TimeTable", "HourlyRate", "MonthlyPayRef");
+        List<List<String>> classes = List.of(
+                List.of("Code", "SSCN", "Job", "TimeTable", "Qualif", "HourlyRate", "Echelon", "Coeff"),
+                List.of("RegNumber", "ESSN", "DateStart", "Job", "Qualif", "Coeff", "SSCN", "contract"),
+                List.of("RegNumber", "DateStart", "Job", "Qualif", "Classification", "SSCN", "DateSeniority", "Coeff"),
+                List.of("DateStart", "Job", "Qualif", "TimeTable", "HourlyRate", "Classification", "Coeff", "SSCN"),
+                List.of("RegNumber", "DateStart", "Job", "Qualif", "ESSN", "DateSeniority", "Classification", "Coeff"),
+                columns6And7, columns6And7,
+                List.of("CoeffMin", "ESSN", "Job", "Echelon", "TimeTable", "HourlyRate"));
+        for (int i = 0; i < tables.size(); i++) {
+            tables.get(i).of(box);
+            assertEquals("table " + (i + 1), classes.get(i), box.getListOptClasses());
+        }
     }
 
     @Test

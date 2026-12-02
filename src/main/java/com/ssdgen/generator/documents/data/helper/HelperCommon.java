@@ -107,7 +107,8 @@ public class HelperCommon {
     public static String spellout_number(BigDecimal num, Locale locale) {
         // conv 128.34 -> one hundred twenty eight point three four, etc.
         NumberFormat fmtr = new RuleBasedNumberFormat(locale, RuleBasedNumberFormat.SPELLOUT);
-        return WordUtils.capitalizeFully(fmtr.format(num));
+        // As WordUtils.capitalizeFully, but the lower case does not use the default locale of the JVM
+        return WordUtils.capitalize(fmtr.format(num).toLowerCase(Locale.ROOT));
     }
 
     /* //////////////////////////// Resources //////////////////////////// */

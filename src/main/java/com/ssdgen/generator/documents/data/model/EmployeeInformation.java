@@ -332,24 +332,24 @@ public class EmployeeInformation {
             List<CoeffSalary> CoefSalary = coefSalaryData.get();
             Random rand = ctx.getRandom();
 
-            String registrationNumber = String.format("%03d", rand.nextInt(100) + 1);
+            String registrationNumber = String.format(Locale.ROOT, "%03d", rand.nextInt(100) + 1);
 
             String gender = "" + (rand.nextInt(2) + 1);
-            String yearBirth = String.format("%02d", rand.nextInt(99) + 1);
+            String yearBirth = String.format(Locale.ROOT, "%02d", rand.nextInt(99) + 1);
 
-            String monthBirth = String.format("%02d", rand.nextInt(12) + 1);
+            String monthBirth = String.format(Locale.ROOT, "%02d", rand.nextInt(12) + 1);
 
             DepartCommune departComm = DepartsComm.get(ctx.getRandom().nextInt(DepartsComm.size()));
             String departmentCode = departComm.getCode_dept();
             String commonBirth = departComm.getCode_comm();
 
-            String orderBirth = String.format("%03d", rand.nextInt(999) + 1);
-            String keySS = String.format("%02d", rand.nextInt(99) + 1);
+            String orderBirth = String.format(Locale.ROOT, "%03d", rand.nextInt(999) + 1);
+            String keySS = String.format(Locale.ROOT, "%02d", rand.nextInt(99) + 1);
 
             String socialSecurityNumber = gender + yearBirth + monthBirth + departmentCode + commonBirth + orderBirth
                     + keySS;
 
-            String assignment = String.format("%03d", rand.nextInt(999) + 1);
+            String assignment = String.format(Locale.ROOT, "%03d", rand.nextInt(999) + 1);
 
             CategoryEmployee categorieEmp = CategoriesEmp.get(ctx.getRandom().nextInt(CategoriesEmp.size()));
             List<Job> listEmp = categorieEmp.getList_job();
@@ -359,7 +359,7 @@ public class EmployeeInformation {
             String employment = emp.getLabel();
             String classification = categorieEmp.getCoeffCategory().equals("executive") ? "EXECUTIVE" : "NON-EXECUTIVE";
 
-            String echelon = String.format("%01d", rand.nextInt(9) + 1);
+            String echelon = String.format(Locale.ROOT, "%01d", rand.nextInt(9) + 1);
 
             int cntrType = rand.nextInt(2);
             String contratType = "";

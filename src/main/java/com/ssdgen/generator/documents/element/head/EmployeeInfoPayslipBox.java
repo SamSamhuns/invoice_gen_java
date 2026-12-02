@@ -74,6 +74,11 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         return VerifCharEncoding.shownText(value, font);
     }
 
+    /**
+     * The classes of the blocks of the last employee table, one for each block that the table shows, in the order of
+     * the blocks. The layout writes one zone of the evaluation XML file for each class. A value has the same class in
+     * all the tables.
+     */
     public List<String> getListOptClasses() {
         return listOptClasses;
     }
@@ -532,7 +537,7 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         emptyBox.setWidth(configRow[0]);
         ligne3.addElement(emptyBox);
         ligne3.addElement(getHourlyRateBlock());
-        listOptClasses.add("HourRate");
+        listOptClasses.add("HourlyRate");
         idContainer.addElement(ligne3);
 
         ligne4.addElement(getEchelonBlock());
@@ -605,6 +610,7 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         firstPart2.addElement(new EmployeeInfoPayslipBox(column(configRow[0],
                 getEmployeeRegNumberBlock(), getEmployeeDateStartBlock(), getJobBlock(configRow[0]),
                 getQualifBlock())), false);
+        listOptClasses.add("RegNumber");
         listOptClasses.add("DateStart");
         listOptClasses.add("Job");
         listOptClasses.add("Qualif");
@@ -745,7 +751,7 @@ public class EmployeeInfoPayslipBox extends ElementBox {
         Label4.setPadding(2, 0, 2, 2);
         Label4.setWidth(configRow[0]);
         ligne1.addElement(Label4);
-        listOptClasses.add("MinCoeff");
+        listOptClasses.add("CoeffMin");
 
         SimpleTextBox Value = new SimpleTextBox(font, fontSize, 0, 0,
                 model.getEmployeeInformation().getSecurityNumberLabel());

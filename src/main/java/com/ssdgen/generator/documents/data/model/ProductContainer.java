@@ -14,6 +14,7 @@ import java.math.RoundingMode;
 import java.util.HashMap;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -136,7 +137,7 @@ public class ProductContainer {
     }
 
     public String getFmtTotal() {
-        return String.format("%.2f", this.getTotal());
+        return String.format(Locale.ROOT, "%.2f", this.getTotal());
     }
 
     // Total with tax
@@ -146,7 +147,7 @@ public class ProductContainer {
     }
 
     public String getFmtTotalWithTax() {
-        return String.format("%.2f", this.getTotalWithTax());
+        return String.format(Locale.ROOT, "%.2f", this.getTotalWithTax());
     }
 
     // Total with discount
@@ -156,7 +157,7 @@ public class ProductContainer {
     }
 
     public String getFmtTotalWithDiscount() {
-        return String.format("%.2f", this.getTotalWithDiscount());
+        return String.format(Locale.ROOT, "%.2f", this.getTotalWithDiscount());
     }
 
     // Total with tax and discount
@@ -166,7 +167,7 @@ public class ProductContainer {
     }
 
     public String getFmtTotalWithTaxAndDiscount() {
-        return String.format("%.2f", this.getTotalWithTaxAndDiscount());
+        return String.format(Locale.ROOT, "%.2f", this.getTotalWithTaxAndDiscount());
     }
 
     // tax calc from existing values
@@ -176,7 +177,7 @@ public class ProductContainer {
     }
 
     public String getFmtTotalTax() {
-        return String.format("%.2f", this.getTotalTax());
+        return String.format(Locale.ROOT, "%.2f", this.getTotalTax());
     }
 
     public BigDecimal getTotalTaxRate() {
@@ -184,7 +185,7 @@ public class ProductContainer {
     }
 
     public String getFmtTotalTaxRate() {
-        return String.format("%.2f", this.getTotalTaxRate().movePointRight(2)) + "%";
+        return String.format(Locale.ROOT, "%.2f", this.getTotalTaxRate().movePointRight(2)) + "%";
     }
 
     // discount calc from existing values
@@ -194,7 +195,7 @@ public class ProductContainer {
     }
 
     public String getFmtTotalDiscount() {
-        return String.format("%.2f", this.getTotalDiscount());
+        return String.format(Locale.ROOT, "%.2f", this.getTotalDiscount());
     }
 
     public BigDecimal getTotalDiscountRate() {
@@ -202,7 +203,7 @@ public class ProductContainer {
     }
 
     public String getFmtTotalDiscountRate() {
-        return String.format("%.2f", this.getTotalDiscountRate().movePointRight(2)) + "%";
+        return String.format(Locale.ROOT, "%.2f", this.getTotalDiscountRate().movePointRight(2)) + "%";
     }
 
     // tax getter heads //

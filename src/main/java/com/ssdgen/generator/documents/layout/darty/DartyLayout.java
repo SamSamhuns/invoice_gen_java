@@ -46,6 +46,7 @@ import java.awt.Color;
 import java.util.Random;
 import java.util.Map;
 import java.util.List;
+import java.util.Locale;
 import java.util.ArrayList;
 
 @ApplicationScoped
@@ -207,7 +208,8 @@ public class DartyLayout implements InvoiceLayout {
         HPayDateCont.addElement(new SimpleTextBox(fontB,9,0,0, model.getReference().getLabelOrder()+":  "));
         HPayDateCont.addElement(new SimpleTextBox(fontNB,9,0,0, model.getReference().getValueOrder()+"  ",EntityTag.ONUM ));
         annot.getInvoice().setInvoiceOrderId(model.getReference().getValueOrder());
-        HPayDateCont.addElement(new SimpleTextBox(fontB,9,0,0, model.getDate().getLabelPaymentDue().toLowerCase()+" "));
+        HPayDateCont.addElement(new SimpleTextBox(fontB,9,0,0,
+                model.getDate().getLabelPaymentDue().toLowerCase(Locale.ROOT)+" "));
         HPayDateCont.addElement(new SimpleTextBox(fontNB,9,0,0, model.getDate().getValuePaymentDue(), EntityTag.DDATE ));
         annot.getInvoice().setInvoiceDueDate(model.getDate().getValuePaymentDue());
         HPayDateCont.build(stream,writer);
@@ -372,7 +374,8 @@ public class DartyLayout implements InvoiceLayout {
         HorizontalContainer line = new HorizontalContainer(0,0);
         line.addElement(new SimpleTextBox(font,size,0,0, model.getReference().getLabelInvoice()+":  "));
         line.addElement(new SimpleTextBox(font,size,0,0, model.getReference().getValueInvoice()+"  ", EntityTag.IN ));
-        line.addElement(new SimpleTextBox(font,size,0,0, model.getDate().getLabelInvoice().toLowerCase()+" "));
+        line.addElement(new SimpleTextBox(font,size,0,0,
+                model.getDate().getLabelInvoice().toLowerCase(Locale.ROOT)+" "));
         line.addElement(new SimpleTextBox(font,size,0,0, model.getDate().getValueInvoice(), EntityTag.IDATE ));
         return line;
     }

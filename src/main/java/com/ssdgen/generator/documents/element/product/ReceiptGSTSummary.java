@@ -18,6 +18,7 @@ import java.awt.Color;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 
@@ -72,7 +73,8 @@ public class ReceiptGSTSummary extends ElementBox {
                 tableElement = "(1)";
                 break;
             case "TAUX":
-                tableElement = String.format("%.2f", productContainer.getTotalTaxRate().movePointRight(2)) + "%";
+                tableElement = String.format(Locale.ROOT, "%.2f",
+                        productContainer.getTotalTaxRate().movePointRight(2)) + "%";
                 break;
             case "TTC":
                 tableElement = productContainer.getFmtTotalWithTax() + " " + productContainer.getCurrency();

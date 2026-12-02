@@ -286,7 +286,7 @@ public class ProductTableBox extends ElementBox {
         for (int i = 0; i < tableHeaders.size(); i++) {
             String tableHeader = tableHeaders.get(i);
             String hdrLabel = itemMap.get(tableHeader).getLabelHeader();
-            String tableHdrLabel = upperCap ? hdrLabel.toUpperCase() : hdrLabel;
+            String tableHdrLabel = upperCap ? hdrLabel.toUpperCase(Locale.ROOT) : hdrLabel;
             // if numerical header used, check if cur needs to appended at the end
             if (proba.get("currency_in_table_headers") && !proba.get("currency_in_table_items")
                     && numericalHdrs.contains(tableHeader)) {
@@ -415,7 +415,8 @@ public class ProductTableBox extends ElementBox {
             for (int i = 0; i < tableHeaders.size(); i++) {
                 ColItem column = itemMap.get(tableHeaders.get(i));
                 labels[i] = padded(new SimpleTextBox(fontNB, fontSizeSmall, 0, 0,
-                        (upperCap ? column.getLabelFooter().toUpperCase() : column.getLabelFooter()), tableHdrAlign));
+                        (upperCap ? column.getLabelFooter().toUpperCase(Locale.ROOT) : column.getLabelFooter()),
+                        tableHdrAlign));
                 values[i] = padded(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, Part.withCurrency(
                         column.getValueFooter(), column.getFooterTag(),
                         numericalHdrs.contains(tableHeaders.get(i)) ? amtSuffix : ""), Color.BLACK, null,
@@ -477,7 +478,7 @@ public class ProductTableBox extends ElementBox {
                 String hdrLabel = itemMap.get(tableHeader).getLabelFooter();
                 String hdrValue = itemMap.get(tableHeader).getValueFooter();
                 footerInvoice.addElement(new SimpleTextBox(fontNB, fontSizeSmall, 0, 0,
-                        (upperCap ? hdrLabel.toUpperCase() : hdrLabel), HAlign.RIGHT), false);
+                        (upperCap ? hdrLabel.toUpperCase(Locale.ROOT) : hdrLabel), HAlign.RIGHT), false);
                 // The value and its currency keep their case, as in the JSON (ANN-8)
                 footerInvoice.addElement(new SimpleTextBox(fontN, fontSizeSmall, 0, 0, Part.withCurrency(hdrValue,
                         itemMap.get(tableHeader).getFooterTag(), numericalHdrs.contains(tableHeader) ? amtSuffix : ""),
@@ -589,7 +590,7 @@ public class ProductTableBox extends ElementBox {
                     pc.getTotalWithTaxAndDiscount(),
                     Locale.forLanguageTag(model.getLocale()));
             totalInWordsText = "Total in Words: " + totalInWordsText;
-            totalInWordsText = (rnd.nextInt(100) < 50) ? totalInWordsText.toUpperCase() : totalInWordsText;
+            totalInWordsText = (rnd.nextInt(100) < 50) ? totalInWordsText.toUpperCase(Locale.ROOT) : totalInWordsText;
 
             // The currency keeps its case, as in the JSON (ANN-8)
             SimpleTextBox totalInWordsFooter = new SimpleTextBox(fontN, fontSizeBig + 1, 0, 0,

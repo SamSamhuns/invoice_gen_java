@@ -93,7 +93,7 @@ import static org.junit.Assume.assumeNotNull;
  * make the case, for example a long name or a flat logo, thus the case does not depend on the random draws. The tests
  * that use the fonts or the data of the resource bundle need the bundle. Without it, JUnit skips them.
  * Other tests check the space between the text and the lines of tables, frames and footers, the alignment of the
- * lines of a container, and the top text of the Amazon layout.
+ * lines of a container, the top text of the Amazon layout, and the rows of the Cdiscount totals table.
  */
 public class TextMeasurementTest {
 
@@ -951,6 +951,67 @@ public class TextMeasurementTest {
     }
 
     @Test
+    public void cdiscountTotalValueRowsAreInLineWithTheirLabelRows() throws Exception {
+        requireBundle();
+        // The totals table has a frame of labels at x = 369 (110 pt wide) and a frame of values at x = 477 (82 pt
+        // wide), with a bar of 1 pt below each row. The first label is bold or normal at random, and the other labels
+        // are normal. At 8 pt, the font box of Baskerville Bold is 1.06 pt higher than the font box of Baskerville, and
+        // the font box of Century Gothic Bold is 1.23 pt lower than the font box of Century Gothic. Before the fix, the
+        // first value was always normal. Thus with a bold first label, each later label row and its bar were lower or
+        // higher than the value row next to them, and the two frames ended at different heights. The font and the bold
+        // label are the case, thus the test finds 2 such pages of each font. In these fonts, the row of a bold first
+        // label has a different height from the row of the second label.
+        Path folder = tmp.newFolder("cdiscount_totals").toPath();
+        Map<String, Integer> pages = new HashMap<>(Map.of("Baskerville", 0, "CenturyGothic", 0));
+        for (long seed = 1; pages.values().stream().anyMatch(n -> n < 2); seed++) {
+            assertTrue("fewer than 2 bold first labels in each font in " + seed + " seeds: " + pages, seed <= 400);
+            InvoiceModel model = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
+            Path stem = folder.resolve("invoice_Cdiscount_" + seed);
+            Set<String> fonts = DocumentGenerationTest.writeInvoice(stem, new CdiscountLayout(), model);
+            String family = pages.keySet().stream().filter(fonts::contains).findFirst().orElse(null);
+            if (family == null) {
+                continue;
+            }
+            // The outer rectangle of the frame, then the outer rectangle of each bar, of each column
+            List<float[]> labelParts = new ArrayList<>();
+            List<float[]> valueParts = new ArrayList<>();
+            float pageHeight;
+            try (PDDocument document = Loader.loadPDF(Path.of(stem + ".pdf").toFile())) {
+                PDPage page = document.getPage(0);
+                pageHeight = page.getMediaBox().getHeight();
+                for (float[] r : operands(page, "re")) {
+                    if (r[0] == 369 && r[2] == 110) {
+                        labelParts.add(r);
+                    } else if (r[0] == 477 && r[2] == 82) {
+                        valueParts.add(r);
+                    }
+                }
+            }
+            String where = family + ", seed " + seed;
+            assertEquals(where, 8, labelParts.size());
+            assertEquals(where, 8, valueParts.size());
+            for (int i = 0; i < 8; i++) {
+                assertArrayEquals(where + (i == 0 ? ": the frames" : ": bar " + i),
+                        new float[] {labelParts.get(i)[1], labelParts.get(i)[3]},
+                        new float[] {valueParts.get(i)[1], valueParts.get(i)[3]}, 0);
+            }
+            float top = (pageHeight - labelParts.get(0)[1] - labelParts.get(0)[3]) * PX_PER_PT;
+            float bottom = (pageHeight - labelParts.get(0)[1]) * PX_PER_PT;
+            List<Zone> zones = zones(Files.readString(Path.of(stem + ".xml"))).stream()
+                    .filter(z -> z.row() >= top - 1 && z.row() < bottom).toList();
+            List<List<Integer>> labelRows = rows(zones, 369, 477);
+            assertEquals(where, 7, labelRows.size());
+            assertEquals(where + ": the rows (top and bottom) of the labels and of the values", labelRows,
+                    rows(zones, 477, 559));
+            List<Integer> first = labelRows.get(0);
+            List<Integer> second = labelRows.get(1);
+            if (first.get(1) - first.get(0) != second.get(1) - second.get(0)) {
+                pages.merge(family, 1, Integer::sum);
+            }
+        }
+    }
+
+    @Test
     public void ldlcTotalsEndAboveTheBottomOfTheirFrame() throws Exception {
         requireBundle();
         // The totals box at the bottom right has five lines of 9 pt in a frame of 75 pt, and the last label, "Payment"
@@ -1253,6 +1314,14 @@ public class TextMeasurementTest {
             }
         }
         return lines;
+    }
+
+    // The top and the bottom (rows in pixels) of each line of the word zones that start from x = from to x = to (in
+    // points), from the top of the page
+    private static List<List<Integer>> rows(List<Zone> zones, float from, float to) {
+        return zones.stream().filter(z -> z.col() >= from * PX_PER_PT && z.col() < to * PX_PER_PT)
+                .map(z -> List.of(z.row(), z.row() + z.height())).distinct()
+                .sorted(Comparator.comparing(r -> r.get(0))).toList();
     }
 
     // True if the word box and the 1-pt line at x (in points) do not touch

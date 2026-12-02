@@ -7,6 +7,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -90,7 +91,7 @@ public class ProductReceiptContainer {
     }
 
     public String getFmtTotalWithTax() {
-        return String.format("%.2f", this.getTotalWithTax());
+        return String.format(Locale.ROOT, "%.2f", this.getTotalWithTax());
     }
 
     // The amount to pay before the rounding: the total with tax minus the discount
@@ -99,7 +100,7 @@ public class ProductReceiptContainer {
     }
 
     public String getFmtTotalWithTaxAndDiscount() {
-        return String.format("%.2f", this.getTotalWithTaxAndDiscount());
+        return String.format(Locale.ROOT, "%.2f", this.getTotalWithTaxAndDiscount());
     }
 
     public BigDecimal getTotal() {
@@ -107,7 +108,7 @@ public class ProductReceiptContainer {
     }
 
     public String getFmtTotal() {
-        return String.format("%.2f", this.getTotal());
+        return String.format(Locale.ROOT, "%.2f", this.getTotal());
     }
 
     public String getCurrency() {
@@ -123,7 +124,7 @@ public class ProductReceiptContainer {
     }
 
     public String getFmtTotalTax() {
-        return String.format("%.2f", this.getTotalTax());
+        return String.format(Locale.ROOT, "%.2f", this.getTotalTax());
     }
 
     public String getNameHead() {
@@ -175,7 +176,7 @@ public class ProductReceiptContainer {
     }
 
     public String getFmtTotalDiscount() {
-        return String.format("%.2f", this.getTotalDiscount());
+        return String.format(Locale.ROOT, "%.2f", this.getTotalDiscount());
     }
 
     public void setDiscountHead(String discountHead) {
@@ -418,17 +419,17 @@ public class ProductReceiptContainer {
             /// Rounded: down to 0.10 for some receipts
             if (roundAvailable) {
                 BigDecimal rounded = ctx.getRandom().nextBoolean() ? total.setScale(1, RoundingMode.DOWN) : total;
-                productContainer.setTotalRounded(String.format("%.2f", rounded));
+                productContainer.setTotalRounded(String.format(Locale.ROOT, "%.2f", rounded));
                 // Rounding
-                productContainer.setTotalRounding(String.format("%.2f", total.subtract(rounded)));
+                productContainer.setTotalRounding(String.format(Locale.ROOT, "%.2f", total.subtract(rounded)));
                 total = rounded;
             }
             // Cash: the amount to pay, rounded up to a whole unit
             BigDecimal cash = total.setScale(0, RoundingMode.UP);
-            productContainer.setCash(String.format("%.2f", cash));
+            productContainer.setCash(String.format(Locale.ROOT, "%.2f", cash));
 
             // Change
-            productContainer.setChange(String.format("%.2f", cash.subtract(total)));
+            productContainer.setChange(String.format(Locale.ROOT, "%.2f", cash.subtract(total)));
 
             return productContainer;
         }

@@ -136,7 +136,8 @@ import static org.junit.Assume.assumeTrue;
  * <li>no head word of the salary table breaks (VAL-11),</li>
  * <li>the payslip hourly rate, monthly hours and reference salary have a JSON key and a tag (PAY-11),</li>
  * <li>the main methods of the generators write each evaluation XML file to the xmlEval folder, with the name of its
- * XML file.</li>
+ * XML file,</li>
+ * <li>the amounts and the upper and lower case of the text do not depend on the default locale of the JVM.</li>
  * </ul>
  * The tests that make documents use the resource bundle. Without the bundle, JUnit skips them.
  */
@@ -371,6 +372,74 @@ public class DocumentGenerationTest {
         assertTrue(withWords > 0);
         // Rule 5 of the validator compares the words with the total of the JSON, which is the total on the page
         assertEquals(List.of(), OutputValidator.validate(folder).violations(OutputValidator.Rule.MONEY, "invoice"));
+    }
+
+    @Test
+    public void amountsAndLetterCaseDoNotDependOnTheDefaultLocale() throws Exception {
+        requireBundle();
+        // The pages, the JSON files and the validator use a decimal point. Before the fix, the amounts of the invoices
+        // and of the receipts used the default locale of the JVM, thus a French or a Turkish locale made "12,50". The
+        // upper case and the lower case also used it: in Turkish, "i" becomes "İ" and "I" becomes "ı". Thus the
+        // Cdiscount e-mail of the client "IRIS Dupont" was not "iris@gmail.com", and the receipt did not show the
+        // company "Digital Imports" as "DIGITAL IMPORTS".
+        Locale locale = Locale.getDefault();
+        Locale format = Locale.getDefault(Locale.Category.FORMAT);
+        Locale display = Locale.getDefault(Locale.Category.DISPLAY);
+        // An amount of a JSON file or a word of an XML file, with a decimal point or with a decimal comma
+        Pattern point = Pattern.compile("\"-?\\d+\\.\\d{2}%?\"");
+        Pattern comma = Pattern.compile("\"-?\\d+,\\d{2}%?\"");
+        for (Locale test : List.of(Locale.FRANCE, Locale.forLanguageTag("tr-TR"))) {
+            Path folder = folder("locale_" + test);
+            Locale.setDefault(test);
+            try {
+                for (int seed = 1; seed <= 3; seed++) {
+                    String stem = "invoice_Cdiscount_" + seed;
+                    InvoiceModel invoice = new InvoiceModel.Generator().generate(GenerationContext.generate(seed, NOW));
+                    invoice.getClient().setBillingName("IRIS Dupont");
+                    InvoiceGenerator.getInstance().generateInvoice(INVOICE_LAYOUTS.get(Type.CDISCOUNT), invoice,
+                            folder.resolve(stem + ".pdf"), folder.resolve(stem + ".xml"), folder.resolve(stem + ".jpg"),
+                            folder.resolve(stem + ".json"), Renderer.PDFBOX);
+                    stem = "receipt_" + seed;
+                    ReceiptModel receipt = new ReceiptModel.Generator().generate(GenerationContext.generate(seed, NOW));
+                    receipt.getCompany().setName("Digital Imports");
+                    ReceiptGenerator.getInstance().generateReceipt(new GenericReceiptLayout(), receipt,
+                            folder.resolve(stem + ".pdf"), folder.resolve(stem + ".xml"), folder.resolve(stem + ".jpg"),
+                            folder.resolve(stem + ".json"), null, Renderer.PDFBOX);
+                    stem = "payslip_" + seed;
+                    PayslipModel payslip = new PayslipModel.Generator().generate(GenerationContext.generate(seed, NOW));
+                    PayslipGenerator.getInstance().generatePayslip(new GenericPayslipLayout(), payslip,
+                            folder.resolve(stem + ".pdf"), folder.resolve(stem + ".xml"), folder.resolve(stem + ".jpg"),
+                            folder.resolve(stem + ".json"), null, Renderer.PDFBOX);
+                }
+            } finally {
+                Locale.setDefault(locale);
+                Locale.setDefault(Locale.Category.FORMAT, format);
+                Locale.setDefault(Locale.Category.DISPLAY, display);
+            }
+            try (Stream<Path> files = Files.list(folder)) {
+                for (Path file : files.filter(f -> f.toString().matches(".*\\.(json|xml)")).sorted().toList()) {
+                    String text = Files.readString(file);
+                    String where = test + ", " + file.getFileName();
+                    Matcher wrong = comma.matcher(text);
+                    boolean found = wrong.find();
+                    assertFalse(where + ": " + (found ? wrong.group() : ""), found);
+                    assertTrue(where + " has no amount", point.matcher(text).find());
+                    if (file.getFileName().toString().startsWith("invoice") && file.toString().endsWith(".xml")) {
+                        assertTrue(where, text.contains("contents=\"iris@gmail.com\""));
+                    }
+                    if (file.getFileName().toString().startsWith("receipt") && file.toString().endsWith(".xml")) {
+                        assertTrue(where, text.contains("contents=\"DIGITAL\"")
+                                && text.contains("contents=\"IMPORTS\""));
+                    }
+                }
+            }
+            // Rule 5 compares the amounts of the pages and of the JSON files
+            OutputValidator.Report report = OutputValidator.validate(folder);
+            assertEquals(9, report.documents());
+            for (String type : OutputValidator.TYPES) {
+                assertEquals(test + ", " + type, List.of(), report.violations(OutputValidator.Rule.MONEY, type));
+            }
+        }
     }
 
     @Test

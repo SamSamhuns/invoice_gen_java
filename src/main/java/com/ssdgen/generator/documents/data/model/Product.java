@@ -2,6 +2,7 @@ package com.ssdgen.generator.documents.data.model;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.Locale;
 
 /**
  * A product line of a document. All money values are BigDecimal values, and the unit price has cents only. The
@@ -115,7 +116,7 @@ public class Product {
     }
 
     public String getFmtPrice() {
-        return String.format("%.2f", this.getPrice());
+        return String.format(Locale.ROOT, "%.2f", this.getPrice());
     }
 
     // Assigned during generation
@@ -161,7 +162,7 @@ public class Product {
     }
 
     public String getFmtTaxRate() {
-        return String.format("%.2f", this.getTaxRate().movePointRight(2)) + "%";
+        return String.format(Locale.ROOT, "%.2f", this.getTaxRate().movePointRight(2)) + "%";
     }
 
     public void setTaxRate(BigDecimal taxRate) {
@@ -173,7 +174,7 @@ public class Product {
     }
 
     public String getFmtDiscountRate() {
-        return String.format("%.2f", this.getDiscountRate().movePointRight(2)) + "%";
+        return String.format(Locale.ROOT, "%.2f", this.getDiscountRate().movePointRight(2)) + "%";
     }
 
     public void setDiscountRate(BigDecimal discountRate) {
@@ -188,7 +189,7 @@ public class Product {
     }
 
     public String getFmtTotalPrice() {
-        return String.format("%.2f", this.getTotalPrice());
+        return String.format(Locale.ROOT, "%.2f", this.getTotalPrice());
     }
 
     // Total Price with Tax
@@ -202,7 +203,7 @@ public class Product {
     }
 
     public String getFmtTotalPriceWithDiscount() {
-        return String.format("%.2f", this.getTotalPriceWithDiscount());
+        return String.format(Locale.ROOT, "%.2f", this.getTotalPriceWithDiscount());
     }
 
     // Total Price with Tax and Discount (FINAL price)
@@ -211,7 +212,7 @@ public class Product {
     }
 
     public String getFmtTotalPriceWithTaxAndDiscount() {
-        return String.format("%.2f", this.getTotalPriceWithTaxAndDiscount());
+        return String.format(Locale.ROOT, "%.2f", this.getTotalPriceWithTaxAndDiscount());
     }
 
     // Total Tax: the total price times the tax rate, rounded to cents
@@ -220,7 +221,7 @@ public class Product {
     }
 
     public String getFmtTotalTax() {
-        return String.format("%.2f", this.getTotalTax());
+        return String.format(Locale.ROOT, "%.2f", this.getTotalTax());
     }
 
     // Total Discount: the total price times the discount rate, rounded to cents
@@ -229,7 +230,7 @@ public class Product {
     }
 
     public String getFmtTotalDiscount() {
-        return String.format("%.2f", this.getTotalDiscount());
+        return String.format(Locale.ROOT, "%.2f", this.getTotalDiscount());
     }
 
     @Override

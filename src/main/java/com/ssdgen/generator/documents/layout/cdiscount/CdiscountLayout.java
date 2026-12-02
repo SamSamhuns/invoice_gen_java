@@ -41,6 +41,7 @@ import javax.xml.stream.XMLStreamWriter;
 import java.awt.Color;
 import java.util.Random;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.ArrayList;
 import java.util.stream.Collectors;
@@ -264,7 +265,8 @@ public class CdiscountLayout implements InvoiceLayout {
 
         // values info 1
         VerticalContainer valueInfo1 = new VerticalContainer(box1PosX+box1W+3,box1PosY,250);
-        valueInfo1.addElement(new SimpleTextBox(fontN,8,0,0,client.getBillingName().split("\\s+")[0].toLowerCase()+"@gmail.com"));
+        valueInfo1.addElement(new SimpleTextBox(fontN,8,0,0,
+                client.getBillingName().split("\\s+")[0].toLowerCase(Locale.ROOT)+"@gmail.com"));
         valueInfo1.addElement(new BorderBox(white,white,0,0,0,0,2.5f));
         valueInfo1.addElement(new SimpleTextBox(fontN,8,0,0,model.getReference().getValueOrder(),EntityTag.ONUM));
         valueInfo1.addElement(new BorderBox(white,white,0,0,0,0,2.5f));
@@ -358,7 +360,8 @@ public class CdiscountLayout implements InvoiceLayout {
         List<BorderBox> labelTCBorders = new ArrayList<BorderBox>();
         VerticalContainer labelTC = new VerticalContainer(labelTCPosX+0.5f,posMsgY-2,250);
 
-        labelTC.addElement(new SimpleTextBox(fontNB,8,0,0,pc.getWithTaxAndDiscountTotalHead().toUpperCase()));
+        labelTC.addElement(new SimpleTextBox(fontNB,8,0,0,
+                pc.getWithTaxAndDiscountTotalHead().toUpperCase(Locale.ROOT)));
         labelTCBorders.add(new BorderBox(lgray,lgray,1,labelTCPosX-1,labelTC.getBBox().getPosY()-labelTC.getBBox().getHeight()-barBelow,labelTCWidth,1));
         labelTC.addElement(new BorderBox(gray,gray,0,5,0,0,4));
         labelTC.addElement(new SimpleTextBox(fontN,8,0,0,"Credit/Gift Card"));
@@ -373,23 +376,26 @@ public class CdiscountLayout implements InvoiceLayout {
         labelTC.addElement(new SimpleTextBox(fontN,8,0,0,pc.getWithTaxTotalHead()));
         labelTCBorders.add(new BorderBox(lgray,lgray,1,labelTCPosX-1,labelTC.getBBox().getPosY()-labelTC.getBBox().getHeight()-barBelow,labelTCWidth,1));
         labelTC.addElement(new BorderBox(gray,gray,0,0,0,0,4));
-        labelTC.addElement(new SimpleTextBox(fontN,8,0,0,pc.getTaxTotalHead().toUpperCase()));
+        labelTC.addElement(new SimpleTextBox(fontN,8,0,0,pc.getTaxTotalHead().toUpperCase(Locale.ROOT)));
         labelTCBorders.add(new BorderBox(lgray,lgray,1,labelTCPosX-1,labelTC.getBBox().getPosY()-labelTC.getBBox().getHeight()-barBelow,labelTCWidth,1));
         labelTC.addElement(new BorderBox(gray,gray,0,0,0,0,4));
-        labelTC.addElement(new SimpleTextBox(fontN,8,0,0,pc.getTotalHead().toUpperCase()));
+        labelTC.addElement(new SimpleTextBox(fontN,8,0,0,pc.getTotalHead().toUpperCase(Locale.ROOT)));
         labelTCBorders.add(new BorderBox(lgray,lgray,1,labelTCPosX-1,labelTC.getBBox().getPosY()-labelTC.getBBox().getHeight()-barBelow,labelTCWidth,1));
 
         new BorderBox(lgray,gray,1,labelTCPosX-1,posMsgY-labelTC.getBBox().getHeight()-2-barBelow,labelTCWidth,labelTC.getBBox().getHeight()+1+barBelow).build(stream,writer);
         for (BorderBox labelBox: labelTCBorders) labelBox.build(stream,writer);
         labelTC.build(stream,writer);
 
-        // value totals container sub-table. Its bars and its frame are as for the labels.
+        // value totals container sub-table. Its bars and its frame are as for the labels. The font boxes of the bold
+        // font and of the normal font can have different heights. Thus the first value has the font of the first label
+        // (bold or normal), and the other values are normal as the other labels. Each value row then has the top and
+        // the bottom of its label row, and the bars and the frames of the two columns align.
         int valueTCPosX = 480;
         int valueTCWidth = 82;
         List<BorderBox> valueTCBorders = new ArrayList<BorderBox>();
         VerticalContainer valueTC = new VerticalContainer(valueTCPosX,posMsgY-2,250);
 
-        valueTC.addElement(new SimpleTextBox(fontN,8,0,0,Part.withCurrency(pc.getFmtTotalWithTaxAndDiscount(),EntityTag.TA,amtSuffix)));
+        valueTC.addElement(new SimpleTextBox(fontNB,8,0,0,Part.withCurrency(pc.getFmtTotalWithTaxAndDiscount(),EntityTag.TA,amtSuffix)));
         valueTCBorders.add(new BorderBox(lgray,lgray,1,valueTCPosX-3,valueTC.getBBox().getPosY()-valueTC.getBBox().getHeight()-barBelow,valueTCWidth,1));
         valueTC.addElement(new BorderBox(white,white,0,0,0,0,4));
         valueTC.addElement(new SimpleTextBox(fontN,8,0,0,"0.00"));
